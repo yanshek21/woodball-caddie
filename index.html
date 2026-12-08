@@ -6,7 +6,6 @@
   <title>Woodball Caddie & Stats</title>
   <style>
     :root {
-      /* 預設：柔和護眼石墨深色主題 */
       --bg: #121824;
       --card: #1b2434;
       --card-inner: #141b28;
@@ -30,7 +29,6 @@
     }
 
     body.light-mode {
-      /* 戶外草地強光專用：高對比柔和白底主題 */
       --bg: #f1f5f9;
       --card: #ffffff;
       --card-inner: #f8fafc;
@@ -346,7 +344,6 @@
       color: var(--muted);
     }
 
-    /* 提前鎖定本門勝負提示框 */
     .gate-clinched-box {
       background: var(--primary-soft);
       border: 1.5px solid var(--primary);
@@ -364,7 +361,6 @@
       line-height: 1.4;
     }
 
-    /* 遠啲打先：同機切換擊球方 */
     .turn-switcher {
       background: var(--card-inner);
       border: 1px solid var(--border);
@@ -628,7 +624,7 @@
     <div class="card">
       <h2 style="margin-bottom: 6px;">選擇賽制與開賽設定</h2>
       <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
-        支援單打/雙打、桿數賽/球道賽與任意起始球道，場地標準桿可透過連結自動載入。
+        支援單打/雙打、桿數賽/球道賽，場地標準桿可透過管理員連結自動載入。
       </p>
 
       <div id="loadedCourseBanner" class="coach-tip" style="margin-bottom: 14px;">
@@ -651,8 +647,8 @@
         </div>
       </div>
 
-      <!-- 通用起始球道設定（第 1 至第 48 門） -->
-      <div class="sub-panel">
+      <!-- 僅 Stroke 模式顯示：起始球道設定（第 1 至第 48 門） -->
+      <div id="startGateWrapper" class="sub-panel">
         <label>起始球道是？（預設第 1 門，可選第 1 至第 48 門）</label>
         <select id="startGateSelect" style="margin-bottom:0;"></select>
       </div>
@@ -660,7 +656,22 @@
       <!-- Single Stroke -->
       <div id="setup-single_stroke" class="sub-panel">
         <label>球員姓名 / 隊號</label>
-        <input type="text" id="ss_player" placeholder="例如：陳大文 / A隊 #1" style="margin-bottom:0;" />
+        <input type="text" id="ss_player" placeholder="例如：陳大文 / A隊 #1" />
+
+        <div class="two-col-inputs">
+          <div>
+            <label>同 Flight 有幾多組？</label>
+            <input type="number" id="ss_totalGroups" min="1" max="10" value="3" onchange="updateGroupPositionOptions('ss')" style="margin-bottom:0;" />
+          </div>
+          <div>
+            <label>排第幾組開波？</label>
+            <select id="ss_ourGroup" style="margin-bottom:0;">
+              <option value="1">第 1 組開波</option>
+              <option value="2">第 2 組開波</option>
+              <option value="3">第 3 組開波</option>
+            </select>
+          </div>
+        </div>
       </div>
 
       <!-- Double Stroke -->
@@ -679,7 +690,7 @@
         <div class="two-col-inputs">
           <div>
             <label>同 Flight 有幾多組？</label>
-            <input type="number" id="ds_totalGroups" min="1" max="10" value="3" onchange="updateGroupPositionOptions()" />
+            <input type="number" id="ds_totalGroups" min="1" max="10" value="3" onchange="updateGroupPositionOptions('ds')" />
           </div>
           <div>
             <label>我哋排第幾組開波？</label>
@@ -710,7 +721,7 @@
             <input type="text" id="sf_playerB" placeholder="例如：對手" />
           </div>
         </div>
-        <label>起始球道邊個開波先？</label>
+        <label>第 1 門邊個開波先？</label>
         <select id="sf_firstHonour" style="margin-bottom:0;">
           <option value="A">A 方先開波</option>
           <option value="B">B 方先開波</option>
@@ -739,7 +750,7 @@
             <input type="text" id="df_b2" placeholder="B2 姓名" />
           </div>
         </div>
-        <label>起始球道邊隊開波先？（之後每條完咗由贏方繼續開先）</label>
+        <label>第 1 門邊隊開波先？（之後每條完咗由贏方繼續開先）</label>
         <select id="df_firstHonour" style="margin-bottom:0;">
           <option value="A">A 隊先開波 (A1 先開)</option>
           <option value="B">B 隊先開波 (B1 先開)</option>
@@ -800,8 +811,8 @@
       <div class="gate-banner">
         <div>
           <div class="gate-title" id="playGateTitle">第 1 門 (第 1/12 條)</div>
-          <!-- 球道數字正下方：顯示本門開波順位與開波球員 -->
-          <div id="gateOpenerBanner" class="opener-badge hidden">本門我哋排第 1 個開波・由【A3】開波</div>
+          <!-- 球道數字正下方：顯示本門開波順位（及開波球員） -->
+          <div id="gateOpenerBanner" class="opener-badge hidden">本門排第 1 個開波</div>
           <div style="font-size: 12px; color: var(--muted);" id="playRunningScore">本門已打：0 桿</div>
         </div>
         <div class="gate-par" id="playGatePar">Par 4</div>
@@ -823,7 +834,7 @@
         </div>
       </div>
 
-      <!-- 球道賽專屬：當一方已過門且另一方無可能追平時的即時提示＋快捷跳下一門按鈕 -->
+      <!-- 球道賽專屬：提前鎖定本門勝負提示框 -->
       <div id="gateClinchedNotice" class="gate-clinched-box hidden">
         <p id="gateClinchedText">🏆 A 方已鎖定本門勝利 (+1分)！B 方可繼續正常記桿打埋本門，或直接跳下一門：</p>
         <button class="btn btn-primary" style="padding: 10px; font-size: 14px;" id="gateClinchedConfirmBtn" onclick="confirmDecidedGate()">
@@ -948,13 +959,11 @@
         </div>
       </div>
 
-      <!-- 雙人 / 雙隊數據切換器 -->
       <div id="statsSubjectTabs" class="hidden" style="margin-bottom: 14px;">
         <label>切換查看隊伍或個別球員技術數據：</label>
         <div id="statsTabsContainer" class="two-col-inputs"></div>
       </div>
 
-      <!-- 共通核心四大技術指標 -->
       <div class="stat-grid">
         <div class="stat-box">
           <div class="stat-label">開波直球率 (OA%)</div>
@@ -1062,18 +1071,18 @@
 
   let matchState = {
     mode: "single_stroke", // 'single_stroke' | 'double_stroke' | 'single_fairway' | 'double_fairway'
-    startGateNum: 1, // 起始球道（1 至 48）
+    startGateNum: 1,
     p1Name: "球員",
     p2Name: "隊員 B",
-    dsTotalGroups: 3,
-    dsOurGroup: 1,
+    flightTotalGroups: 3, // Stroke 通用：同 Flight 組數
+    flightOurGroup: 1,    // Stroke 通用：我方組別順位
     dsFirstStarter: 0,
     teamAPlayers: ["A1", "A2"],
     teamBPlayers: ["B1", "B2"],
     firstHonourSide: "A",
     activeSide: "A",
     clinchDismissed: false,
-    currentGateIndex: 0, // 實際打的第幾條（0 到 totalGates-1）
+    currentGateIndex: 0,
     selectedDir: "S",
     gates: []
   };
@@ -1120,17 +1129,27 @@
       `${courseConfig.name}（${courseConfig.pars.length} 門 / Par ${totalPar}）`;
   }
 
+  function isStrokeMode() {
+    return matchState.mode === "single_stroke" || matchState.mode === "double_stroke";
+  }
+
+  function isFairwayMode() {
+    return matchState.mode === "single_fairway" || matchState.mode === "double_fairway";
+  }
+
   function selectGameMode(mode) {
     matchState.mode = mode;
     ["single_stroke", "double_stroke", "single_fairway", "double_fairway"].forEach(m => {
       document.getElementById(`modeBtn-${m}`).classList.toggle("active", m === mode);
       document.getElementById(`setup-${m}`).classList.toggle("hidden", m !== mode);
     });
+    // 只有 Stroke 模式才顯示起始球道設定
+    document.getElementById("startGateWrapper").classList.toggle("hidden", !isStrokeMode());
   }
 
-  function updateGroupPositionOptions() {
-    const total = Math.max(1, parseInt(document.getElementById("ds_totalGroups").value) || 3);
-    const sel = document.getElementById("ds_ourGroup");
+  function updateGroupPositionOptions(prefix) {
+    const total = Math.max(1, parseInt(document.getElementById(`${prefix}_totalGroups`).value) || 3);
+    const sel = document.getElementById(`${prefix}_ourGroup`);
     sel.innerHTML = "";
     for (let i = 1; i <= total; i++) {
       const opt = document.createElement("option");
@@ -1239,10 +1258,14 @@
   // --- 開始比賽初始化 ---
   function startMatch() {
     const mode = matchState.mode;
-    const chosenStartGate = Math.min(48, Math.max(1, parseInt(document.getElementById("startGateSelect").value) || 1));
+    const strokeMode = isStrokeMode();
+
+    // 只有 Stroke 模式可選起始球道，Fairway 模式固定第 1 門開始
+    const chosenStartGate = strokeMode
+      ? Math.min(48, Math.max(1, parseInt(document.getElementById("startGateSelect").value) || 1))
+      : 1;
     matchState.startGateNum = chosenStartGate;
 
-    // 若起始球道大於目前預設總門數（例如預設12門但選第15門開始），自動把總門數擴充至該門數
     if (chosenStartGate > courseConfig.pars.length) {
       const oldLen = courseConfig.pars.length;
       for (let i = oldLen; i < chosenStartGate; i++) {
@@ -1257,12 +1280,14 @@
 
     if (mode === "single_stroke") {
       matchState.p1Name = document.getElementById("ss_player").value.trim() || "木球選手";
+      matchState.flightTotalGroups = Math.max(1, parseInt(document.getElementById("ss_totalGroups").value) || 3);
+      matchState.flightOurGroup = Math.min(matchState.flightTotalGroups, Math.max(1, parseInt(document.getElementById("ss_ourGroup").value) || 1));
       matchState.activeSide = "A";
     } else if (mode === "double_stroke") {
       matchState.p1Name = document.getElementById("ds_p1").value.trim() || "隊員 A";
       matchState.p2Name = document.getElementById("ds_p2").value.trim() || "隊員 B";
-      matchState.dsTotalGroups = Math.max(1, parseInt(document.getElementById("ds_totalGroups").value) || 3);
-      matchState.dsOurGroup = Math.min(matchState.dsTotalGroups, Math.max(1, parseInt(document.getElementById("ds_ourGroup").value) || 1));
+      matchState.flightTotalGroups = Math.max(1, parseInt(document.getElementById("ds_totalGroups").value) || 3);
+      matchState.flightOurGroup = Math.min(matchState.flightTotalGroups, Math.max(1, parseInt(document.getElementById("ds_ourGroup").value) || 1));
       matchState.dsFirstStarter = parseInt(document.getElementById("ds_firstStarter").value) || 0;
       matchState.activeSide = "A";
     } else if (mode === "single_fairway") {
@@ -1283,13 +1308,12 @@
       matchState.activeSide = matchState.firstHonourSide;
     }
 
-    // 建立依起始球道循環排列的球道序列（例如由第 7 門開始：7, 8, ..., 12, 1, ..., 6）
     const totalLen = courseConfig.pars.length;
     const startZeroIdx = chosenStartGate - 1;
     matchState.gates = Array.from({ length: totalLen }, (_, seqIdx) => {
       const actualZeroIdx = (startZeroIdx + seqIdx) % totalLen;
       return {
-        gateNum: actualZeroIdx + 1, // 真實球道號碼（例如 7, 8...）
+        gateNum: actualZeroIdx + 1,
         par: courseConfig.pars[actualZeroIdx],
         shotsA: [],
         shotsB: [],
@@ -1314,16 +1338,11 @@
   }
 
   // --- 核心輪換與開波順位計算器 ---
-  // 1. Double Stroke：按實際進行的第 seqIdx 條球道計算：
-  //    - 開波隊員 (0=隊員A, 1=隊員B)：floor(seqIdx / N) 週期輪換
-  //    - 本門我方排第幾個開波 (1 至 N)：假設第 1 條由第 1 組做頭炮、第 2 條由第 2 組做頭炮...
-  //      則我方組別 (ourGroup, 1..N) 在第 seqIdx 條的開波順位為 ((ourGroup - 1 - seqIdx) mod N) + 1
-  //      例如 N=3, ourGroup=3：seqIdx=0 -> 第3個開；seqIdx=1 -> 第2個開；seqIdx=2 -> 第1個開！
-  function getDoubleStrokeGateMeta(seqIdx) {
-    const N = matchState.dsTotalGroups;
+  function getStrokeGateMeta(seqIdx) {
+    const N = matchState.flightTotalGroups;
     const cycle = Math.floor(seqIdx / N);
     const openerIdx = (matchState.dsFirstStarter + cycle) % 2;
-    const rawOrder = (matchState.dsOurGroup - 1 - seqIdx) % N;
+    const rawOrder = (matchState.flightOurGroup - 1 - seqIdx) % N;
     const turnOrder = ((rawOrder + N) % N) + 1;
     return { openerIdx, turnOrder };
   }
@@ -1334,7 +1353,7 @@
     if (mode === "single_stroke") {
       return matchState.p1Name;
     } else if (mode === "double_stroke") {
-      const { openerIdx } = getDoubleStrokeGateMeta(seqIdx);
+      const { openerIdx } = getStrokeGateMeta(seqIdx);
       const shotCount = gate.shotsA.length;
       const curIdx = (openerIdx + shotCount) % 2;
       return curIdx === 0 ? matchState.p1Name : matchState.p2Name;
@@ -1366,10 +1385,6 @@
       if (w === "T" && matchState.gates[i].honourSide) return matchState.gates[i].honourSide;
     }
     return matchState.firstHonourSide;
-  }
-
-  function isFairwayMode() {
-    return matchState.mode === "single_fairway" || matchState.mode === "double_fairway";
   }
 
   function selectDir(dir) {
@@ -1420,7 +1435,6 @@
     const gate = matchState.gates[idx];
     const fwMode = isFairwayMode();
 
-    // 導航膠囊（顯示真實球道號碼 #7, #8...）
     const nav = document.getElementById("gateNav");
     nav.innerHTML = "";
     matchState.gates.forEach((g, i) => {
@@ -1458,11 +1472,15 @@
       `第 ${gate.gateNum} 門（第 ${idx + 1}/${matchState.gates.length} 條）`;
     document.getElementById("playGatePar").innerText = `Par ${gate.par}`;
 
-    // 球道數字正下方：顯示開波順位與開波球員
+    // 球道數字正下方：顯示本門開波順位（Single Stroke / Double Stroke / Fairway）
     const openerBadge = document.getElementById("gateOpenerBanner");
-    if (matchState.mode === "double_stroke") {
+    if (matchState.mode === "single_stroke") {
       openerBadge.classList.remove("hidden");
-      const { openerIdx, turnOrder } = getDoubleStrokeGateMeta(idx);
+      const { turnOrder } = getStrokeGateMeta(idx);
+      openerBadge.innerText = `🏌️ 本門排第 ${turnOrder} 個開波`;
+    } else if (matchState.mode === "double_stroke") {
+      openerBadge.classList.remove("hidden");
+      const { openerIdx, turnOrder } = getStrokeGateMeta(idx);
       const openerName = openerIdx === 0 ? matchState.p1Name : matchState.p2Name;
       openerBadge.innerText = `🏌️ 本門排第 ${turnOrder} 個開波・由【${openerName}】開波`;
     } else if (fwMode) {
@@ -1853,7 +1871,7 @@
       const nameA = mode === "double_fairway" ? `A隊 (${matchState.teamAPlayers.join("/")})` : matchState.teamAPlayers[0];
       const nameB = mode === "double_fairway" ? `B隊 (${matchState.teamBPlayers.join("/")})` : matchState.teamBPlayers[0];
       document.getElementById("reportPlayerName").innerText = `${nameA} vs ${nameB}`;
-      document.getElementById("reportCourseInfo").innerText = `檢視：【${subj.label}】・第 ${matchState.startGateNum} 門開賽`;
+      document.getElementById("reportCourseInfo").innerText = `檢視：【${subj.label}】・${courseConfig.name}`;
       document.getElementById("statMainHeadline").innerText = `${scoreA} : ${scoreB}`;
       document.getElementById("statSubHeadline").innerText = `A贏 ${scoreA} ｜ 打和 ${ties} ｜ B贏 ${scoreB}`;
     } else if (mode === "double_stroke") {
