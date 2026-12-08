@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Woodball Caddie & Stats v3</title>
+  <title>Woodball Caddie & Stats</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -139,7 +139,6 @@
       font-size: 13px;
     }
 
-    /* 管理員 Par 設定網格 */
     .par-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -188,7 +187,6 @@
       color: #052e16;
     }
 
-    /* 比賽記分介面 */
     .gate-banner {
       display: flex;
       justify-content: space-between;
@@ -224,7 +222,6 @@
     .phase-ap { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid #f59e0b; }
     .phase-gt { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid #10b981; }
 
-    /* 三大偏向按鈕 */
     .dir-group {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -283,7 +280,6 @@
     .shot-chip.ob { border-color: var(--danger); color: #fca5a5; }
     .shot-chip.gt { border-color: var(--primary); color: #6ee7b7; }
 
-    /* 數據戰報樣式 */
     .stat-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -390,7 +386,7 @@
       </div>
 
       <label>球員姓名 / 隊號</label>
-      <input type="text" id="playerName" placeholder="例如：李恩碩 / HKBU #1" />
+      <input type="text" id="playerName" placeholder="例如：陳大文 / A隊 #1" />
 
       <button class="btn btn-primary" onclick="startMatch()">🚀 開始記錄比賽</button>
     </div>
@@ -451,12 +447,10 @@
         <div class="gate-par" id="playGatePar">Par 4</div>
       </div>
 
-      <!-- 當前階段提示 -->
       <div class="phase-indicator phase-os" id="phaseBanner">
         第 1 桿：開波 (Opening Shot)
       </div>
 
-      <!-- 步驟 1：選擇揮桿偏向 -->
       <label>1. 選擇今桿揮桿偏向：</label>
       <div class="dir-group">
         <div class="dir-btn" id="dir-L" onclick="selectDir('L')">⬅️ 偏左<br><span style="font-size:11px;font-weight:400;">Pull / Left</span></div>
@@ -464,10 +458,9 @@
         <div class="dir-btn" id="dir-R" onclick="selectDir('R')">➡️ 偏右<br><span style="font-size:11px;font-weight:400;">Push / Right</span></div>
       </div>
 
-      <!-- 步驟 2：選擇今桿結果（根據狀態自動切換 3 種面板） -->
       <label>2. 點擊今桿結果（自動計桿）：</label>
       
-      <!-- 面板 A：第 1 桿「開波 (OS)」專屬按鈕組（含一桿進門） -->
+      <!-- 面板 A：第 1 桿「開波 (OS)」 -->
       <div class="action-stack" id="actions-opening">
         <button class="btn btn-accent" onclick="recordShot('OS', 'normal')">
           📍 正常落點（未到攻門區 +1桿）
@@ -483,7 +476,7 @@
         </button>
       </div>
 
-      <!-- 面板 B：尚未進入攻門區的「遠距離推進 (AP)」按鈕組 -->
+      <!-- 面板 B：尚未進入攻門區的「遠距離推進 (AP)」 -->
       <div class="action-stack hidden" id="actions-far-approach">
         <button class="btn btn-accent" onclick="recordShot('AP', 'normal')">
           📍 正常推進（仍未到攻門區 +1桿）
@@ -496,7 +489,7 @@
         </button>
       </div>
 
-      <!-- 面板 C：已到達攻門區後的「攻門 / Set Ball 攻防區」按鈕組（不再顯示「已到攻門區」） -->
+      <!-- 面板 C：已到達攻門區後的「攻門 / Set Ball 攻防區」 -->
       <div class="action-stack hidden" id="actions-gating-zone">
         <button class="btn btn-primary" onclick="recordShot('GT', 'gate_in')">
           🏆 過門成功！（+1桿，進入下一門）
@@ -517,7 +510,6 @@
         </div>
       </div>
 
-      <!-- 本門逐桿紀錄明細 -->
       <div class="shot-history" id="currentGateLog"></div>
 
       <div style="display: flex; gap: 8px; margin-top: 14px;">
@@ -541,7 +533,6 @@
         </div>
       </div>
 
-      <!-- 核心四大指標 -->
       <div class="stat-grid">
         <div class="stat-box">
           <div class="stat-label">開波直球率 (OA%)</div>
@@ -565,10 +556,8 @@
         </div>
       </div>
 
-      <!-- AI 教練弱點診斷 -->
       <div class="coach-tip" id="coachDiagnosis" style="margin-bottom: 16px;"></div>
 
-      <!-- 各階段偏向分佈條 -->
       <h3 style="font-size: 15px; margin-bottom: 10px;">🎯 全階段揮桿偏向分析（偏左 / 直線 / 偏右）</h3>
       
       <div class="bar-row">
@@ -607,7 +596,6 @@
         </div>
       </div>
 
-      <!-- 前後半場體能與穩定度對比 -->
       <h3 style="font-size: 15px; margin: 16px 0 8px;">⚡ 前半場 vs 後半場穩定度對比</h3>
       <div class="stat-grid">
         <div class="stat-box">
@@ -620,7 +608,6 @@
         </div>
       </div>
 
-      <!-- 逐門明細表 -->
       <h3 style="font-size: 15px; margin: 14px 0 8px;">📋 逐門成績卡</h3>
       <div id="scorecardTable" style="font-size: 13px; overflow-x: auto;"></div>
 
@@ -666,7 +653,6 @@
       `${courseConfig.name}（${courseConfig.pars.length} 門 / Par ${totalPar}）`;
   }
 
-  // --- 管理員功能 ---
   function showAdmin() {
     document.getElementById("view-home").classList.add("hidden");
     document.getElementById("view-admin").classList.remove("hidden");
@@ -762,7 +748,6 @@
     document.getElementById("view-home").classList.remove("hidden");
   }
 
-  // --- 開始比賽 ---
   function startMatch() {
     const nameInput = document.getElementById("playerName").value.trim();
     matchState.playerName = nameInput || "木球選手";
@@ -787,7 +772,6 @@
     });
   }
 
-  // 核心狀態判斷：曾經到過攻門區 / 有過 Set Ball 或攻門，就永遠鎖定喺攻門區面板
   function hasReachedGatingZone(gate) {
     return gate.shots.some(s =>
       s.result === "to_gating" ||
@@ -802,7 +786,6 @@
     const idx = matchState.currentGateIndex;
     const gate = matchState.gates[idx];
 
-    // 導航膠囊
     const nav = document.getElementById("gateNav");
     nav.innerHTML = "";
     matchState.gates.forEach((g, i) => {
@@ -838,7 +821,6 @@
     document.getElementById("playRunningScore").innerText =
       `本門已打：${gateStrokes} 桿 ｜ 累積總桿：${totalStrokes} 桿 (${diffStr})`;
 
-    // 切換三種操作面板
     const banner = document.getElementById("phaseBanner");
     const openActions = document.getElementById("actions-opening");
     const farApActions = document.getElementById("actions-far-approach");
@@ -850,23 +832,19 @@
     banner.className = "phase-indicator";
 
     if (gate.shots.length === 0) {
-      // 狀態 1：第 1 桿開波
       banner.classList.add("phase-os");
       banner.innerText = `第 1 桿：開波 (Opening Shot)`;
       openActions.classList.remove("hidden");
     } else if (!hasReachedGatingZone(gate)) {
-      // 狀態 2：尚未到達攻門區的遠距離推進
       banner.classList.add("phase-ap");
       banner.innerText = `第 ${gateStrokes + 1} 桿：遠距離推進 (Approach)`;
       farApActions.classList.remove("hidden");
     } else {
-      // 狀態 3：已經到達攻門區（可選過門、攻門唔入/撞柱、Set Ball 調位、或各自 OB）
       banner.classList.add("phase-gt");
       banner.innerText = `第 ${gateStrokes + 1} 桿：攻門區 (攻門 / Set Ball)`;
       gatingZoneActions.classList.remove("hidden");
     }
 
-    // 渲染本門逐桿明細
     const logDiv = document.getElementById("currentGateLog");
     if (gate.shots.length === 0) {
       logDiv.innerHTML = `<span style="font-size:12px; color:var(--muted);">尚未揮桿，請先選偏向再點結果</span>`;
@@ -898,7 +876,7 @@
     const strokesAdded = isOB ? 2 : 1;
 
     gate.shots.push({
-      phase: phaseType, // 'OS' | 'AP' | 'GT'
+      phase: phaseType,
       dir: matchState.selectedDir,
       result: resultType,
       strokesAdded: strokesAdded
@@ -939,7 +917,6 @@
     }
   }
 
-  // --- 賽後數據計算引擎 ---
   function generateStatsReport() {
     document.getElementById("view-play").classList.add("hidden");
     document.getElementById("view-stats").classList.remove("hidden");
@@ -967,13 +944,11 @@
       totalStrokes += gateStrokes;
       totalPar += g.par;
 
-      // 1. 開波直球率 (OA%)
       const firstShot = g.shots[0];
       if (firstShot && firstShot.dir === "S" && !firstShot.result.includes("ob")) {
         oaSuccess++;
       }
 
-      // 2. 計算 GIR 與 GSH
       let strokesBeforeFirstGating = 0;
       let firstGatingReached = false;
       let gatingAttemptsThisGate = 0;
@@ -989,7 +964,6 @@
           firstGatingReached = true;
           gatingAttemptsThisGate += 1;
         } else if (s.phase === "GT") {
-          // 攻門嘗試次數（無論過門、撞柱定攻門OB，計1次攻門嘗試；若攻門OB，另計1罰桿）
           gatingAttemptsThisGate += 1;
           firstGatingReached = true;
         } else {
@@ -1002,7 +976,6 @@
         }
       });
 
-      // 標準桿攻門率 (GIR)：一桿進門，或在 Par - 1 桿內首次到達攻門區
       if (isHoleInOne || (firstGatingReached && strokesBeforeFirstGating <= (g.par - 1))) {
         girSuccess++;
       }
@@ -1021,23 +994,19 @@
     const diffLabel = diff === 0 ? "E (平標準桿)" : (diff > 0 ? `+${diff} (高於標準桿)` : `${diff} (低於標準桿)`);
     document.getElementById("statToPar").innerText = diffLabel;
 
-    // OA%
     const oaPct = Math.round((oaSuccess / totalGates) * 100);
     document.getElementById("statOA").innerText = `${oaPct}%`;
     document.getElementById("statOADetail").innerText = `${oaSuccess}/${totalGates} 門開波直線無OB`;
 
-    // GIR%
     const girPct = Math.round((girSuccess / totalGates) * 100);
     document.getElementById("statGIR").innerText = `${girPct}%`;
     document.getElementById("statGIRDetail").innerText = `${girSuccess}/${totalGates} 門準時進攻門區`;
 
-    // GSH
     const gsh = (totalGatingStrokes / totalGates).toFixed(2);
     const oneGatePct = Math.round((oneGateCount / totalGates) * 100);
     document.getElementById("statGSH").innerText = `${gsh} 桿`;
     document.getElementById("statOneGate").innerText = `一桿過門率: ${oneGatePct}%`;
 
-    // OB
     document.getElementById("statOBCount").innerText = `${obPenalties} 次`;
     document.getElementById("statWhatIf").innerText = `無OB模擬成績: ${totalStrokes - obPenalties} 桿`;
 
@@ -1045,7 +1014,6 @@
     renderDirBar("ap", dirStats.AP);
     renderDirBar("gt", dirStats.GT);
 
-    // 前後半場對比
     const half = Math.ceil(playedGates.length / 2);
     const front = playedGates.slice(0, half);
     const back = playedGates.slice(half);
@@ -1064,7 +1032,6 @@
     document.getElementById("backHalfLabel").innerText = `後 ${back.length} 門表現`;
     document.getElementById("backHalfStat").innerText = calcHalfSummary(back);
 
-    // AI 教練診斷建議
     let tips = [];
     if (obPenalties >= 2) {
       tips.push(`⚠️ 全場出現 ${obPenalties} 次 OB，直接多送了 ${obPenalties} 桿。建議在窄球道開波或攻門時控制收桿力道，減少出界罰桿。`);
@@ -1082,7 +1049,6 @@
     }
     document.getElementById("coachDiagnosis").innerHTML = `<strong>💡 系統技術診斷：</strong><br>${tips.join("<br>")}`;
 
-    // 逐門成績表
     let tableHtml = `<table style="width:100%; border-collapse:collapse; text-align:center;">
       <tr style="background:#0f172a; color:var(--muted);">
         <th style="padding:6px;">門數</th><th>Par</th><th>總桿</th><th>差值</th><th>攻門次數</th>
