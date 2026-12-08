@@ -476,13 +476,16 @@
         </button>
       </div>
 
-      <!-- 面板 B：尚未進入攻門區的「遠距離推進 (AP)」 -->
+      <!-- 面板 B：尚未進入攻門區的「遠距離推進 (AP)」（包含未到攻門區 OB 後直接射入） -->
       <div class="action-stack hidden" id="actions-far-approach">
         <button class="btn btn-accent" onclick="recordShot('AP', 'normal')">
           📍 正常推進（仍未到攻門區 +1桿）
         </button>
         <button class="btn btn-primary" onclick="recordShot('AP', 'to_gating')">
           🎯 已到攻門區（下桿開始攻門 +1桿）
+        </button>
+        <button class="btn btn-purple" onclick="recordShot('AP', 'chip_in')">
+          🏆 遠距離直接射入過門！（+1桿，跳下一門）
         </button>
         <button class="btn btn-danger" onclick="recordShot('AP', 'ob')">
           ⚠️ 推進 OB 出界（+2桿）
@@ -776,6 +779,7 @@
     return gate.shots.some(s =>
       s.result === "to_gating" ||
       s.result === "hole_in_one" ||
+      s.result === "chip_in" ||
       s.result === "set_ball" ||
       s.result === "set_ob" ||
       s.phase === "GT"
@@ -854,6 +858,7 @@
         normal: "推進",
         to_gating: "到攻門區",
         hole_in_one: "一桿進門!",
+        chip_in: "遠距直接射入!",
         ob: "OB(+2)",
         gate_in: "過門!",
         gate_miss: "攻門唔入/撞柱",
@@ -862,7 +867,7 @@
         set_ob: "SetBall OB(+2)"
       };
       logDiv.innerHTML = gate.shots.map((s, i) => `
-        <span class="shot-chip ${s.result.includes('ob') ? 'ob' : ''} ${s.phase === 'GT' || s.result === 'hole_in_one' ? 'gt' : ''}">
+        <span class="shot-chip ${s.result.includes('ob') ? 'ob' : ''} ${s.phase === 'GT' || s.result === 'hole_in_one' || s.result === 'chip_in' ? 'gt' : ''}">
           #${i + 1} [${s.phase}] ${dirMap[s.dir]}・${resMap[s.result]}
         </span>
       `).join("");
@@ -884,7 +889,7 @@
 
     selectDir("S");
 
-    if (resultType === "gate_in" || resultType === "hole_in_one") {
+    if (resultType === "gate_in" || resultType === "hole_in_one" || resultType === "chip_in") {
       gate.completed = true;
       if (idx + 1 < matchState.gates.length) {
         matchState.currentGateIndex++;
@@ -952,15 +957,15 @@
       let strokesBeforeFirstGating = 0;
       let firstGatingReached = false;
       let gatingAttemptsThisGate = 0;
-      let isHoleInOne = false;
+      let isDirectIn = false;
 
       g.shots.forEach(s => {
         dirStats[s.phase][s.dir]++;
         dirStats[s.phase].total++;
         if (s.result.includes("ob")) obPenalties++;
 
-        if (s.result === "hole_in_one") {
-          isHoleInOne = true;
+        if (s.result === "hole_in_one" || s.result === "chip_in") {
+          isDirectIn = true;
           firstGatingReached = true;
           gatingAttemptsThisGate += 1;
         } else if (s.phase === "GT") {
@@ -976,7 +981,7 @@
         }
       });
 
-      if (isHoleInOne || (firstGatingReached && strokesBeforeFirstGating <= (g.par - 1))) {
+      if ((isDirectIn && gateStrokes <= g.par) || (!isDirectIn && firstGatingReached && strokesBeforeFirstGating <= (g.par - 1))) {
         girSuccess++;
       }
 
@@ -1055,7 +1060,7 @@
       </tr>`;
     playedGates.forEach((g, i) => {
       const st = g.shots.reduce((a, b) => a + b.strokesAdded, 0);
-      const gtAttempts = g.shots.filter(s => s.phase === "GT" || s.result === "hole_in_one").length;
+      const gtAttempts = g.shots.filter(s => s.phase === "GT" || s.result === "hole_in_one" || s.result === "chip_in").length;
       const d = st - g.par;
       const color = d < 0 ? "#10b981" : (d > 0 ? "#f59e0b" : "#f8fafc");
       tableHtml += `<tr style="border-bottom:1px solid #334155;">
