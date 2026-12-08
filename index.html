@@ -647,9 +647,9 @@
         </div>
       </div>
 
-      <!-- 僅 Stroke 模式顯示：起始球道設定（第 1 至第 48 門） -->
+      <!-- 僅 Stroke 模式顯示：起始球道設定（上限與場地總門數相同） -->
       <div id="startGateWrapper" class="sub-panel">
-        <label>起始球道是？（預設第 1 門，可選第 1 至第 48 門）</label>
+        <label>起始球道是？（預設第 1 門，上限與場地總門數相同）</label>
         <select id="startGateSelect" style="margin-bottom:0;"></select>
       </div>
 
@@ -1112,15 +1112,16 @@
 
   function populateStartGateDropdown() {
     const sel = document.getElementById("startGateSelect");
+    const maxGates = courseConfig.pars.length || 12;
     const prevVal = parseInt(sel.value) || 1;
     sel.innerHTML = "";
-    for (let i = 1; i <= 48; i++) {
+    for (let i = 1; i <= maxGates; i++) {
       const opt = document.createElement("option");
       opt.value = i;
       opt.innerText = i === 1 ? `第 1 門（由頭開始）` : `第 ${i} 門開始打`;
       sel.appendChild(opt);
     }
-    sel.value = prevVal <= 48 ? prevVal : 1;
+    sel.value = prevVal <= maxGates ? prevVal : 1;
   }
 
   function updateHomeCourseBanner() {
@@ -1143,7 +1144,6 @@
       document.getElementById(`modeBtn-${m}`).classList.toggle("active", m === mode);
       document.getElementById(`setup-${m}`).classList.toggle("hidden", m !== mode);
     });
-    // 只有 Stroke 模式才顯示起始球道設定
     document.getElementById("startGateWrapper").classList.toggle("hidden", !isStrokeMode());
   }
 
@@ -1247,6 +1247,7 @@
       prompt("請複製以下連結分享給隊友：", shareUrl);
     }
     updateHomeCourseBanner();
+    populateStartGateDropdown();
     backToHome();
   }
 
@@ -1259,20 +1260,12 @@
   function startMatch() {
     const mode = matchState.mode;
     const strokeMode = isStrokeMode();
+    const maxGates = courseConfig.pars.length || 12;
 
-    // 只有 Stroke 模式可選起始球道，Fairway 模式固定第 1 門開始
     const chosenStartGate = strokeMode
-      ? Math.min(48, Math.max(1, parseInt(document.getElementById("startGateSelect").value) || 1))
+      ? Math.min(maxGates, Math.max(1, parseInt(document.getElementById("startGateSelect").value) || 1))
       : 1;
     matchState.startGateNum = chosenStartGate;
-
-    if (chosenStartGate > courseConfig.pars.length) {
-      const oldLen = courseConfig.pars.length;
-      for (let i = oldLen; i < chosenStartGate; i++) {
-        courseConfig.pars.push(4);
-      }
-      updateHomeCourseBanner();
-    }
 
     matchState.currentGateIndex = 0;
     matchState.selectedDir = "S";
