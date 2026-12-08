@@ -6,17 +6,50 @@
   <title>Woodball Caddie & Stats</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-light: #334155;
-      --primary: #10b981;
+      /* 預設：柔和護眼石墨深色主題 */
+      --bg: #121824;
+      --card: #1b2434;
+      --card-inner: #141b28;
+      --border: #2d3a50;
+      --primary: #22c58b;
+      --primary-text: #042f1e;
+      --primary-soft: rgba(34, 197, 139, 0.16);
       --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
       --warning: #f59e0b;
+      --warning-text: #3b1702;
+      --warning-soft: rgba(245, 158, 11, 0.16);
       --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
       --purple: #8b5cf6;
-      --text: #f8fafc;
+      --purple-soft: rgba(139, 92, 246, 0.16);
+      --text: #f1f5f9;
       --muted: #94a3b8;
       --radius: 14px;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    body.light-mode {
+      /* 戶外草地強光專用：高對比柔和白底主題 */
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-inner: #f8fafc;
+      --border: #cbd5e1;
+      --primary: #10b981;
+      --primary-text: #ffffff;
+      --primary-soft: rgba(16, 185, 129, 0.12);
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --warning: #d97706;
+      --warning-text: #ffffff;
+      --warning-soft: rgba(217, 119, 6, 0.14);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --purple: #7c3aed;
+      --purple-soft: rgba(124, 58, 237, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
     }
 
     * {
@@ -30,10 +63,11 @@
       background: var(--bg);
       color: var(--text);
       padding: 14px;
-      padding-bottom: 40px;
+      padding-bottom: 44px;
       max-width: 480px;
       margin-left: auto;
       margin-right: auto;
+      transition: background 0.2s ease, color 0.2s ease;
     }
 
     h1, h2, h3, p { margin: 0; }
@@ -42,33 +76,53 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 4px 16px;
-      border-bottom: 1px solid #1e293b;
+      padding: 6px 2px 14px;
+      border-bottom: 1px solid var(--border);
       margin-bottom: 16px;
+      gap: 8px;
     }
 
     .logo {
       font-size: 17px;
       font-weight: 800;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       color: var(--primary);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 9px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .badge {
       background: var(--card);
-      padding: 4px 10px;
+      padding: 5px 10px;
       border-radius: 20px;
       font-size: 12px;
       color: var(--muted);
-      border: 1px solid var(--card-light);
+      border: 1px solid var(--border);
+      font-weight: 600;
     }
 
     .card {
       background: var(--card);
+      border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 16px;
       margin-bottom: 14px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      box-shadow: var(--shadow);
     }
 
     .btn {
@@ -80,7 +134,7 @@
       font-weight: 700;
       color: white;
       cursor: pointer;
-      transition: transform 0.08s ease;
+      transition: transform 0.08s ease, opacity 0.15s ease;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -90,14 +144,14 @@
     }
 
     .btn:active { transform: scale(0.97); }
-    .btn-primary { background: var(--primary); color: #052e16; }
-    .btn-accent { background: var(--accent); }
-    .btn-danger { background: var(--danger); }
-    .btn-warning { background: var(--warning); color: #451a03; }
+    .btn-primary { background: var(--primary); color: var(--primary-text); }
+    .btn-accent { background: var(--accent); color: #ffffff; }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-warning { background: var(--warning); color: var(--warning-text); }
     .btn-purple { background: var(--purple); color: #ffffff; }
     .btn-ghost {
-      background: transparent;
-      border: 1px solid var(--card-light);
+      background: var(--card-inner);
+      border: 1px solid var(--border);
       color: var(--text);
     }
 
@@ -115,9 +169,9 @@
       width: 100%;
       padding: 11px 12px;
       border-radius: 10px;
-      border: 1px solid var(--card-light);
-      background: #0f172a;
-      color: white;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--text);
       font-size: 15px;
       margin-bottom: 12px;
     }
@@ -132,8 +186,8 @@
     .mode-btn {
       padding: 12px 8px;
       border-radius: 12px;
-      border: 2px solid var(--card-light);
-      background: #0f172a;
+      border: 2px solid var(--border);
+      background: var(--card-inner);
       color: var(--muted);
       font-weight: 800;
       font-size: 13px;
@@ -144,8 +198,8 @@
 
     .mode-btn.active {
       border-color: var(--primary);
-      background: rgba(16, 185, 129, 0.18);
-      color: #6ee7b7;
+      background: var(--primary-soft);
+      color: var(--primary);
     }
 
     .two-col-inputs {
@@ -155,8 +209,8 @@
     }
 
     .sub-panel {
-      background: #0f172a;
-      border: 1px solid var(--card-light);
+      background: var(--card-inner);
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
       margin-bottom: 14px;
@@ -172,11 +226,12 @@
       flex: 1;
       padding: 8px 0;
       border-radius: 8px;
-      border: 1px solid var(--card-light);
-      background: #0f172a;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
       color: var(--text);
       font-weight: 700;
       font-size: 13px;
+      cursor: pointer;
     }
 
     .par-grid {
@@ -191,10 +246,10 @@
     }
 
     .par-item {
-      background: #0f172a;
+      background: var(--card-inner);
       padding: 8px;
       border-radius: 10px;
-      border: 1px solid var(--card-light);
+      border: 1px solid var(--border);
       text-align: center;
     }
 
@@ -214,17 +269,19 @@
     .par-toggle button {
       flex: 1;
       padding: 6px 0;
-      border: none;
+      border: 1px solid var(--border);
       border-radius: 6px;
       background: var(--card);
       color: var(--muted);
       font-weight: 700;
       font-size: 13px;
+      cursor: pointer;
     }
 
     .par-toggle button.active {
       background: var(--primary);
-      color: #052e16;
+      color: var(--primary-text);
+      border-color: var(--primary);
     }
 
     /* 比賽記分介面 */
@@ -236,28 +293,28 @@
     }
 
     .gate-title {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 900;
     }
 
     .opener-badge {
       display: inline-block;
-      margin-top: 4px;
-      margin-bottom: 4px;
-      background: rgba(245, 158, 11, 0.18);
-      border: 1px solid #f59e0b;
-      color: #fcd34d;
+      margin-top: 5px;
+      margin-bottom: 5px;
+      background: var(--warning-soft);
+      border: 1px solid var(--warning);
+      color: var(--warning);
       font-size: 12px;
       font-weight: 800;
-      padding: 3px 9px;
-      border-radius: 6px;
+      padding: 4px 10px;
+      border-radius: 7px;
     }
 
     .gate-par {
       font-size: 13px;
       color: var(--primary);
-      font-weight: 700;
-      background: rgba(16, 185, 129, 0.15);
+      font-weight: 800;
+      background: var(--primary-soft);
       padding: 4px 10px;
       border-radius: 8px;
       flex-shrink: 0;
@@ -267,7 +324,7 @@
       display: flex;
       justify-content: space-around;
       align-items: center;
-      background: #0f172a;
+      background: var(--card-inner);
       border: 1px solid var(--purple);
       border-radius: 12px;
       padding: 10px;
@@ -281,7 +338,7 @@
     .fw-team-score .num {
       font-size: 26px;
       font-weight: 900;
-      color: #ddd6fe;
+      color: var(--purple);
     }
 
     .fw-team-score .lbl {
@@ -291,7 +348,7 @@
 
     /* 提前鎖定本門勝負提示框 */
     .gate-clinched-box {
-      background: rgba(16, 185, 129, 0.18);
+      background: var(--primary-soft);
       border: 1.5px solid var(--primary);
       border-radius: 12px;
       padding: 10px 12px;
@@ -301,7 +358,7 @@
 
     .gate-clinched-box p {
       font-size: 13px;
-      color: #a7f3d0;
+      color: var(--text);
       font-weight: 700;
       margin-bottom: 8px;
       line-height: 1.4;
@@ -309,8 +366,8 @@
 
     /* 遠啲打先：同機切換擊球方 */
     .turn-switcher {
-      background: #0f172a;
-      border: 1px solid var(--card-light);
+      background: var(--card-inner);
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px;
       margin-bottom: 12px;
@@ -318,7 +375,7 @@
 
     .turn-hint {
       font-size: 12px;
-      color: #fcd34d;
+      color: var(--warning);
       font-weight: 700;
       text-align: center;
       margin-bottom: 8px;
@@ -333,7 +390,7 @@
     .turn-btn {
       padding: 10px 8px;
       border-radius: 10px;
-      border: 2px solid var(--card-light);
+      border: 2px solid var(--border);
       background: var(--card);
       color: var(--muted);
       font-weight: 800;
@@ -343,15 +400,15 @@
     }
 
     .turn-btn.active-a {
-      border-color: #10b981;
-      background: rgba(16, 185, 129, 0.2);
-      color: #6ee7b7;
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
     }
 
     .turn-btn.active-b {
-      border-color: #3b82f6;
-      background: rgba(59, 130, 246, 0.2);
-      color: #93c5fd;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
     }
 
     .turn-btn.done-side {
@@ -369,9 +426,9 @@
       letter-spacing: 0.3px;
     }
 
-    .phase-os { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid #3b82f6; }
-    .phase-ap { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid #f59e0b; }
-    .phase-gt { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid #10b981; }
+    .phase-os { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+    .phase-ap { background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning); }
+    .phase-gt { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary); }
 
     .dir-group {
       display: grid;
@@ -383,8 +440,8 @@
     .dir-btn {
       padding: 12px 6px;
       border-radius: 12px;
-      border: 2px solid var(--card-light);
-      background: #0f172a;
+      border: 2px solid var(--border);
+      background: var(--card-inner);
       color: var(--text);
       font-size: 14px;
       font-weight: 700;
@@ -394,8 +451,8 @@
 
     .dir-btn.selected {
       border-color: var(--primary);
-      background: rgba(16, 185, 129, 0.2);
-      color: #6ee7b7;
+      background: var(--primary-soft);
+      color: var(--primary);
     }
 
     .action-stack {
@@ -416,21 +473,21 @@
       gap: 6px;
       margin-top: 12px;
       padding-top: 12px;
-      border-top: 1px solid var(--card-light);
+      border-top: 1px solid var(--border);
     }
 
     .shot-chip {
       font-size: 11px;
       padding: 4px 8px;
       border-radius: 6px;
-      background: #0f172a;
+      background: var(--card-inner);
       color: var(--muted);
-      border: 1px solid var(--card-light);
+      border: 1px solid var(--border);
     }
 
-    .shot-chip.ob { border-color: var(--danger); color: #fca5a5; }
-    .shot-chip.gt { border-color: var(--primary); color: #6ee7b7; }
-    .shot-chip.side-b { border-color: #3b82f6; color: #93c5fd; }
+    .shot-chip.ob { border-color: var(--danger); color: var(--danger); }
+    .shot-chip.gt { border-color: var(--primary); color: var(--primary); }
+    .shot-chip.side-b { border-color: var(--accent); color: var(--accent); }
 
     .stat-grid {
       display: grid;
@@ -440,10 +497,10 @@
     }
 
     .stat-box {
-      background: #0f172a;
+      background: var(--card-inner);
       padding: 12px;
       border-radius: 12px;
-      border: 1px solid var(--card-light);
+      border: 1px solid var(--border);
     }
 
     .stat-val {
@@ -471,10 +528,11 @@
 
     .bar-track {
       height: 12px;
-      background: #0f172a;
+      background: var(--card-inner);
       border-radius: 6px;
       overflow: hidden;
       display: flex;
+      border: 1px solid var(--border);
     }
 
     .bar-l { background: #f59e0b; height: 100%; }
@@ -482,13 +540,13 @@
     .bar-r { background: #3b82f6; height: 100%; }
 
     .coach-tip {
-      background: rgba(16, 185, 129, 0.12);
+      background: var(--primary-soft);
       border-left: 4px solid var(--primary);
       padding: 12px;
       border-radius: 8px;
       font-size: 13px;
       line-height: 1.5;
-      color: #e2e8f0;
+      color: var(--text);
     }
 
     .gate-nav {
@@ -500,11 +558,11 @@
     }
 
     .gate-pill {
-      min-width: 44px;
+      min-width: 46px;
       height: 42px;
       border-radius: 8px;
-      background: #0f172a;
-      border: 1px solid var(--card-light);
+      background: var(--card);
+      border: 1px solid var(--border);
       color: var(--muted);
       display: flex;
       flex-direction: column;
@@ -513,18 +571,19 @@
       font-size: 11px;
       font-weight: 700;
       flex-shrink: 0;
+      cursor: pointer;
     }
 
-    .gate-pill.current { border-color: var(--primary); color: white; }
-    .gate-pill.done { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
-    .gate-pill.fw-win { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; border-color: #10b981; }
-    .gate-pill.fw-tie { background: rgba(59, 130, 246, 0.22); color: #93c5fd; border-color: #3b82f6; }
-    .gate-pill.fw-loss { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border-color: #ef4444; }
+    .gate-pill.current { border: 2px solid var(--primary); color: var(--text); }
+    .gate-pill.done { background: var(--primary-soft); color: var(--primary); }
+    .gate-pill.fw-win { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+    .gate-pill.fw-tie { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .gate-pill.fw-loss { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
 
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.72);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -534,12 +593,12 @@
 
     .modal-box {
       background: var(--card);
-      border: 1px solid var(--primary);
+      border: 1.5px solid var(--primary);
       border-radius: 16px;
       padding: 20px;
       max-width: 400px;
       width: 100%;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
     }
 
     .subj-grid-6 {
@@ -558,7 +617,10 @@
 
   <div class="header">
     <div class="logo">🪵 WOODBALL CADDIE</div>
-    <div class="badge" id="topStatus">準備開賽</div>
+    <div class="header-right">
+      <button class="theme-btn" id="themeToggleBtn" onclick="toggleTheme()">☀️ 戶外亮色</button>
+      <div class="badge" id="topStatus">準備開賽</div>
+    </div>
   </div>
 
   <!-- 1. 首頁 -->
@@ -566,7 +628,7 @@
     <div class="card">
       <h2 style="margin-bottom: 6px;">選擇賽制與開賽設定</h2>
       <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
-        支援單打/雙打、桿數賽/球道賽，場地門數與標準桿可透過管理員連結自動載入。
+        支援單打/雙打、桿數賽/球道賽與任意起始球道，場地標準桿可透過連結自動載入。
       </p>
 
       <div id="loadedCourseBanner" class="coach-tip" style="margin-bottom: 14px;">
@@ -589,6 +651,12 @@
         </div>
       </div>
 
+      <!-- 通用起始球道設定（第 1 至第 48 門） -->
+      <div class="sub-panel">
+        <label>起始球道是？（預設第 1 門，可選第 1 至第 48 門）</label>
+        <select id="startGateSelect" style="margin-bottom:0;"></select>
+      </div>
+
       <!-- Single Stroke -->
       <div id="setup-single_stroke" class="sub-panel">
         <label>球員姓名 / 隊號</label>
@@ -600,11 +668,11 @@
         <div class="two-col-inputs">
           <div>
             <label>隊員 A（首輪先開波）</label>
-            <input type="text" id="ds_p1" placeholder="例如：A1 陳大文" />
+            <input type="text" id="ds_p1" placeholder="例如：A3 陳大文" />
           </div>
           <div>
             <label>隊員 B（輪流交替）</label>
-            <input type="text" id="ds_p2" placeholder="例如：A2 何小宇" />
+            <input type="text" id="ds_p2" placeholder="例如：B3 何小宇" />
           </div>
         </div>
 
@@ -623,7 +691,7 @@
           </div>
         </div>
 
-        <label>第 1 門由邊位隊員開波？（系統之後按組數自動輪換 A/B）</label>
+        <label>起始球道由邊位隊員開波？（系統之後按組數週期輪換）</label>
         <select id="ds_firstStarter" style="margin-bottom:0;">
           <option value="0">隊員 A 先開波 (按組數週期輪換 A/B)</option>
           <option value="1">隊員 B 先開波 (按組數週期輪換 B/A)</option>
@@ -642,7 +710,7 @@
             <input type="text" id="sf_playerB" placeholder="例如：對手" />
           </div>
         </div>
-        <label>第 1 門邊個開波先？</label>
+        <label>起始球道邊個開波先？</label>
         <select id="sf_firstHonour" style="margin-bottom:0;">
           <option value="A">A 方先開波</option>
           <option value="B">B 方先開波</option>
@@ -671,7 +739,7 @@
             <input type="text" id="df_b2" placeholder="B2 姓名" />
           </div>
         </div>
-        <label>第 1 門邊隊開波先？（之後每條完咗由贏方繼續開先）</label>
+        <label>起始球道邊隊開波先？（之後每條完咗由贏方繼續開先）</label>
         <select id="df_firstHonour" style="margin-bottom:0;">
           <option value="A">A 隊先開波 (A1 先開)</option>
           <option value="B">B 隊先開波 (B1 先開)</option>
@@ -684,7 +752,7 @@
     <div class="card">
       <h3 style="margin-bottom: 6px;">管理員 / 教練建場（設定門數與 Par）</h3>
       <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
-        無論桿數賽定球道賽，均可自訂總門數與每門 Par，一鍵複製連結發送群組。
+        無論桿數賽定球道賽，均可自訂總門數（最多 48 門）與每門 Par，一鍵複製連結發送群組。
       </p>
       <button class="btn btn-ghost" onclick="showAdmin()">⚙️ 設定場地門數與 Par</button>
     </div>
@@ -698,8 +766,8 @@
       <label>賽事 / 場地名稱</label>
       <input type="text" id="adminCourseName" value="2026 大專木球練習賽" />
 
-      <label>總門數（桿數賽 / 球道賽通用，可輸入任意數字）</label>
-      <input type="number" id="adminHoleCount" min="1" max="72" value="12" oninput="renderAdminParGrid()" />
+      <label>總門數（桿數賽 / 球道賽通用，1 至 48 門）</label>
+      <input type="number" id="adminHoleCount" min="1" max="48" value="12" oninput="renderAdminParGrid()" />
       
       <div class="quick-nums">
         <button onclick="setQuickHoleCount(6)">6 門</button>
@@ -710,7 +778,7 @@
 
       <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px;">
         <label style="margin:0;">各門標準桿 (Par)</label>
-        <button id="copyHalfBtn" class="hidden" style="background: var(--card-light); color: white; border:none; padding: 4px 10px; border-radius: 6px; font-size: 12px;" onclick="copyFirstHalfToSecond()">
+        <button id="copyHalfBtn" class="hidden" style="background: var(--card-inner); color: var(--text); border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; font-size: 12px;" onclick="copyFirstHalfToSecond()">
           複製前半場到後半場
         </button>
       </div>
@@ -731,9 +799,9 @@
     <div class="card">
       <div class="gate-banner">
         <div>
-          <div class="gate-title" id="playGateTitle">第 1 門 / 共 12 門</div>
-          <!-- 球道數字正下方：顯示邊個開波 -->
-          <div id="gateOpenerBanner" class="opener-badge hidden">第 1 組開・隊員 A 開波</div>
+          <div class="gate-title" id="playGateTitle">第 1 門 (第 1/12 條)</div>
+          <!-- 球道數字正下方：顯示本門開波順位與開波球員 -->
+          <div id="gateOpenerBanner" class="opener-badge hidden">本門我哋排第 1 個開波・由【A3】開波</div>
           <div style="font-size: 12px; color: var(--muted);" id="playRunningScore">本門已打：0 桿</div>
         </div>
         <div class="gate-par" id="playGatePar">Par 4</div>
@@ -746,7 +814,7 @@
           <div class="lbl" id="fwLabelA">A 方得分</div>
         </div>
         <div style="text-align:center;">
-          <div style="font-size:12px; color:#ddd6fe; font-weight:800;">⚔️ 球道賽比數</div>
+          <div style="font-size:12px; color:var(--purple); font-weight:800;">⚔️ 球道賽比數</div>
           <div style="font-size:11px; color:var(--muted);" id="fwSubTally">0 贏 / 0 和 / 0 輸</div>
         </div>
         <div class="fw-team-score">
@@ -846,12 +914,12 @@
       </div>
 
       <!-- 球道賽專屬：讓出本門 (Concede Gate) -->
-      <div id="concedeBox" class="hidden" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--card-light);">
+      <div id="concedeBox" class="hidden" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);">
         <div class="two-col-actions">
-          <button class="btn btn-ghost" style="font-size: 12px; border-color: #ef4444; color: #fca5a5;" onclick="concedeGate('A')">
+          <button class="btn btn-ghost" style="font-size: 12px; border-color: var(--danger); color: var(--danger);" onclick="concedeGate('A')">
             🏳️ A 讓出本門<br>(B 贏 +1分)
           </button>
-          <button class="btn btn-ghost" style="font-size: 12px; border-color: #10b981; color: #6ee7b7;" onclick="concedeGate('B')">
+          <button class="btn btn-ghost" style="font-size: 12px; border-color: var(--primary); color: var(--primary);" onclick="concedeGate('B')">
             🏳️ B 讓出本門<br>(A 贏 +1分)
           </button>
         </div>
@@ -976,7 +1044,7 @@
   <div id="clinchModal" class="modal-overlay hidden">
     <div class="modal-box">
       <h2 style="color: var(--primary); margin-bottom: 8px;">🏆 整場勝負已定！</h2>
-      <p id="clinchMessage" style="font-size: 14px; line-height: 1.5; color: #e2e8f0; margin-bottom: 16px;">
+      <p id="clinchMessage" style="font-size: 14px; line-height: 1.5; color: var(--text); margin-bottom: 16px;">
         目前比數已鎖定勝局，對手在剩餘門數已無法追平。請問要即刻完賽睇技術戰報，定係繼續打埋剩餘門數練波？
       </p>
       <div class="action-stack">
@@ -994,6 +1062,7 @@
 
   let matchState = {
     mode: "single_stroke", // 'single_stroke' | 'double_stroke' | 'single_fairway' | 'double_fairway'
+    startGateNum: 1, // 起始球道（1 至 48）
     p1Name: "球員",
     p2Name: "隊員 B",
     dsTotalGroups: 3,
@@ -1004,7 +1073,7 @@
     firstHonourSide: "A",
     activeSide: "A",
     clinchDismissed: false,
-    currentGateIndex: 0,
+    currentGateIndex: 0, // 實際打的第幾條（0 到 totalGates-1）
     selectedDir: "S",
     gates: []
   };
@@ -1022,8 +1091,28 @@
         console.warn("場地連結解析失敗，使用預設場地");
       }
     }
+    populateStartGateDropdown();
     updateHomeCourseBanner();
   };
+
+  function toggleTheme() {
+    document.body.classList.toggle("light-mode");
+    const isLight = document.body.classList.contains("light-mode");
+    document.getElementById("themeToggleBtn").innerText = isLight ? "🌙 夜間深色" : "☀️ 戶外亮色";
+  }
+
+  function populateStartGateDropdown() {
+    const sel = document.getElementById("startGateSelect");
+    const prevVal = parseInt(sel.value) || 1;
+    sel.innerHTML = "";
+    for (let i = 1; i <= 48; i++) {
+      const opt = document.createElement("option");
+      opt.value = i;
+      opt.innerText = i === 1 ? `第 1 門（由頭開始）` : `第 ${i} 門開始打`;
+      sel.appendChild(opt);
+    }
+    sel.value = prevVal <= 48 ? prevVal : 1;
+  }
 
   function updateHomeCourseBanner() {
     const totalPar = courseConfig.pars.reduce((a, b) => a + b, 0);
@@ -1068,9 +1157,9 @@
   function renderAdminParGrid() {
     let count = parseInt(document.getElementById("adminHoleCount").value);
     if (isNaN(count) || count < 1) return;
-    if (count > 72) {
-      count = 72;
-      document.getElementById("adminHoleCount").value = 72;
+    if (count > 48) {
+      count = 48;
+      document.getElementById("adminHoleCount").value = 48;
     }
 
     const grid = document.getElementById("adminParGrid");
@@ -1150,6 +1239,18 @@
   // --- 開始比賽初始化 ---
   function startMatch() {
     const mode = matchState.mode;
+    const chosenStartGate = Math.min(48, Math.max(1, parseInt(document.getElementById("startGateSelect").value) || 1));
+    matchState.startGateNum = chosenStartGate;
+
+    // 若起始球道大於目前預設總門數（例如預設12門但選第15門開始），自動把總門數擴充至該門數
+    if (chosenStartGate > courseConfig.pars.length) {
+      const oldLen = courseConfig.pars.length;
+      for (let i = oldLen; i < chosenStartGate; i++) {
+        courseConfig.pars.push(4);
+      }
+      updateHomeCourseBanner();
+    }
+
     matchState.currentGateIndex = 0;
     matchState.selectedDir = "S";
     matchState.clinchDismissed = false;
@@ -1161,7 +1262,7 @@
       matchState.p1Name = document.getElementById("ds_p1").value.trim() || "隊員 A";
       matchState.p2Name = document.getElementById("ds_p2").value.trim() || "隊員 B";
       matchState.dsTotalGroups = Math.max(1, parseInt(document.getElementById("ds_totalGroups").value) || 3);
-      matchState.dsOurGroup = parseInt(document.getElementById("ds_ourGroup").value) || 1;
+      matchState.dsOurGroup = Math.min(matchState.dsTotalGroups, Math.max(1, parseInt(document.getElementById("ds_ourGroup").value) || 1));
       matchState.dsFirstStarter = parseInt(document.getElementById("ds_firstStarter").value) || 0;
       matchState.activeSide = "A";
     } else if (mode === "single_fairway") {
@@ -1182,15 +1283,22 @@
       matchState.activeSide = matchState.firstHonourSide;
     }
 
-    matchState.gates = courseConfig.pars.map((p, idx) => ({
-      par: p,
-      shotsA: [],
-      shotsB: [],
-      completedA: false,
-      completedB: false,
-      winner: null,
-      honourSide: idx === 0 ? matchState.firstHonourSide : null
-    }));
+    // 建立依起始球道循環排列的球道序列（例如由第 7 門開始：7, 8, ..., 12, 1, ..., 6）
+    const totalLen = courseConfig.pars.length;
+    const startZeroIdx = chosenStartGate - 1;
+    matchState.gates = Array.from({ length: totalLen }, (_, seqIdx) => {
+      const actualZeroIdx = (startZeroIdx + seqIdx) % totalLen;
+      return {
+        gateNum: actualZeroIdx + 1, // 真實球道號碼（例如 7, 8...）
+        par: courseConfig.pars[actualZeroIdx],
+        shotsA: [],
+        shotsB: [],
+        completedA: false,
+        completedB: false,
+        winner: null,
+        honourSide: seqIdx === 0 ? matchState.firstHonourSide : null
+      };
+    });
 
     document.getElementById("view-home").classList.add("hidden");
     document.getElementById("view-play").classList.remove("hidden");
@@ -1205,28 +1313,35 @@
     renderPlayView();
   }
 
-  // --- 核心輪換與開波計算器 ---
-  // Double Stroke：按同 Flight 總組數週期輪換開波隊員 (0=隊員A, 1=隊員B)
-  function getDoubleStrokeOpenerIndex(gateIdx) {
-    const cycle = Math.floor(gateIdx / matchState.dsTotalGroups);
-    return (matchState.dsFirstStarter + cycle) % 2;
+  // --- 核心輪換與開波順位計算器 ---
+  // 1. Double Stroke：按實際進行的第 seqIdx 條球道計算：
+  //    - 開波隊員 (0=隊員A, 1=隊員B)：floor(seqIdx / N) 週期輪換
+  //    - 本門我方排第幾個開波 (1 至 N)：假設第 1 條由第 1 組做頭炮、第 2 條由第 2 組做頭炮...
+  //      則我方組別 (ourGroup, 1..N) 在第 seqIdx 條的開波順位為 ((ourGroup - 1 - seqIdx) mod N) + 1
+  //      例如 N=3, ourGroup=3：seqIdx=0 -> 第3個開；seqIdx=1 -> 第2個開；seqIdx=2 -> 第1個開！
+  function getDoubleStrokeGateMeta(seqIdx) {
+    const N = matchState.dsTotalGroups;
+    const cycle = Math.floor(seqIdx / N);
+    const openerIdx = (matchState.dsFirstStarter + cycle) % 2;
+    const rawOrder = (matchState.dsOurGroup - 1 - seqIdx) % N;
+    const turnOrder = ((rawOrder + N) % N) + 1;
+    return { openerIdx, turnOrder };
   }
 
-  // 取得當前該桿的擊球者名稱
-  function getCurrentShooterName(gateIdx, side) {
-    const gate = matchState.gates[gateIdx];
+  function getCurrentShooterName(seqIdx, side) {
+    const gate = matchState.gates[seqIdx];
     const mode = matchState.mode;
     if (mode === "single_stroke") {
       return matchState.p1Name;
     } else if (mode === "double_stroke") {
-      const openerIdx = getDoubleStrokeOpenerIndex(gateIdx);
+      const { openerIdx } = getDoubleStrokeGateMeta(seqIdx);
       const shotCount = gate.shotsA.length;
       const curIdx = (openerIdx + shotCount) % 2;
       return curIdx === 0 ? matchState.p1Name : matchState.p2Name;
     } else if (mode === "single_fairway") {
       return side === "A" ? matchState.teamAPlayers[0] : matchState.teamBPlayers[0];
     } else if (mode === "double_fairway") {
-      const teamOpenerIdx = gateIdx % 2;
+      const teamOpenerIdx = seqIdx % 2;
       if (side === "A") {
         const curIdx = (teamOpenerIdx + gate.shotsA.length) % 2;
         return matchState.teamAPlayers[curIdx];
@@ -1238,16 +1353,14 @@
     return "球員";
   }
 
-  // Double Fairway / Single Fairway：只有當上一門已經完賽（winner !== null），先知本門邊個開波
-  function getKnownGateHonourSide(gateIdx) {
-    if (gateIdx === 0) return matchState.firstHonourSide;
-    const prevGate = matchState.gates[gateIdx - 1];
+  function getKnownGateHonourSide(seqIdx) {
+    if (seqIdx === 0) return matchState.firstHonourSide;
+    const prevGate = matchState.gates[seqIdx - 1];
     if (!prevGate || prevGate.winner === null) {
-      return null; // 上一條仲未完，未知邊個先開
+      return null;
     }
     if (prevGate.winner === "A" || prevGate.winner === "B") return prevGate.winner;
-    // 若上一門打和，追溯上一門原本嘅先開方
-    for (let i = gateIdx - 1; i >= 0; i--) {
+    for (let i = seqIdx - 1; i >= 0; i--) {
       const w = matchState.gates[i].winner;
       if (w === "A" || w === "B") return w;
       if (w === "T" && matchState.gates[i].honourSide) return matchState.gates[i].honourSide;
@@ -1292,20 +1405,13 @@
     return { scoreA, scoreB, ties };
   }
 
-  // 檢查本門是否已「提前分出勝負」（但允許落後方繼續正常記桿打埋過門）
   function checkSingleGateClinched(gate) {
-    if (gate.winner !== null) return null; // 已正式完賽結算
+    if (gate.winner !== null) return null;
     const stA = gate.shotsA.reduce((a, b) => a + b.strokesAdded, 0);
     const stB = gate.shotsB.reduce((a, b) => a + b.strokesAdded, 0);
 
-    // 若 A 已過門，而 B 未過門但 B 目前桿數已經 >= A 的過門桿數（B 就算下一桿入都至少比 A 多 1 桿）
-    if (gate.completedA && !gate.completedB && stB >= stA) {
-      return "A";
-    }
-    // 若 B 已過門，而 A 未過門但 A 目前桿數已經 >= B 的過門桿數
-    if (gate.completedB && !gate.completedA && stA >= stB) {
-      return "B";
-    }
+    if (gate.completedA && !gate.completedB && stB >= stA) return "A";
+    if (gate.completedB && !gate.completedA && stA >= stB) return "B";
     return null;
   }
 
@@ -1314,7 +1420,7 @@
     const gate = matchState.gates[idx];
     const fwMode = isFairwayMode();
 
-    // 導航膠囊
+    // 導航膠囊（顯示真實球道號碼 #7, #8...）
     const nav = document.getElementById("gateNav");
     nav.innerHTML = "";
     matchState.gates.forEach((g, i) => {
@@ -1331,7 +1437,7 @@
         sub = `${st}`;
       }
       pill.className = `gate-pill ${i === idx ? 'current' : ''} ${cls}`;
-      pill.innerHTML = `<span>#${i + 1}</span><span>${sub}</span>`;
+      pill.innerHTML = `<span>#${g.gateNum}</span><span>${sub}</span>`;
       pill.onclick = () => {
         matchState.currentGateIndex = i;
         if (fwMode) {
@@ -1348,16 +1454,17 @@
       activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     }
 
-    document.getElementById("playGateTitle").innerText = `第 ${idx + 1} 門 / 共 ${matchState.gates.length} 門`;
+    document.getElementById("playGateTitle").innerText =
+      `第 ${gate.gateNum} 門（第 ${idx + 1}/${matchState.gates.length} 條）`;
     document.getElementById("playGatePar").innerText = `Par ${gate.par}`;
 
-    // 球道數字下方：顯示邊個開波（Double Stroke / Fairway）
+    // 球道數字正下方：顯示開波順位與開波球員
     const openerBadge = document.getElementById("gateOpenerBanner");
     if (matchState.mode === "double_stroke") {
       openerBadge.classList.remove("hidden");
-      const openerIdx = getDoubleStrokeOpenerIndex(idx);
+      const { openerIdx, turnOrder } = getDoubleStrokeGateMeta(idx);
       const openerName = openerIdx === 0 ? matchState.p1Name : matchState.p2Name;
-      openerBadge.innerText = `🏌️ 第 ${matchState.dsOurGroup} 組開・由【${openerName}】開波`;
+      openerBadge.innerText = `🏌️ 本門排第 ${turnOrder} 個開波・由【${openerName}】開波`;
     } else if (fwMode) {
       openerBadge.classList.remove("hidden");
       const knownHonour = getKnownGateHonourSide(idx);
@@ -1378,7 +1485,6 @@
     const stA = gate.shotsA.reduce((sum, s) => sum + s.strokesAdded, 0);
     const stB = gate.shotsB.reduce((sum, s) => sum + s.strokesAdded, 0);
 
-    // 處理球道賽專屬介面與「提前鎖定本門勝負」橫幅
     const clinchedNotice = document.getElementById("gateClinchedNotice");
     if (fwMode) {
       document.getElementById("fairwayScoreboard").classList.remove("hidden");
@@ -1399,7 +1505,6 @@
       document.getElementById("playRunningScore").innerText =
         `本門桿數 ｜ A：${stA} 桿 ${gate.completedA ? '(已入)' : ''} vs B：${stB} 桿 ${gate.completedB ? '(已入)' : ''}`;
 
-      // 檢查是否已經分出本門勝負但另一方仍想繼續打埋過門
       const decidedWinner = checkSingleGateClinched(gate);
       if (decidedWinner) {
         clinchedNotice.classList.remove("hidden");
@@ -1440,7 +1545,6 @@
         `本門已打：${stA} 桿 ｜ 累積總桿：${totalStrokes} 桿 (${diffStr})`;
     }
 
-    // 決定當前顯示的擊球階段與三組操作按鈕（B方完全正常記桿，不受任何限制）
     const curSide = fwMode ? matchState.activeSide : "A";
     const curShots = curSide === "A" ? gate.shotsA : gate.shotsB;
     const curStrokeNum = (curSide === "A" ? stA : stB) + 1;
@@ -1470,7 +1574,6 @@
       gatingZoneActions.classList.remove("hidden");
     }
 
-    // 渲染本門逐桿明細
     const logDiv = document.getElementById("currentGateLog");
     const combinedLogs = [];
     gate.shotsA.forEach((s, i) => combinedLogs.push({ ...s, side: "A", seq: i + 1 }));
@@ -1542,7 +1645,6 @@
         else gate.completedB = true;
       }
 
-      // 雙方均過門後正式結算本門勝負
       if (gate.completedA && gate.completedB) {
         const stA = gate.shotsA.reduce((a, b) => a + b.strokesAdded, 0);
         const stB = gate.shotsB.reduce((a, b) => a + b.strokesAdded, 0);
@@ -1554,7 +1656,6 @@
         return;
       }
 
-      // 自動切換擊球方提示（開波後換另一方開波；若一方已過門則切去未過門嗰方繼續正常記桿）
       if (curSide === "A" && !gate.completedB && gate.shotsB.length === 0) {
         matchState.activeSide = "B";
       } else if (curSide === "B" && !gate.completedA && gate.shotsA.length === 0) {
@@ -1568,7 +1669,6 @@
     }
   }
 
-  // 當一方已鎖定本門勝利時，點擊「確認贏並跳下一門」
   function confirmDecidedGate() {
     const idx = matchState.currentGateIndex;
     const gate = matchState.gates[idx];
@@ -1581,7 +1681,6 @@
     handleFairwayGateSettled();
   }
 
-  // 讓出本門 (Concede Gate)
   function concedeGate(concedingSide) {
     const idx = matchState.currentGateIndex;
     const gate = matchState.gates[idx];
@@ -1686,8 +1785,8 @@
     }
   }
 
-  // --- 賽後數據計算與多維度視角切換（支援 Double Fairway 6 視角） ---
-  let statsSubjects = []; // [ { label, side: 'A'|'B', playerFilter: string|null } ]
+  // --- 賽後數據計算與多維度視角切換 ---
+  let statsSubjects = [];
   let currentStatsSubjectIndex = 0;
 
   function generateStatsReport() {
@@ -1749,21 +1848,20 @@
     const fwMode = isFairwayMode();
     const playedGates = matchState.gates.filter(g => g.shotsA.length > 0 || g.shotsB.length > 0 || g.winner !== null);
 
-    // 標題與主比數
     if (fwMode) {
       const { scoreA, scoreB, ties } = getFairwayScores();
       const nameA = mode === "double_fairway" ? `A隊 (${matchState.teamAPlayers.join("/")})` : matchState.teamAPlayers[0];
       const nameB = mode === "double_fairway" ? `B隊 (${matchState.teamBPlayers.join("/")})` : matchState.teamBPlayers[0];
       document.getElementById("reportPlayerName").innerText = `${nameA} vs ${nameB}`;
-      document.getElementById("reportCourseInfo").innerText = `正在檢視：【${subj.label}】・${courseConfig.name}`;
+      document.getElementById("reportCourseInfo").innerText = `檢視：【${subj.label}】・第 ${matchState.startGateNum} 門開賽`;
       document.getElementById("statMainHeadline").innerText = `${scoreA} : ${scoreB}`;
       document.getElementById("statSubHeadline").innerText = `A贏 ${scoreA} ｜ 打和 ${ties} ｜ B贏 ${scoreB}`;
     } else if (mode === "double_stroke") {
       document.getElementById("reportPlayerName").innerText = `${matchState.p1Name} & ${matchState.p2Name}`;
-      document.getElementById("reportCourseInfo").innerText = `正在檢視：【${subj.label}】・${courseConfig.name}`;
+      document.getElementById("reportCourseInfo").innerText = `檢視：【${subj.label}】・第 ${matchState.startGateNum} 門開賽`;
     } else {
       document.getElementById("reportPlayerName").innerText = `${matchState.p1Name}・技術戰報`;
-      document.getElementById("reportCourseInfo").innerText = `${courseConfig.name}（單打桿數賽・共 ${playedGates.length} 門）`;
+      document.getElementById("reportCourseInfo").innerText = `${courseConfig.name}（第 ${matchState.startGateNum} 門開賽・共 ${playedGates.length} 門）`;
     }
 
     let totalStrokes = 0, totalPar = 0;
@@ -1784,7 +1882,6 @@
       totalStrokes += gateStrokes;
       totalPar += g.par;
 
-      // 過濾出屬於當前觀察對象的桿數（若為個人細數據，只統計該球員自己揮桿）
       const relevantShots = subj.playerFilter
         ? sideShots.filter(s => s.shooter === subj.playerFilter)
         : sideShots;
@@ -1795,7 +1892,6 @@
         if (s.result.includes("ob")) obPenalties++;
       });
 
-      // 開波直球率 OA%
       const firstShot = sideShots[0];
       if (firstShot) {
         if (!subj.playerFilter || firstShot.shooter === subj.playerFilter) {
@@ -1804,7 +1900,6 @@
         }
       }
 
-      // GIR（整隊/該方進攻效率）
       let strokesBeforeFirstGating = 0;
       let firstGatingReached = false;
       let isDirectIn = false;
@@ -1830,7 +1925,6 @@
         }
       }
 
-      // 攻門桿數 GSH（若為個人細數據，統計該球員自己執行攻門的門數與平均桿數）
       const gtShotsForSubject = relevantShots.filter(s => s.phase === "GT" || s.result === "hole_in_one" || s.result === "chip_in");
       if (gtShotsForSubject.length > 0) {
         gatingGateDenom++;
@@ -1887,9 +1981,9 @@
       return `${st}桿 (${d >= 0 ? '+' + d : d})`;
     };
 
-    document.getElementById("frontHalfLabel").innerText = `前 ${front.length} 門表現`;
+    document.getElementById("frontHalfLabel").innerText = `前 ${front.length} 條表現`;
     document.getElementById("frontHalfStat").innerText = calcHalfSummary(front);
-    document.getElementById("backHalfLabel").innerText = `後 ${back.length} 門表現`;
+    document.getElementById("backHalfLabel").innerText = `後 ${back.length} 條表現`;
     document.getElementById("backHalfStat").innerText = calcHalfSummary(back);
 
     let tips = [];
@@ -1908,19 +2002,19 @@
 
     let tableHtml = `<table style="width:100%; border-collapse:collapse; text-align:center;">`;
     if (fwMode) {
-      tableHtml += `<tr style="background:#0f172a; color:var(--muted);">
+      tableHtml += `<tr style="background:var(--card-inner); color:var(--muted);">
         <th style="padding:6px;">門數</th><th>Par</th><th>A桿數</th><th>B桿數</th><th>本門結果</th>
       </tr>`;
-      playedGates.forEach((g, i) => {
+      playedGates.forEach((g) => {
         const stA = g.shotsA.reduce((a, b) => a + b.strokesAdded, 0);
         const stB = g.shotsB.reduce((a, b) => a + b.strokesAdded, 0);
         const resLabel = g.winner === "A"
-          ? `<span style="color:#10b981;font-weight:800;">A 贏 (+1)</span>`
+          ? `<span style="color:var(--primary);font-weight:800;">A 贏 (+1)</span>`
           : (g.winner === "B"
-            ? `<span style="color:#3b82f6;font-weight:800;">B 贏 (+1)</span>`
-            : `<span style="color:#94a3b8;">打和 (0)</span>`);
-        tableHtml += `<tr style="border-bottom:1px solid #334155;">
-          <td style="padding:6px;">第 ${i + 1} 門</td>
+            ? `<span style="color:var(--accent);font-weight:800;">B 贏 (+1)</span>`
+            : `<span style="color:var(--muted);">打和 (0)</span>`);
+        tableHtml += `<tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:6px;">第 ${g.gateNum} 門</td>
           <td>${g.par}</td>
           <td>${stA || '-'}</td>
           <td>${stB || '-'}</td>
@@ -1928,16 +2022,16 @@
         </tr>`;
       });
     } else {
-      tableHtml += `<tr style="background:#0f172a; color:var(--muted);">
+      tableHtml += `<tr style="background:var(--card-inner); color:var(--muted);">
         <th style="padding:6px;">門數</th><th>Par</th><th>總桿</th><th>差值</th><th>攻門次數</th>
       </tr>`;
-      playedGates.forEach((g, i) => {
+      playedGates.forEach((g) => {
         const st = g.shotsA.reduce((a, b) => a + b.strokesAdded, 0);
         const gtAttempts = g.shotsA.filter(s => s.phase === "GT" || s.result === "hole_in_one" || s.result === "chip_in").length;
         const d = st - g.par;
-        const color = d < 0 ? "#10b981" : (d > 0 ? "#f59e0b" : "#f8fafc");
-        tableHtml += `<tr style="border-bottom:1px solid #334155;">
-          <td style="padding:6px;">第 ${i + 1} 門</td>
+        const color = d < 0 ? "var(--primary)" : (d > 0 ? "var(--warning)" : "var(--text)");
+        tableHtml += `<tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:6px;">第 ${g.gateNum} 門</td>
           <td>${g.par}</td>
           <td style="font-weight:700; color:${color};">${st}</td>
           <td style="color:${color};">${d === 0 ? 'E' : (d > 0 ? '+' + d : d)}</td>
