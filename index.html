@@ -2190,7 +2190,7 @@
   }
 
   function copyTextReport() {
-    const text = `🪵【Woodball Caddie 賽後戰報】\n👤 ${document.getElementById("reportPlayerName").innerText}\n📊 ${document.getElementById("reportCourseInfo").innerText}\n🏆 成績：${document.getElementById("statMainHeadline").innerText}（${document.getElementById("statSubHeadline").innerText}）\n━━━━━━━━━━━━━━\n• OA%：${document.getElementById("statOA").innerText} | GIR%：${document.getElementById("statGIR").innerText} | GSH：${document.getElementById("statGSH").innerText}\n• 開波：${document.getElementById("osText").innerText}\n• 推進：${document.getElementById("apText").innerText}\n• 攻門：${document.getElementById("gtText").innerText}`;
+    const text = `🪵【Woodball Caddie 賽後戰報】\n👤 ${document.getElementById("reportPlayerName").innerText}\n📊 ${document.getElementById("reportCourseInfo").innerText}\n🏆 成績：${document.getElementById("statMainHeadline").innerText}（${document.getElementById("statSubHeadline").innerText}）\n━━━━━━━━━━━━━━\n• OA%：${document.getElementById("statOA").innerText} | GIR%：${document.getElementById("statGIR").innerText} | AGS：${document.getElementById("statAGS").innerText}\n• 開波：${document.getElementById("osText").innerText}\n• 推進：${document.getElementById("apText").innerText}\n• 攻門：${document.getElementById("gtText").innerText}`;
     copyToClipboardWithFallback(text, "✅ 戰報文字已複製！");
   }
   function resetAll() {
