@@ -330,7 +330,7 @@
         <h3 style="font-size: 15px; color: var(--warning); margin-bottom: 4px;">4. OB 次數、偏向條、記桿卡畫記同 Stroke 爆桿點計？</h3>
         <p style="font-size: 12.5px; line-height: 1.55; color: var(--text);">
           • <strong>OB 總罰桿數：</strong>只要結果揀咗 OB（開波 OB、推進 OB、攻門撞柱兼 OB、Set Ball OB），每次計 <strong>1 次 OB</strong>。<br>
-          • <strong>記桿卡畫記：</strong>正常每打 1 桿畫一條斜線（<strong>`/`</strong>）；若出現 OB 罰桿（+2 桿），會畫出一個連貫的 <strong>「V」字</strong> 標記罰桿。<br>
+          • <strong>記桿卡畫記：</strong>正常每打 1 桿畫一條斜線（<strong>`/`</strong>）；入波嗰格會畫圓圈圈住數字；若出現 OB 罰桿（+2 桿），該桿格畫斜線（<strong>`/`</strong>），後面嗰格罰桿格畫 <strong>「V」字</strong>。<br>
           • <strong>Stroke 爆桿封頂：</strong>如設有 10 桿、12 桿或 Double Par 上限，打到（或因 OB 跨過）上限時會自動按上限封頂結算並跳下一門。
         </p>
       </div>
@@ -569,7 +569,7 @@
           <!-- 3. 最底：選擇今桿揮桿偏向 ＋ 隱藏掣 -->
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; margin-bottom:6px;">
             <label id="dirSectionLabel" style="margin:0;">選擇今桿揮桿偏向：</label>
-            <button type="button" class="mini-toggle-btn" id="toggleDirBtn" onclick="toggleDirSection()">🙈 收起偏向 (比賽快記)</button>
+            <button type="button" class="mini-toggle-btn" id="toggleDirBtn" onclick="toggleDirSection()">🙈 收起偏向</button>
           </div>
           <div class="dir-group" id="dirSelectorGroup">
             <div class="dir-btn" id="dir-L" onclick="selectDir('L')">⬅️ 偏左<br><span style="font-size:11px;font-weight:400;">Pull / Left</span></div>
@@ -585,9 +585,9 @@
           </div>
         </div>
 
-        <!-- 本門記桿卡畫記（斜線 / 與罰桿 V 字） -->
+        <!-- 本門記桿卡畫記 -->
         <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
-          <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:4px;">✏️ 本門記桿卡畫記（斜線 / 記桿・V 字記罰桿）</div>
+          <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:4px;">✏️ 本門記桿卡畫記（斜線 / 記桿・入波圈住・罰桿格畫 V 字）</div>
           <div id="playGateMarkSheet" class="scorecard-sheet-wrap"></div>
           <div class="shot-history" id="currentGateLog"></div>
         </div>
@@ -640,7 +640,7 @@
         <div class="stat-box"><div class="stat-label" id="backHalfLabel">後半場</div><div class="stat-val" style="font-size: 18px;" id="backHalfStat">-</div></div>
       </div>
 
-      <h3 style="font-size: 15px; margin: 14px 0 6px;">✏️ 逐門記桿卡畫記（斜線 / 記桿・V 字記罰桿）</h3>
+      <h3 style="font-size: 15px; margin: 14px 0 6px;">✏️ 逐門記桿卡畫記（斜線 / 記桿・入波圈住・罰桿格畫 V 字）</h3>
       <div id="statsMarkSheet" class="scorecard-sheet-wrap" style="margin-bottom: 14px;"></div>
 
       <h3 style="font-size: 15px; margin: 14px 0 8px;">📋 逐門成績卡</h3>
@@ -1544,12 +1544,12 @@
     }
   }
 
-  // 生成木球總會標準記桿卡 SVG（每桿斜線 /，OB 懲罰畫 V 字）
+  // 生成木球總會標準記桿卡 SVG：每桿打斜 /，入波嗰格加圓圈，OB 懲罰在後面嗰格畫獨立 V 字
   function buildOfficialMarkSVG(shots, isFairwayGrid) {
     const totalStrokes = (shots || []).reduce((sum, s) => sum + (s.strokesAdded || 0), 0);
-    const cols = isFairwayGrid ? 3 : (totalStrokes > 8 ? 4 : 4);
+    const cols = isFairwayGrid ? 3 : 4;
     const rows = isFairwayGrid ? 3 : (totalStrokes > 8 ? 3 : 2);
-    const cellW = 24, cellH = 15, padX = 2, padY = 2;
+    const cellW = 24, cellH = 16, padX = 2, padY = 2;
     const width = padX * 2 + cols * cellW;
     const height = padY * 2 + rows * cellH;
 
@@ -1578,29 +1578,32 @@
     (shots || []).forEach(s => {
       const added = s.strokesAdded || 1;
       const isOB = !!(s.result && s.result.includes("ob"));
-      const startNum = cursor + 1;
+      const isGoal = !!(s.result && ["gate_in", "hole_in_one", "chip_in"].includes(s.result));
+      const strokeCellNum = cursor + 1;
 
-      if (isOB && added >= 2 && startNum + 1 <= cols * rows) {
-        const i1 = startNum - 1, i2 = startNum;
-        const x1 = padX + (i1 % cols) * cellW + cellW / 2;
-        const y1 = padY + Math.floor(i1 / cols) * cellH + 2;
-        const x2 = padX + (i2 % cols) * cellW + cellW / 2;
-        const y2 = padY + Math.floor(i2 / cols) * cellH + cellH - 2;
-        const midX = (x1 + x2) / 2;
-        // OB 懲罰畫 V 字
-        svg += `<polyline points="${x1 - 5},${y1} ${midX},${y2} ${x2 + 5},${y1}" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />`;
-      } else {
-        for (let k = 0; k < added; k++) {
-          const num = startNum + k;
-          if (num <= cols * rows) {
-            const i0 = num - 1;
-            const cx = padX + (i0 % cols) * cellW + cellW / 2;
-            const cy = padY + Math.floor(i0 / cols) * cellH + cellH / 2;
-            // 正常擊球打斜畫一下 /
-            svg += `<line x1="${cx - 6}" y1="${cy + 5}" x2="${cx + 6}" y2="${cy - 5}" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round" />`;
-          }
+      // 1. 實際擊球嗰格：打斜畫一下 /
+      if (strokeCellNum <= cols * rows) {
+        const i0 = strokeCellNum - 1;
+        const cx = padX + (i0 % cols) * cellW + cellW / 2;
+        const cy = padY + Math.floor(i0 / cols) * cellH + cellH / 2;
+        svg += `<line x1="${cx - 6}" y1="${cy + 5}" x2="${cx + 6}" y2="${cy - 5}" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round" />`;
+        // 入波嗰格將打斜嗰一劃連數字圈住
+        if (isGoal) {
+          svg += `<ellipse cx="${cx}" cy="${cy}" rx="9.5" ry="6.5" fill="none" stroke="#dc2626" stroke-width="1.6" />`;
         }
       }
+
+      // 2. 若係 OB，後面嗰格（懲罰格）畫獨立 V 字
+      if (isOB && added >= 2) {
+        const penCellNum = strokeCellNum + 1;
+        if (penCellNum <= cols * rows) {
+          const pIdx = penCellNum - 1;
+          const pcx = padX + (pIdx % cols) * cellW + cellW / 2;
+          const pcy = padY + Math.floor(pIdx / cols) * cellH + cellH / 2;
+          svg += `<polyline points="${pcx - 5.5},${pcy - 4.5} ${pcx},${pcy + 5} ${pcx + 5.5},${pcy - 4.5}" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />`;
+        }
+      }
+
       cursor += added;
     });
 
@@ -1984,7 +1987,7 @@
     if (combined.length === 0) logDiv.innerHTML = `<span style="font-size:12px; color:var(--muted);">尚未揮桿，請點擊上方結果開始記桿</span>`;
     else {
       const dirMap = { L: "偏左", S: "直線", R: "偏右" };
-      const resMap = { normal: "推進", to_gating: "到攻門區", hole_in_one: "一桿過門!", chip_in: "直接射入!", ob: "OB(+2・V字)", gate_in: "過門!", gate_miss: "撞柱/未過門", set_ball: "Set Ball", gt_ob: "攻門OB(+2・V字)", set_ob: "SetBall OB(+2・V字)" };
+      const resMap = { normal: "推進", to_gating: "到攻門區", hole_in_one: "一桿過門(圈)!", chip_in: "直接射入(圈)!", ob: "OB(+2・V字)", gate_in: "過門(圈)!", gate_miss: "撞柱/未過門", set_ball: "Set Ball", gt_ob: "攻門OB(+2・V字)", set_ob: "SetBall OB(+2・V字)" };
       logDiv.innerHTML = combined.map(s => {
         const dTxt = s.dir ? `${dirMap[s.dir]}・` : "";
         return `<span class="shot-chip ${s.side === 'B' ? 'side-b' : ''} ${s.result.includes('ob') ? 'ob' : ''} ${s.phase === 'GT' || s.result === 'hole_in_one' || s.result === 'chip_in' ? 'gt' : ''}">${s.shooter} #${s.seq}[${s.phase}] ${dTxt}${resMap[s.result]}</span>`;
@@ -2348,7 +2351,7 @@
         let sb = 0, rg = false, di = false;
         sideShots.forEach(s => {
           if (s.result === "hole_in_one" || s.result === "chip_in") { di = true; rg = true; }
-          else if (s.phase === "GT") { rg = true; }
+          else if (s.phase === "GT") { rg = true; gc++; }
           else if (!rg) { sb += s.strokesAdded; if (s.result === "to_gating" || s.result === "set_ball") rg = true; }
         });
         girDenom++; if ((di && gateStrokes <= g.par) || (!di && rg && sb <= g.par - 1)) girSuccess++;
@@ -2379,7 +2382,6 @@
     document.getElementById("backHalfLabel").innerText = `後 ${back.length} 條表現`; document.getElementById("backHalfStat").innerText = halfSum(back);
     document.getElementById("coachDiagnosis").innerHTML = `<strong>💡 系統技術診斷：</strong><br>整體數據已更新，建議持續留意攻門區直推穩定度與減少無謂 OB。`;
 
-    // 逐門記桿卡畫記總覽
     const markSheetEl = document.getElementById("statsMarkSheet");
     markSheetEl.innerHTML = playedGates.map(g => {
       const shots = subj.side === "B" ? g.shotsB : g.shotsA;
