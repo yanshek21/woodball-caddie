@@ -1848,15 +1848,21 @@
     if (isFw && !item.penaltyWinner) fwWinnerSide = fwScoreA > fwScoreB ? "A" : (fwScoreB > fwScoreA ? "B" : "T");
 
     try {
+      const updatedSummary = { ...(item.summary || {}), totalStrokes, completedPar, toPar: totalStrokes - completedPar, completedCount, totalGates: updatedGates.length, fwScoreA, fwScoreB, fwTies, fwWinnerSide };
       await db.ref(`events/${activeBoardEventId}/participants/${selectedTileKey}`).update({
         status: newStatus, gates: updatedGates,
-        summary: { ...(item.summary || {}), totalStrokes, completedPar, toPar: totalStrokes - completedPar, completedCount, totalGates: updatedGates.length, fwScoreA, fwScoreB, fwTies, fwWinnerSide },
+        summary: updatedSummary,
         adminEditedAt: Date.now(), updatedAt: Date.now()
       });
+      if (latestBoardParticipants[selectedTileKey]) {
+        latestBoardParticipants[selectedTileKey].status = newStatus;
+        latestBoardParticipants[selectedTileKey].gates = updatedGates;
+        latestBoardParticipants[selectedTileKey].summary = updatedSummary;
+      }
+      renderLiveBoardData(latestBoardParticipants);
       alert("✅ 後台成績與比賽狀態已更新！");
-      openTileDetail(selectedTileKey);
+      closeTileDetailModal();
     } catch (err) { alert("❌ 儲存失敗：" + err.message); }
-  }
 
   function closeTileDetailModal() { document.getElementById("tileDetailModal").classList.add("hidden"); selectedTileKey = null; }
 
