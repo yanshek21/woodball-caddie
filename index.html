@@ -1765,9 +1765,16 @@
     if (keyInput === null) return;
     if (keyInput.trim() !== MASTER_ADMIN_KEY) { alert("❌ 賽會開通密碼錯誤！"); return; }
     try {
-      await db.ref(`events/${activeBoardEventId}/participants/${selectedTileKey}/status`).set("final");
+      await db.ref(`events/${activeBoardEventId}/participants/${selectedTileKey}`).update({
+        status: "final",
+        updatedAt: Date.now()
+      });
+      if (latestBoardParticipants[selectedTileKey]) {
+        latestBoardParticipants[selectedTileKey].status = "final";
+      }
+      renderLiveBoardData(latestBoardParticipants);
       alert("✅ 已確認並鎖定賽果！積分榜與即時排名已同步更新。");
-      openTileDetail(selectedTileKey);
+      closeTileDetailModal();
     } catch (err) { alert("操作失敗：" + err.message); }
   }
 
@@ -1777,9 +1784,16 @@
     if (keyInput === null) return;
     if (keyInput.trim() !== MASTER_ADMIN_KEY) { alert("❌ 賽會開通密碼錯誤！"); return; }
     try {
-      await db.ref(`events/${activeBoardEventId}/participants/${selectedTileKey}/status`).set("live");
+      await db.ref(`events/${activeBoardEventId}/participants/${selectedTileKey}`).update({
+        status: "live",
+        updatedAt: Date.now()
+      });
+      if (latestBoardParticipants[selectedTileKey]) {
+        latestBoardParticipants[selectedTileKey].status = "live";
+      }
+      renderLiveBoardData(latestBoardParticipants);
       alert("✅ 已解鎖並轉回「進行中」！球員手機端會即時恢復編輯權限。");
-      openTileDetail(selectedTileKey);
+      closeTileDetailModal();
     } catch (err) { alert("解鎖失敗：" + err.message); }
   }
 
