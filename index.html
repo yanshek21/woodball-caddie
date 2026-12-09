@@ -141,6 +141,12 @@
     .route-map-drawer { background: var(--card-inner); border: 1.5px solid var(--accent); border-radius: 12px; padding: 10px; margin-bottom: 12px; }
     .route-map-viewer { width: 100%; overflow: auto; border-radius: 8px; border: 1px solid var(--border); background: #0b101b; touch-action: pinch-zoom pan-x pan-y; }
     .route-map-viewer img { display: block; width: 100%; height: auto; }
+    .nb-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .nb-tool-btn { padding: 5px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .nb-tool-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+    .nb-color-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #cbd5e1; cursor: pointer; padding: 0; }
+    .nb-color-dot.active { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .nb-canvas { width: 100%; height: 190px; display: block; background: #ffffff; border: 1.5px solid #94a3b8; border-radius: 8px; touch-action: none; }
     @media print {
       body { background: #fff !important; color: #000 !important; max-width: 100% !important; padding: 0 !important; }
       .header, .modal-overlay, #view-home, #view-trivia, #view-admin, #view-play { display: none !important; }
@@ -306,10 +312,10 @@
 
       <div class="sub-panel">
         <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 4px;">1. OA% — Opening Accuracy %（開波直球率）</h3>
-        <div class="trivia-formula">公式：開波揀「直線 (S)」兼冇 OB 嘅門數 ÷ 有開波偏向紀錄嘅總門數 × 100%</div>
+        <div class="trivia-formula">公式：開波揀「直線 (S)」兼冇 OB 亦冇未過 30m 嘅門數 ÷ 有開波偏向紀錄嘅總門數 × 100%</div>
         <p style="font-size: 12.5px; line-height: 1.55; color: var(--text);">
-          • <strong>計邊啲：</strong>淨係睇每條球道嘅<strong>第 1 桿（開波）</strong>，一定要同時係「直線」而且「冇 OB」先計中 1 次。<br>
-          • <strong>唔計邊啲：</strong>推進、Set Ball、攻門、3 米罰球，或者完全未開波嘅球道；另外如果比賽時收起咗「揮桿偏向」，或者用咗「⚡ 1–10 桿快速結算」，嗰幾門<strong>完全唔計入 OA% 分母</strong>，唔會拉低你個數。
+          • <strong>計邊啲：</strong>淨係睇每條球道嘅<strong>第 1 桿（開波）</strong>，一定要同時係「直線」而且「冇 OB／未過 30m」先計中 1 次。<br>
+          • <strong>唔計邊啲：</strong>推進、Set Ball、攻門、3 米罰球，或者完全未開波嘅球道；另外如果比賽時收起咗「揮桿偏向」，或者用咗「⚡ 1–10 桿快速結算」，嗰幾門<strong>完全唔計入 OA% 分母</strong>。
         </p>
       </div>
 
@@ -334,9 +340,9 @@
       <div class="sub-panel" style="margin-bottom: 14px;">
         <h3 style="font-size: 15px; color: var(--warning); margin-bottom: 4px;">4. 30m 線／5m 線、記桿卡畫記同 Stroke 爆桿點計？</h3>
         <p style="font-size: 12.5px; line-height: 1.55; color: var(--text);">
-          • <strong>30m 線／5m 線規則：</strong>球道有 30m 線就必定有 5m 線。開波一桿過門計 <strong>0 桿</strong>；開波未過 30m 加 <strong>1 罰桿</strong>（畫 1 個 V 字）；開波 OB 兼未過 30m 共 <strong>+3 桿</strong>（畫 `/` 加兩個獨立 `V` 字，下桿第 4 桿）；喺攻門區（3m）外嘅 5m 線外直接過門扣減 <strong>1 桿</strong>（於該格左上角畫細三角形）。<br>
-          • <strong>記桿卡畫記：</strong>正常打 1 桿畫斜線（<strong>`/`</strong>）；過門入波嗰格會畫圓圈圈住斜線同數字。<br>
-          • <strong>Stroke 爆桿封頂：</strong>如設有 10 桿、12 桿或 Double Par 上限，打到（或因 OB 跨過）上限時會自動按上限封頂結算並跳下一門。
+          • <strong>30m 線／5m 線規則：</strong>有 30m 線就必定有 5m 線。開波一桿過門計 <strong>0 桿</strong>（畫斜線 / ＋ 左上角細三角，唔畫圓圈）；開波未過 30m 加 <strong>1 罰桿</strong>；開波 OB 兼過咗 30m 共 <strong>+2 桿</strong>；開波 OB 兼未過 30m 共 <strong>+3 桿</strong>（下桿第 4 桿）。入咗攻門區打返出 5m 線外再直接過門扣減 <strong>1 桿</strong>（5m 外入波於該格左上角畫細三角，上一個格仔畫圓圈）。<br>
+          • <strong>罰桿畫記：</strong>每個罰桿喺後面嗰格畫獨立 <strong>「V」字</strong>。<br>
+          • <strong>Stroke 爆桿封頂：</strong>如設有 10 桿、12 桿或 Double Par 上限，打到上限時會自動按上限封頂結算並跳下一門。
         </p>
       </div>
 
@@ -441,7 +447,7 @@
 
       <div class="sub-panel">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <label style="margin:0;">🗺️ 場地路線圖（支援影相／相簿上載・比賽時可隨時打開或隱藏）</label>
+          <label style="margin:0;">🗺️ 場地路線圖（支援影相／相簿上載・原圖同步）</label>
           <button type="button" class="mini-toggle-btn" id="adminMapPreviewToggle" onclick="toggleAdminMapPreview()">隱藏預覽</button>
         </div>
         <div class="two-col-actions" style="margin-bottom:8px;">
@@ -492,8 +498,10 @@
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <div class="gate-title" id="playGateTitle">第 1 門 (第 1/12 條)</div>
             <button id="renamePlayerBtn" onclick="promptRenameParticipant()" style="background:var(--card-inner); border:1px solid var(--border); color:var(--muted); border-radius:6px; padding:3px 7px; font-size:11px; cursor:pointer;">✏️ 改名</button>
-            <button id="toggleGate30mBtn" onclick="toggleCurrentGate30mLine()" class="mini-toggle-btn" style="padding:3px 7px; font-size:11px;">📏 30m線: 關</button>
+            <button id="toggleGate30mBtn" onclick="toggleCurrentGate30mLine()" class="mini-toggle-btn" style="padding:3px 7px; font-size:11px;">📏 30m/5m線: 關</button>
+            <span id="lockGate30mBadge" class="status-pill status-pending hidden">🔒 30m/5m線: 關</span>
             <button id="toggleRouteMapBtn" onclick="togglePlayRouteMap()" class="mini-toggle-btn" style="padding:3px 7px; font-size:11px; border-color:var(--accent); color:var(--accent);">🗺️ 路線圖</button>
+            <button id="toggleNotebookBtn" onclick="toggleNotebookDrawer()" class="mini-toggle-btn" style="padding:3px 7px; font-size:11px; border-color:var(--primary); color:var(--primary);">📝 筆記簿</button>
           </div>
           <div id="gateOpenerBanner" class="opener-badge hidden">本門排第 1 個開波</div>
           <div style="font-size: 12px; color: var(--muted);" id="playRunningScore">本門已打：0 桿</div>
@@ -504,12 +512,12 @@
         </div>
       </div>
 
-      <!-- 路線圖預覽可隱藏區塊（支援影相／相簿上載＋原生自由放大放細） -->
+      <!-- 路線圖預覽可隱藏區塊 -->
       <div id="playRouteMapDrawer" class="route-map-drawer hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
           <span style="font-size:12px; font-weight:800; color:var(--accent);">🗺️ 場地路線圖預覽（可雙指自由縮放）</span>
           <div style="display:flex; gap:6px;">
-            <label class="mini-toggle-btn" style="margin:0; cursor:pointer;">
+            <label id="playUploadMapLabel" class="mini-toggle-btn" style="margin:0; cursor:pointer;">
               📷 影相/換圖
               <input type="file" accept="image/*" style="display:none;" onchange="handleRouteMapUpload(event)" />
             </label>
@@ -517,6 +525,32 @@
           </div>
         </div>
         <div id="playRouteMapContent"></div>
+      </div>
+
+      <!-- 每門專屬純白筆記簿 -->
+      <div id="playNotebookDrawer" class="route-map-drawer hidden" style="border-color: var(--primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+          <span style="font-size:12px; font-weight:800; color:var(--primary);" id="notebookGateTitle">📝 球道筆記簿</span>
+          <button type="button" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="toggleNotebookDrawer()">🙈 隱藏</button>
+        </div>
+
+        <div class="nb-toolbar">
+          <button type="button" class="nb-tool-btn active" id="toolBtn-pen" onclick="setNotebookTool('pen')">✏️ 畫筆</button>
+          <button type="button" class="nb-tool-btn" id="toolBtn-highlighter" onclick="setNotebookTool('highlighter')">🖍️ 螢光筆</button>
+          <button type="button" class="nb-tool-btn" id="toolBtn-eraser" onclick="setNotebookTool('eraser')">🧽 擦膠</button>
+          <button type="button" class="nb-color-dot active" id="colorDot-0" style="background:#0f172a;" onclick="setNotebookColorIdx(0)" title="黑筆"></button>
+          <button type="button" class="nb-color-dot" id="colorDot-1" style="background:#dc2626;" onclick="setNotebookColorIdx(1)" title="紅筆"></button>
+          <button type="button" class="nb-color-dot" id="colorDot-2" style="background:#2563eb;" onclick="setNotebookColorIdx(2)" title="藍筆"></button>
+          <button type="button" class="nb-color-dot" id="colorDot-3" style="background:#facc15;" onclick="setNotebookColorIdx(3)" title="黃螢光"></button>
+          <button type="button" class="nb-color-dot" id="colorDot-4" style="background:#22c58b;" onclick="setNotebookColorIdx(4)" title="綠螢光"></button>
+          <button type="button" class="nb-tool-btn" onclick="undoNotebookStroke()">↩️ 復原</button>
+          <button type="button" class="nb-tool-btn" style="color:var(--danger);" onclick="clearNotebookCanvas()">🗑️ 清空</button>
+        </div>
+
+        <canvas id="gateNotebookCanvas" class="nb-canvas" width="440" height="190"></canvas>
+
+        <label style="margin-top:8px; margin-bottom:4px;">球道特點 / 策略備忘：</label>
+        <textarea id="gateNotebookText" rows="2" placeholder="輸入本門特點、斜坡、落點或攻門策略..." style="margin-bottom:0; font-size:13px;" oninput="saveCurrentGateNotebookText()"></textarea>
       </div>
 
       <div id="fairwayScoreboard" class="scoreboard-fw hidden">
@@ -586,7 +620,7 @@
               <button class="btn btn-primary" onclick="recordShot('OS', 'to_gating')">🎯 開波直達攻門區（下桿攻門 +1桿）</button>
               <button class="btn btn-purple" id="btnOsHoleInOne" onclick="recordShot('OS', 'hole_in_one')">🏆 開波一桿進門！(Gate-in-One +1桿)</button>
               <button class="btn btn-warning hidden" id="btnOsShort30" onclick="recordShot('OS', 'short_30')">📏 開波未過 30m 線（+1桿 + 1罰桿 = +2桿）</button>
-              <button class="btn btn-danger" onclick="recordShot('OS', 'ob')">⚠️ 開波 OB 出界（計1桿 + 1罰桿 = +2桿）</button>
+              <button class="btn btn-danger" id="btnOsObNormal" onclick="recordShot('OS', 'ob')">⚠️ 開波 OB 出界（計1桿 + 1罰桿 = +2桿）</button>
               <button class="btn btn-danger hidden" id="btnOsObShort30" onclick="recordShot('OS', 'ob_short_30')">⚠️ 開波 OB 兼未過 30m（+3桿・畫雙V，下桿第4桿）</button>
             </div>
 
@@ -594,14 +628,22 @@
               <button class="btn btn-accent" onclick="recordShot('AP', 'normal')">📍 正常set ball推進（仍未到攻門區 +1桿）</button>
               <button class="btn btn-primary" onclick="recordShot('AP', 'to_gating')">🎯 set到攻門區（下桿開始攻門 +1桿）</button>
               <button class="btn btn-purple" id="btnApChipIn" onclick="recordShot('AP', 'chip_in')">🏆 遠距離直接射入過門！（+1桿）</button>
-              <button class="btn btn-warning hidden" id="btnApGoal5m" onclick="recordShot('AP', 'goal_5m')">🎯 5m 線外直接過門！（-1桿・畫圈＋左上角三角）</button>
+              <button class="btn btn-warning hidden" id="btnApGoal5m" onclick="recordShot('AP', 'goal_5m')">🎯 5m 線外直接過門！（-1桿・上格圈＋左上三角）</button>
               <button class="btn btn-danger" onclick="recordShot('AP', 'ob')">⚠️ 推進 OB 出界（+2桿）</button>
             </div>
 
             <div class="action-stack hidden" id="actions-gating-zone">
               <button class="btn btn-primary" onclick="recordShot('GT', 'gate_in')">🏆 過門成功！（+1桿）</button>
+              <button class="btn btn-warning hidden" id="btnGtOut5mGoal" onclick="recordShot('GT', 'goal_5m')">🎯 5m 線外直接過門！（-1桿・上格圈＋左上三角）</button>
               <button class="btn btn-warning" onclick="recordShot('GT', 'gate_miss')">💥 攻門唔入 / 撞柱（+1桿，計入攻門次數）</button>
-              <button class="btn btn-accent" onclick="recordShot('AP', 'set_ball')">📍 Set Ball 調位（+1桿，下桿可再攻門或再 Set）</button>
+              <button class="btn btn-accent" onclick="handleGtSetBallClick()">📍 Set Ball 調位（+1桿，下桿可再攻門或再 Set）</button>
+              <div id="setBall5mPromptBox" class="gate-clinched-box hidden" style="margin-bottom:0;">
+                <p>📍 Set 完之後，目前個波喺 5m 線內定 5m 線外？</p>
+                <div class="two-col-actions">
+                  <button class="btn btn-ghost" style="padding:9px; font-size:12.5px;" onclick="confirmSetBallPosition('inside_5m')">喺 5m 線內</button>
+                  <button class="btn btn-warning" style="padding:9px; font-size:12.5px;" onclick="confirmSetBallPosition('outside_5m')">喺 5m 線外（可 -1桿）</button>
+                </div>
+              </div>
               <div class="two-col-actions">
                 <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('GT', 'gt_ob')">⚠️ 攻門撞柱兼 OB<br>(+2桿・計攻門)</button>
                 <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('AP', 'set_ob')">⚠️ Set Ball OB<br>(+2桿・計set ball)</button>
@@ -630,7 +672,7 @@
 
         <!-- 本門記桿卡畫記 -->
         <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
-          <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:4px;">✏️ 本門記桿卡畫記（斜線 / 記桿・入波圈住・5m外左上三角・罰桿格畫 V）</div>
+          <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:4px;">✏️ 本門記桿卡畫記（斜線 / 記桿・5m外入波上格圈＋左上三角・罰桿格畫 V）</div>
           <div id="playGateMarkSheet" class="scorecard-sheet-wrap"></div>
           <div class="shot-history" id="currentGateLog"></div>
         </div>
@@ -683,7 +725,7 @@
         <div class="stat-box"><div class="stat-label" id="backHalfLabel">後半場</div><div class="stat-val" style="font-size: 18px;" id="backHalfStat">-</div></div>
       </div>
 
-      <h3 style="font-size: 15px; margin: 14px 0 6px;">✏️ 逐門記桿卡畫記（斜線 / 記桿・入波圈住・5m外左上三角・罰桿格畫 V）</h3>
+      <h3 style="font-size: 15px; margin: 14px 0 6px;">✏️ 逐門記桿卡畫記（斜線 / 記桿・5m外入波上格圈＋左上三角・罰桿格畫 V）</h3>
       <div id="statsMarkSheet" class="scorecard-sheet-wrap" style="margin-bottom: 14px;"></div>
 
       <h3 style="font-size: 15px; margin: 14px 0 8px;">📋 逐門成績卡</h3>
@@ -1112,7 +1154,7 @@
 
   let matchState = {
     mode: "single_stroke", startGateNum: 1, regularGateCount: 12,
-    strokeLimit: "none", hideDirInput: false, hideResultInput: false, showRouteMap: false,
+    strokeLimit: "none", hideDirInput: false, hideResultInput: false, showRouteMap: false, showNotebook: false,
     p1Name: "球員", p2Name: "隊員 B", flightTotalGroups: 3, flightOurGroup: 1, dsFirstStarter: 0,
     teamAPlayers: ["A1", "A2"], teamBPlayers: ["B1", "B2"],
     firstHonourSide: "A", activeSide: "A", clinchDismissed: false, currentGateIndex: 0, selectedDir: "S", gates: [],
@@ -1121,30 +1163,24 @@
     inPenaltyShootout: false, penaltyHonourSide: "A", penaltyActiveSide: "A", penaltyShots: [], penaltyWinner: null
   };
 
-  // 路線圖影相 / 相簿上載與壓縮（存入 localStorage）
   function handleRouteMapUpload(event) {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > 7.5 * 1024 * 1024) {
+      alert("⚠️ 圖片檔案過大（超過 7.5MB），請選擇較細檔案以免同步失敗。");
+      event.target.value = "";
+      return;
+    }
     const reader = new FileReader();
     reader.onload = function(e) {
-      const img = new Image();
-      img.onload = function() {
-        const maxDim = 1280;
-        let w = img.width, h = img.height;
-        if (w > maxDim || h > maxDim) {
-          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-          else { w = Math.round((w * maxDim) / h); h = maxDim; }
-        }
-        const canvas = document.createElement("canvas");
-        canvas.width = w; canvas.height = h;
-        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-        const compressedUrl = canvas.toDataURL("image/jpeg", 0.78);
-        courseConfig.routeMapDataUrl = compressedUrl;
-        try { localStorage.setItem("woodball_route_map_img", compressedUrl); } catch (err) {}
-        refreshRouteMapUI();
-        saveSessionToLocal();
-      };
-      img.src = e.target.result;
+      const dataUrl = e.target.result;
+      courseConfig.routeMapDataUrl = dataUrl;
+      if (liveSession.isLiveEvent && liveSession.eventMeta) {
+        liveSession.eventMeta.routeMapDataUrl = dataUrl;
+      }
+      try { localStorage.setItem("woodball_route_map_img", dataUrl); } catch (err) {}
+      refreshRouteMapUI();
+      saveSessionToLocal();
     };
     reader.readAsDataURL(file);
     event.target.value = "";
@@ -1152,6 +1188,9 @@
 
   function clearRouteMap() {
     courseConfig.routeMapDataUrl = "";
+    if (liveSession.isLiveEvent && liveSession.eventMeta) {
+      liveSession.eventMeta.routeMapDataUrl = "";
+    }
     try { localStorage.removeItem("woodball_route_map_img"); } catch (e) {}
     refreshRouteMapUI();
     saveSessionToLocal();
@@ -1166,13 +1205,16 @@
 
   function togglePlayRouteMap() {
     matchState.showRouteMap = !matchState.showRouteMap;
+    if (matchState.showRouteMap) matchState.showNotebook = false;
     saveSessionToLocal();
     refreshRouteMapUI();
+    refreshNotebookUI();
   }
 
   function refreshRouteMapUI() {
-    const mapUrl = courseConfig.routeMapDataUrl || localStorage.getItem("woodball_route_map_img") || "";
-    if (mapUrl && !courseConfig.routeMapDataUrl) courseConfig.routeMapDataUrl = mapUrl;
+    const mapUrl = (liveSession.isLiveEvent && liveSession.eventMeta?.routeMapDataUrl)
+      ? liveSession.eventMeta.routeMapDataUrl
+      : (courseConfig.routeMapDataUrl || localStorage.getItem("woodball_route_map_img") || "");
 
     const adminBox = document.getElementById("adminMapPreviewBox");
     const adminImg = document.getElementById("adminMapPreviewImg");
@@ -1181,7 +1223,7 @@
       if (mapUrl) {
         adminImg.src = mapUrl;
         adminBox.classList.remove("hidden");
-        adminTxt.innerText = "✅ 已載入場地路線圖（比賽中隨時可撳「🗺️ 路線圖」查看或隱藏）。";
+        adminTxt.innerText = "✅ 已載入場地路線圖（保留原圖畫質；建立實時賽事時會自動同步俾球員）。";
       } else {
         adminImg.src = "";
         adminBox.classList.add("hidden");
@@ -1192,14 +1234,160 @@
     const playDrawer = document.getElementById("playRouteMapDrawer");
     const playContent = document.getElementById("playRouteMapContent");
     const playBtn = document.getElementById("toggleRouteMapBtn");
+    const uploadLabel = document.getElementById("playUploadMapLabel");
     if (playDrawer && playContent && playBtn) {
       playBtn.innerText = matchState.showRouteMap ? "🗺️ 隱藏路線圖" : "🗺️ 路線圖";
       playDrawer.classList.toggle("hidden", !matchState.showRouteMap);
+      if (uploadLabel) uploadLabel.classList.toggle("hidden", !!liveSession.isLiveEvent);
       if (matchState.showRouteMap) {
         playContent.innerHTML = mapUrl
           ? `<div class="route-map-viewer"><img src="${mapUrl}" alt="場地路線圖" /></div>`
-          : `<div style="font-size:12px; color:var(--muted); text-align:center; padding:12px 6px;">尚未上載路線圖，請按右上角「📷 影相/換圖」即時拍攝或由相簿上載。</div>`;
+          : `<div style="font-size:12px; color:var(--muted); text-align:center; padding:12px 6px;">尚未上載路線圖${liveSession.isLiveEvent ? '（賽會未上載地圖）' : '，請按右上角「📷 影相/換圖」即時拍攝或由相簿上載'}。</div>`;
       }
+    }
+  }
+
+  const NOTEBOOK_COLORS = ["#0f172a", "#dc2626", "#2563eb", "#facc15", "#22c58b"];
+  let nbTool = "pen", nbColorIdx = 0, nbDrawing = false, nbCurrentStroke = null;
+
+  function setNotebookTool(tool) {
+    nbTool = tool;
+    ["pen", "highlighter", "eraser"].forEach(t => document.getElementById(`toolBtn-${t}`)?.classList.toggle("active", t === tool));
+    if (tool === "highlighter" && nbColorIdx < 3) setNotebookColorIdx(3);
+    if (tool === "pen" && nbColorIdx >= 3) setNotebookColorIdx(0);
+  }
+
+  function setNotebookColorIdx(idx) {
+    nbColorIdx = idx;
+    NOTEBOOK_COLORS.forEach((_, i) => document.getElementById(`colorDot-${i}`)?.classList.toggle("active", i === idx));
+  }
+
+  function toggleNotebookDrawer() {
+    matchState.showNotebook = !matchState.showNotebook;
+    if (matchState.showNotebook) matchState.showRouteMap = false;
+    saveSessionToLocal();
+    refreshRouteMapUI();
+    refreshNotebookUI();
+  }
+
+  function ensureGateNotebookData(gate) {
+    if (!gate.notebook) gate.notebook = { strokes: [], text: "" };
+    if (!Array.isArray(gate.notebook.strokes)) gate.notebook.strokes = [];
+    if (typeof gate.notebook.text !== "string") gate.notebook.text = "";
+    return gate.notebook;
+  }
+
+  function saveCurrentGateNotebookText() {
+    const gate = matchState.gates[matchState.currentGateIndex];
+    if (!gate) return;
+    ensureGateNotebookData(gate).text = document.getElementById("gateNotebookText")?.value || "";
+    saveSessionToLocal();
+  }
+
+  function undoNotebookStroke() {
+    const gate = matchState.gates[matchState.currentGateIndex];
+    if (!gate) return;
+    const nb = ensureGateNotebookData(gate);
+    nb.strokes.pop();
+    saveSessionToLocal();
+    redrawNotebookCanvas(nb.strokes);
+  }
+
+  function clearNotebookCanvas() {
+    const gate = matchState.gates[matchState.currentGateIndex];
+    if (!gate || !confirm("確定清空本門手繪筆記嗎？")) return;
+    const nb = ensureGateNotebookData(gate);
+    nb.strokes = [];
+    saveSessionToLocal();
+    redrawNotebookCanvas(nb.strokes);
+  }
+
+  function redrawNotebookCanvas(strokes) {
+    const canvas = document.getElementById("gateNotebookCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    (strokes || []).forEach(st => {
+      if (!st.points || st.points.length === 0) return;
+      ctx.save();
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      if (st.tool === "eraser") {
+        ctx.globalCompositeOperation = "source-over"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 18;
+      } else if (st.tool === "highlighter") {
+        ctx.globalCompositeOperation = "multiply"; ctx.strokeStyle = st.color || "#facc15"; ctx.globalAlpha = 0.45; ctx.lineWidth = 14;
+      } else {
+        ctx.globalCompositeOperation = "source-over"; ctx.strokeStyle = st.color || "#0f172a"; ctx.lineWidth = 2.6;
+      }
+      ctx.beginPath();
+      st.points.forEach((pt, idx) => { if (idx === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+      if (st.points.length === 1) {
+        ctx.arc(st.points[0].x, st.points[0].y, ctx.lineWidth / 2, 0, Math.PI * 2);
+        ctx.fillStyle = ctx.strokeStyle; ctx.fill();
+      } else ctx.stroke();
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
+  function initNotebookCanvasEvents() {
+    const canvas = document.getElementById("gateNotebookCanvas");
+    if (!canvas || canvas.dataset.bound === "1") return;
+    canvas.dataset.bound = "1";
+
+    const getPos = e => {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: ((clientX - rect.left) * canvas.width) / rect.width, y: ((clientY - rect.top) * canvas.height) / rect.height };
+    };
+
+    const startDraw = e => {
+      e.preventDefault();
+      const gate = matchState.gates[matchState.currentGateIndex];
+      if (!gate) return;
+      nbDrawing = true;
+      nbCurrentStroke = { tool: nbTool, color: NOTEBOOK_COLORS[nbColorIdx], points: [getPos(e)] };
+      const nb = ensureGateNotebookData(gate);
+      nb.strokes.push(nbCurrentStroke);
+      redrawNotebookCanvas(nb.strokes);
+    };
+
+    const moveDraw = e => {
+      if (!nbDrawing || !nbCurrentStroke) return;
+      e.preventDefault();
+      const gate = matchState.gates[matchState.currentGateIndex];
+      if (!gate) return;
+      nbCurrentStroke.points.push(getPos(e));
+      redrawNotebookCanvas(ensureGateNotebookData(gate).strokes);
+    };
+
+    const endDraw = () => {
+      if (!nbDrawing) return;
+      nbDrawing = false; nbCurrentStroke = null; saveSessionToLocal();
+    };
+
+    canvas.addEventListener("pointerdown", startDraw);
+    canvas.addEventListener("pointermove", moveDraw);
+    window.addEventListener("pointerup", endDraw);
+  }
+
+  function refreshNotebookUI() {
+    const drawer = document.getElementById("playNotebookDrawer");
+    const btn = document.getElementById("toggleNotebookBtn");
+    const gate = matchState.gates[matchState.currentGateIndex];
+    if (!drawer || !btn || !gate) return;
+    btn.innerText = matchState.showNotebook ? "📝 隱藏筆記簿" : "📝 筆記簿";
+    drawer.classList.toggle("hidden", !matchState.showNotebook);
+    if (matchState.showNotebook) {
+      initNotebookCanvasEvents();
+      const nb = ensureGateNotebookData(gate);
+      document.getElementById("notebookGateTitle").innerText = `📝 第 ${gate.gateNum} 門球道筆記簿`;
+      document.getElementById("gateNotebookText").value = nb.text || "";
+      redrawNotebookCanvas(nb.strokes);
     }
   }
 
@@ -1225,7 +1413,7 @@
         name: meta.name,
         pars: meta.pars,
         line30s: Array.isArray(meta.line30s) ? meta.line30s : meta.pars.map(() => false),
-        routeMapDataUrl: courseConfig.routeMapDataUrl || localStorage.getItem("woodball_route_map_img") || ""
+        routeMapDataUrl: meta.routeMapDataUrl || ""
       };
       liveSession.isLiveEvent = true; liveSession.eventId = eventId; liveSession.eventMeta = meta; liveSession.lockedEventMode = meta.eventMode || null;
 
@@ -1294,7 +1482,7 @@
     try {
       const parsed = JSON.parse(localStorage.getItem(getLocalStorageKey()));
       if (!parsed) return;
-      courseConfig = { ...(parsed.courseConfig || courseConfig), routeMapDataUrl: localStorage.getItem("woodball_route_map_img") || "" };
+      courseConfig = { ...(parsed.courseConfig || courseConfig), routeMapDataUrl: parsed.liveSession?.eventMeta?.routeMapDataUrl || localStorage.getItem("woodball_route_map_img") || "" };
       liveSession = { ...liveSession, ...(parsed.liveSession || {}) };
       matchState = parsed.matchState;
       document.getElementById("resumeSessionCard").classList.add("hidden");
@@ -1615,8 +1803,10 @@
 
       try {
         if ((await db.ref(`events/${eventId}/meta`).once("value")).exists()) { alert(`❌ 賽事代碼【${eventId}】已存在，請改用新代碼！`); return; }
+        const mapData = courseConfig.routeMapDataUrl || localStorage.getItem("woodball_route_map_img") || "";
         const metaPayload = {
-          name: courseConfig.name, pars: courseConfig.pars, line30s: courseConfig.line30s, password: viewPwd, eventMode: chosenEventMode,
+          name: courseConfig.name, pars: courseConfig.pars, line30s: courseConfig.line30s,
+          routeMapDataUrl: mapData, password: viewPwd, eventMode: chosenEventMode,
           strokeLimit, ownerOrg: authRes.orgId, ownerName: authRes.orgName, fwRules, rrTeams, rrFixtures, createdAt: Date.now()
         };
         await db.ref(`events/${eventId}/meta`).set(metaPayload);
@@ -1671,12 +1861,33 @@
   }
 
   function toggleCurrentGate30mLine() {
-    if (liveSession.isFinalLocked) return;
+    if (liveSession.isLiveEvent || liveSession.isFinalLocked) return;
     const gate = matchState.gates[matchState.currentGateIndex];
     if (!gate) return;
     gate.has30mLine = !gate.has30mLine;
     saveSessionToLocal();
     renderPlayView();
+  }
+
+  function handleGtSetBallClick() {
+    const gate = matchState.gates[matchState.currentGateIndex];
+    if (gate && gate.has30mLine) {
+      document.getElementById("setBall5mPromptBox").classList.remove("hidden");
+    } else {
+      recordShot("AP", "set_ball");
+    }
+  }
+
+  function confirmSetBallPosition(pos) {
+    document.getElementById("setBall5mPromptBox").classList.add("hidden");
+    const gate = matchState.gates[matchState.currentGateIndex];
+    const fwMode = isFairwayMode();
+    const curSide = fwMode ? matchState.activeSide : "A";
+    if (gate) {
+      if (curSide === "A") gate.outside5mA = (pos === "outside_5m");
+      else gate.outside5mB = (pos === "outside_5m");
+    }
+    recordShot("AP", "set_ball");
   }
 
   function buildQuickSettleButtons() {
@@ -1696,9 +1907,8 @@
 
   function getGateNetStrokes(shots) {
     if (!shots || shots.length === 0) return 0;
-    const raw = shots.reduce((sum, s) => sum + (s.strokesAdded || 0), 0);
-    // 若開波一桿過門且有 30m/5m 線（strokesAdded 為 0），直接為 0 桿
     if (shots.length === 1 && shots[0].result === "hole_in_one" && shots[0].strokesAdded === 0) return 0;
+    const raw = shots.reduce((sum, s) => sum + (s.strokesAdded || 0), 0);
     return Math.max(1, raw);
   }
 
@@ -1715,7 +1925,6 @@
       dir: null,
       result: k === finalStrokes - 1 ? "gate_in" : "normal",
       strokesAdded: 1,
-      penalties: 0,
       shooter: getCurrentShooterName(idx, curSide),
       isQuickSettled: true,
       timestamp: Date.now() + k
@@ -1743,11 +1952,6 @@
     }
   }
 
-  // 生成木球總會標準記桿卡 SVG：
-  // 1) 正常擊球格：打斜 /
-  // 2) 罰桿格（OB 或 30m 未過）：後面每個罰桿格各自畫獨立 V 字（如 OB+未過30m 則第1格 /，第2格 V，第3格 V）
-  // 3) 入波格：畫圓圈圈住斜線與數字
-  // 4) 5m 線外入波：於該正方形格仔左上角細細地畫一個三角形（不掂到斜線同數字）
   function buildOfficialMarkSVG(shots, isFairwayGrid) {
     const occupiedCells = (shots || []).reduce((sum, s) => {
       if (s.result === "hole_in_one" && s.strokesAdded === 0) return sum + 1;
@@ -1783,10 +1987,12 @@
     }
 
     let cursor = 0;
-    (shots || []).forEach(s => {
+    (shots || []).forEach((s, sIdx) => {
       const res = s.result || "";
-      const isGoal = ["gate_in", "hole_in_one", "chip_in", "goal_5m"].includes(res);
-      const is5mBonus = (res === "goal_5m") || (res === "hole_in_one" && s.strokesAdded === 0);
+      const is5mGoal = (res === "goal_5m") || (res === "hole_in_one" && s.strokesAdded === 0);
+      const isZeroStrokeOpenGoal = (res === "hole_in_one" && s.strokesAdded === 0 && sIdx === 0 && cursor === 0);
+      const isNormalGoal = ["gate_in", "chip_in"].includes(res) || (res === "hole_in_one" && s.strokesAdded > 0);
+
       let penaltyCount = 0;
       if (res === "ob_short_30") penaltyCount = 2;
       else if (res.includes("ob") || res === "short_30") penaltyCount = 1;
@@ -1799,24 +2005,27 @@
         const cx = cellLeft + cellW / 2;
         const cy = cellTop + cellH / 2;
 
-        // 1. 實際擊球格：打斜畫一下 /
         svg += `<line x1="${cx - 5.5}" y1="${cy + 4.8}" x2="${cx + 5.5}" y2="${cy - 4.8}" stroke="#dc2626" stroke-width="1.7" stroke-linecap="round" />`;
 
-        // 2. 入波嗰格：將打斜嗰一劃連數字圈住
-        if (isGoal) {
+        if (isNormalGoal) {
           svg += `<ellipse cx="${cx}" cy="${cy}" rx="8.8" ry="6.2" fill="none" stroke="#dc2626" stroke-width="1.5" />`;
         }
 
-        // 3. 5m 線外入波：於格仔左上角細細地畫一個三角形（完全避開斜線同數字）
-        if (is5mBonus) {
-          const tx1 = cellLeft + 1.6, ty1 = cellTop + 1.6;
-          const tx2 = cellLeft + 5.4, ty2 = cellTop + 1.6;
-          const tx3 = cellLeft + 1.6, ty3 = cellTop + 5.4;
+        if (is5mGoal) {
+          const tx1 = cellLeft + 1.5, ty1 = cellTop + 1.5;
+          const tx2 = cellLeft + 5.2, ty2 = cellTop + 1.5;
+          const tx3 = cellLeft + 1.5, ty3 = cellTop + 5.2;
           svg += `<polygon points="${tx1},${ty1} ${tx2},${ty2} ${tx3},${ty3}" fill="#dc2626" />`;
+
+          if (!isZeroStrokeOpenGoal && strokeCellNum - 1 >= 1) {
+            const prevIdx0 = strokeCellNum - 2;
+            const prevCx = padX + (prevIdx0 % cols) * cellW + cellW / 2;
+            const prevCy = padY + Math.floor(prevIdx0 / cols) * cellH + cellH / 2;
+            svg += `<ellipse cx="${prevCx}" cy="${prevCy}" rx="8.8" ry="6.2" fill="none" stroke="#dc2626" stroke-width="1.5" />`;
+          }
         }
       }
 
-      // 4. 罰桿格（每 1 個罰桿喺後面一格畫獨立 V 字）
       for (let p = 1; p <= penaltyCount; p++) {
         const penCellNum = strokeCellNum + p;
         if (penCellNum <= cols * rows) {
@@ -1865,6 +2074,7 @@
       hideDirInput: !!liveSession.isLiveEvent,
       hideResultInput: false,
       showRouteMap: false,
+      showNotebook: false,
       clinchDismissed: false, inPenaltyShootout: false, penaltyShots: [], penaltyWinner: null, rrMatchId: null,
       fwRules: liveSession.eventMeta?.fwRules ? { ...liveSession.eventMeta.fwRules } : { structure: "single_match", pkLimit: 6, has3mPenalty: true, ptsWin: 1, ptsTie: 0, ptsLoss: 0 }
     });
@@ -1910,6 +2120,8 @@
         gateNum: actualZeroIdx + 1,
         par: courseConfig.pars[actualZeroIdx],
         has30mLine: !!(courseConfig.line30s && courseConfig.line30s[actualZeroIdx]),
+        outside5mA: false, outside5mB: false,
+        notebook: { strokes: [], text: "" },
         isPK: false, pkNum: 0, shotsA: [], shotsB: [], completedA: false, completedB: false, cappedA: false, winner: null,
         honourSide: seqIdx === 0 ? matchState.firstHonourSide : null
       };
@@ -2053,18 +2265,32 @@
   function renderPlayView() {
     const idx = matchState.currentGateIndex, gate = matchState.gates[idx], fwMode = isFairwayMode();
     const has30m = !!gate.has30mLine;
+    const curSide = fwMode ? matchState.activeSide : "A";
+    const curShots = curSide === "A" ? gate.shotsA : gate.shotsB;
+    const isOutside5m = curSide === "A" ? !!gate.outside5mA : !!gate.outside5mB;
 
     document.getElementById("lockedScoreBanner").classList.toggle("hidden", !liveSession.isFinalLocked);
     document.getElementById("renamePlayerBtn").classList.toggle("hidden", liveSession.isFinalLocked || !!matchState.rrMatchId);
     document.getElementById("undoBtn").disabled = liveSession.isFinalLocked;
 
     const btn30m = document.getElementById("toggleGate30mBtn");
-    btn30m.disabled = liveSession.isFinalLocked;
-    btn30m.innerText = has30m ? "📏 30m/5m線: 開" : "📏 30m/5m線: 關";
-    btn30m.style.borderColor = has30m ? "var(--warning)" : "var(--border)";
-    btn30m.style.color = has30m ? "var(--warning)" : "var(--muted)";
+    const badge30m = document.getElementById("lockGate30mBadge");
+    if (liveSession.isLiveEvent) {
+      btn30m.classList.add("hidden");
+      badge30m.classList.remove("hidden");
+      badge30m.className = `status-pill ${has30m ? 'status-live' : 'status-pending'}`;
+      badge30m.innerText = has30m ? "🔒 30m/5m線: 開" : "🔒 30m/5m線: 關";
+    } else {
+      btn30m.classList.remove("hidden");
+      badge30m.classList.add("hidden");
+      btn30m.disabled = liveSession.isFinalLocked;
+      btn30m.innerText = has30m ? "📏 30m/5m線: 開" : "📏 30m/5m線: 關";
+      btn30m.style.borderColor = has30m ? "var(--warning)" : "var(--border)";
+      btn30m.style.color = has30m ? "var(--warning)" : "var(--muted)";
+    }
 
     refreshRouteMapUI();
+    refreshNotebookUI();
 
     const hideDir = !!matchState.hideDirInput;
     document.getElementById("dirSelectorGroup").classList.toggle("hidden", hideDir);
@@ -2076,13 +2302,17 @@
     document.getElementById("actionSectionLabel").innerText = hideRes ? "2. 點擊今桿結果（已隱藏）" : "2. 點擊今桿結果（自動計桿）：";
     document.getElementById("toggleResultBtn").innerText = hideRes ? "👁️ 展開結果掣" : "🙈 收起結果掣";
 
-    // 30m/5m 線專屬按鈕動態顯示與文案更新
     document.getElementById("btnOsShort30").classList.toggle("hidden", !has30m);
+    document.getElementById("btnOsObNormal").innerText = has30m
+      ? "⚠️ 開波 OB 出界＋過咗 30m 線（計1桿 + 1罰桿 = +2桿）"
+      : "⚠️ 開波 OB 出界（計1桿 + 1罰桿 = +2桿）";
     document.getElementById("btnOsObShort30").classList.toggle("hidden", !has30m);
     document.getElementById("btnOsHoleInOne").innerText = has30m
-      ? "🏆 開波一桿過門！[5m外 = 0桿・圈＋左上三角]"
+      ? "🏆 開波一桿過門！[5m外 = 0桿・左上三角]"
       : "🏆 開波一桿進門！(Gate-in-One +1桿)";
     document.getElementById("btnApGoal5m").classList.toggle("hidden", !has30m);
+    document.getElementById("btnGtOut5mGoal").classList.toggle("hidden", !(has30m && isOutside5m));
+    document.getElementById("setBall5mPromptBox").classList.add("hidden");
 
     const maxLimit = getGateMaxStrokeLimit(gate.par);
     const limitBadge = document.getElementById("gateLimitBadge");
@@ -2211,7 +2441,6 @@
       document.getElementById("playRunningScore").innerText = `本門已打：${stA} 桿 ｜ 累積總桿：${totalStrokes} 桿 (${diff === 0 ? 'E' : (diff > 0 ? '+' + diff : diff)})`;
     }
 
-    const curSide = fwMode ? matchState.activeSide : "A", curShots = curSide === "A" ? gate.shotsA : gate.shotsB;
     const curStrokeNum = (curSide === "A" ? stA : stB) + 1, shooterName = getCurrentShooterName(idx, curSide);
     const banner = document.getElementById("phaseBanner");
     ["actions-opening", "actions-far-approach", "actions-gating-zone"].forEach(id => document.getElementById(id).classList.add("hidden"));
@@ -2219,7 +2448,7 @@
 
     if (curShots.length === 0) { banner.classList.add("phase-os"); banner.innerText = `【${shooterName}】第 1 桿：開波`; document.getElementById("actions-opening").classList.remove("hidden"); }
     else if (!hasReachedGatingZone(curShots)) { banner.classList.add("phase-ap"); banner.innerText = `【${shooterName}】第 ${curStrokeNum} 桿：遠距離推進`; document.getElementById("actions-far-approach").classList.remove("hidden"); }
-    else { banner.classList.add("phase-gt"); banner.innerText = `【${shooterName}】第 ${curStrokeNum} 桿：攻門區`; document.getElementById("actions-gating-zone").classList.remove("hidden"); }
+    else { banner.classList.add("phase-gt"); banner.innerText = `【${shooterName}】第 ${curStrokeNum} 桿：攻門區${isOutside5m ? '（已設出5m外）' : ''}`; document.getElementById("actions-gating-zone").classList.remove("hidden"); }
 
     renderPlayMarkSheet(gate);
 
@@ -2233,9 +2462,10 @@
       const dirMap = { L: "偏左", S: "直線", R: "偏右" };
       const resMap = {
         normal: "推進", to_gating: "到攻門區",
-        hole_in_one: has30m ? "一桿過門(0桿・圈+三角)!" : "一桿過門(圈)!",
-        chip_in: "直接射入(圈)!", goal_5m: "5m外過門(-1桿・圈+三角)!",
-        short_30: "未過30m(+2・V字)", ob: "OB(+2・V字)", ob_short_30: "OB+未過30m(+3・雙V)",
+        hole_in_one: has30m ? "開波一桿過門(0桿・左上三角)!" : "一桿過門(圈)!",
+        chip_in: "直接射入(圈)!", goal_5m: "5m外過門(-1桿・上格圈+左上三角)!",
+        short_30: "未過30m(+2・V字)", ob: has30m ? "OB過30m(+2・V字)" : "OB(+2・V字)",
+        ob_short_30: "OB+未過30m(+3・雙V)",
         gate_in: "過門(圈)!", gate_miss: "撞柱/未過門", set_ball: "Set Ball",
         gt_ob: "攻門OB(+2・V字)", set_ob: "SetBall OB(+2・V字)"
       };
@@ -2289,14 +2519,14 @@
 
     let rawAdded = 1;
     if (resultType === "hole_in_one") rawAdded = has30m ? 0 : 1;
-    else if (resultType === "goal_5m") rawAdded = 0; // 擊球 +1 與 5m 外獎勵 -1 抵銷 = +0 淨桿
-    else if (resultType === "ob_short_30") rawAdded = 3; // 擊球 1 + OB 1 + 未過 30m 1 = 3
+    else if (resultType === "goal_5m") rawAdded = 0;
+    else if (resultType === "ob_short_30") rawAdded = 3;
     else if (resultType.includes("ob") || resultType === "short_30") rawAdded = 2;
 
     let actualAdded = rawAdded, reachedCap = false;
     if (!fwMode) {
       const maxLimit = getGateMaxStrokeLimit(gate.par);
-      const prevStrokes = gate.shotsA.reduce((a, b) => a + (b.strokesAdded || 0), 0);
+      const prevStrokes = getGateNetStrokes(gate.shotsA);
       if (isFinite(maxLimit) && prevStrokes + rawAdded >= maxLimit) {
         actualAdded = Math.max(0, maxLimit - prevStrokes);
         reachedCap = true;
@@ -2309,7 +2539,8 @@
       strokesAdded: actualAdded, shooter: getCurrentShooterName(idx, curSide),
       timestamp: Date.now() + Math.random()
     };
-    if (curSide === "A") gate.shotsA.push(shotObj); else gate.shotsB.push(shotObj);
+    if (curSide === "A") { gate.shotsA.push(shotObj); gate.outside5mA = false; }
+    else { gate.shotsB.push(shotObj); gate.outside5mB = false; }
     selectDir("S");
     const isFin = ["gate_in", "hole_in_one", "chip_in", "goal_5m"].includes(resultType);
 
@@ -2396,6 +2627,7 @@
     const baseIdx = (pkNum - 1) % courseConfig.pars.length;
     matchState.gates.push({
       gateNum: baseIdx + 1, par: courseConfig.pars[baseIdx], has30mLine: !!(courseConfig.line30s && courseConfig.line30s[baseIdx]),
+      outside5mA: false, outside5mB: false, notebook: { strokes: [], text: "" },
       isPK: true, pkNum, shotsA: [], shotsB: [], completedA: false, completedB: false, winner: null, honourSide: null
     });
   }
@@ -2478,7 +2710,7 @@
         const isQuick = g.shotsA.some(s => s.isQuickSettled);
         if (!isQuick && g.shotsA[0].dir) {
           oaDenom++;
-          if (g.shotsA[0].dir === "S" && !g.shotsA[0].result.includes("ob")) oaSuccess++;
+          if (g.shotsA[0].dir === "S" && !g.shotsA[0].result.includes("ob") && g.shotsA[0].result !== "short_30" && g.shotsA[0].result !== "ob_short_30") oaSuccess++;
         }
         if (!isQuick) {
           let sb = 0, rg = false, di = false, gc = 0;
@@ -2604,7 +2836,7 @@
 
       if (!isQuick && sideShots[0] && sideShots[0].dir && (!subj.playerFilter || sideShots[0].shooter === subj.playerFilter)) {
         oaDenom++;
-        if (sideShots[0].dir === "S" && !sideShots[0].result.includes("ob")) oaSuccess++;
+        if (sideShots[0].dir === "S" && !sideShots[0].result.includes("ob") && sideShots[0].result !== "short_30" && sideShots[0].result !== "ob_short_30") oaSuccess++;
       }
 
       if (!isQuick && sideShots.length > 0) {
