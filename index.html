@@ -55,7 +55,7 @@
     .mode-grid-4, .two-col-inputs, .two-col-actions, .turn-btns, .live-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .mode-grid-4 { margin-bottom: 14px; }
     .three-col-inputs, .dir-group, .subj-grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .dir-group { margin-bottom: 14px; }
+    .dir-group { margin-bottom: 6px; }
     .mode-btn, .dir-btn { padding: 12px 6px; border-radius: 12px; border: 2px solid var(--border); background: var(--card-inner); color: var(--muted); font-weight: 800; font-size: 13px; text-align: center; cursor: pointer; line-height: 1.35; }
     .dir-btn { color: var(--text); font-size: 14px; font-weight: 700; }
     .mode-btn.active, .dir-btn.selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
@@ -92,8 +92,8 @@
     .phase-ap { background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning); }
     .phase-gt { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary); }
     .phase-pen { background: var(--purple-soft); color: var(--purple); border: 1px solid var(--purple); }
-    .action-stack { display: flex; flex-direction: column; gap: 9px; }
-    .shot-history { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .action-stack { display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; }
+    .shot-history { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .shot-chip { font-size: 11px; padding: 4px 8px; border-radius: 6px; background: var(--card-inner); color: var(--muted); border: 1px solid var(--border); }
     .shot-chip.ob { border-color: var(--danger); color: var(--danger); }
     .shot-chip.gt { border-color: var(--primary); color: var(--primary); }
@@ -132,6 +132,10 @@
     .quick-settle-btn:active { transform: scale(0.95); }
     .quick-settle-btn:disabled { opacity: 0.35; cursor: not-allowed; }
     .mini-toggle-btn { background: var(--card-inner); border: 1px solid var(--border); color: var(--primary); border-radius: 7px; padding: 4px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+    .scorecard-sheet-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .sheet-cell-card { background: #ffffff; color: #0f172a; border: 1.5px solid #334155; border-radius: 8px; padding: 6px 8px; min-width: 112px; flex: 1 1 112px; }
+    .sheet-cell-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; margin-bottom: 4px; }
+    .sheet-svg { width: 100%; height: 48px; display: block; }
     @media print {
       body { background: #fff !important; color: #000 !important; max-width: 100% !important; padding: 0 !important; }
       .header, .modal-overlay, #view-home, #view-trivia, #view-admin, #view-play { display: none !important; }
@@ -234,10 +238,10 @@
           <div><label>隊員 B（輪流交替）</label><input type="text" id="ds_p2" placeholder="例如：B3 何小宇" /></div>
         </div>
         <div class="two-col-inputs">
-          <div><label>同 Flight 有幾多組？</label><input type="number" id="ds_totalGroups" min="1" max="10" value="3" onchange="updateGroupPositionOptions('ds')" /></div>
-          <div><label>我哋排第幾組開波？</label><select id="ds_ourGroup"><option value="1">第 1 組開波</option><option value="2">第 2 組開波</option><option value="3">第 3 組開波</option></select></div>
+          <div><label>同 Flight 有幾多組？</label><input type="number" id="ds_totalGroups" min="1" max="10" value="3" onchange="updateGroupPositionOptions('ds')" style="margin-bottom:0;" /></div>
+          <div><label>我哋排第幾組開波？</label><select id="ds_ourGroup" style="margin-bottom:0;"><option value="1">第 1 組開波</option><option value="2">第 2 組開波</option><option value="3">第 3 組開波</option></select></div>
         </div>
-        <label>起始球道由邊位隊員開波？（系統之後按組數週期輪換）</label>
+        <label style="margin-top:12px;">起始球道由邊位隊員開波？（系統之後按組數週期輪換）</label>
         <select id="ds_firstStarter" style="margin-bottom:0;"><option value="0">隊員 A 先開波</option><option value="1">隊員 B 先開波</option></select>
       </div>
 
@@ -323,10 +327,10 @@
       </div>
 
       <div class="sub-panel" style="margin-bottom: 14px;">
-        <h3 style="font-size: 15px; color: var(--warning); margin-bottom: 4px;">4. OB 次數、偏向條同 Stroke 爆桿點計？</h3>
+        <h3 style="font-size: 15px; color: var(--warning); margin-bottom: 4px;">4. OB 次數、偏向條、記桿卡畫記同 Stroke 爆桿點計？</h3>
         <p style="font-size: 12.5px; line-height: 1.55; color: var(--text);">
           • <strong>OB 總罰桿數：</strong>只要結果揀咗 OB（開波 OB、推進 OB、攻門撞柱兼 OB、Set Ball OB），每次計 <strong>1 次 OB</strong>。<br>
-          • <strong>偏向分佈條：</strong>分開「開波 (OS)」、「推進 / Set Ball (AP)」、「攻門 (GT)」三條獨立統計，你每桿有展開揀方向先會計落去；<strong>3 米罰球</strong> 嘅偏向會一併計入「攻門 (GT)」偏向條。<br>
+          • <strong>記桿卡畫記：</strong>正常每打 1 桿畫一條斜線（<strong>`/`</strong>）；若出現 OB 罰桿（+2 桿），會畫出一個連貫的 <strong>「V」字</strong> 標記罰桿。<br>
           • <strong>Stroke 爆桿封頂：</strong>如設有 10 桿、12 桿或 Double Par 上限，打到（或因 OB 跨過）上限時會自動按上限封頂結算並跳下一門。
         </p>
       </div>
@@ -335,7 +339,7 @@
     </div>
   </div>
 
-  <!-- 2. 建場設定畫面 -->
+  <!-- 2. 設定畫面 -->
   <div id="view-admin" class="hidden">
     <div class="card">
       <h2 style="margin-bottom: 10px;">⚙️ 場地與賽事設定</h2>
@@ -484,13 +488,13 @@
       <div id="penaltyShootoutArea" class="hidden">
         <div class="phase-indicator phase-pen" id="penBanner">🎯 3 米定點攻門罰球驟死賽（第 1 輪）</div>
         <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 10px; text-align:center; line-height:1.4;">雙方輪流於 3 米線攻門；同一輪內<strong>一方射入、另一方射炒</strong>即分出勝負！</p>
-        <label>1. 選擇今球攻門揮桿偏向：</label>
+        <label>選擇今球攻門揮桿偏向：</label>
         <div class="dir-group">
           <div class="dir-btn" id="penDir-L" onclick="selectDir('L')">⬅️ 偏左</div>
           <div class="dir-btn selected" id="penDir-S" onclick="selectDir('S')">⬆️ 直線</div>
           <div class="dir-btn" id="penDir-R" onclick="selectDir('R')">➡️ 偏右</div>
         </div>
-        <label id="penShooterPrompt">2. 點擊今球 3 米攻門結果：</label>
+        <label id="penShooterPrompt" style="margin-top:10px;">點擊今球 3 米攻門結果：</label>
         <div class="two-col-actions" id="penActionBtns">
           <button class="btn btn-primary" onclick="recordPenaltyShot(true)">🏆 射入過門！(Goal)</button>
           <button class="btn btn-danger" onclick="recordPenaltyShot(false)">💥 射炒 / 唔入 (Miss)</button>
@@ -517,52 +521,60 @@
         </div>
 
         <div id="scoringControlsArea">
+          <!-- 1. 最頂：本門直接結算（1–10 桿一撳完賽） -->
+          <div class="sub-panel" style="margin-bottom: 12px; padding: 10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:12px; font-weight:800; color:var(--warning);">⚡ 本門直接結算（1–10 桿一撳完賽）</span>
+              <button type="button" class="mini-toggle-btn" id="toggleQuickSettleBtn" onclick="toggleQuickSettleBox()">收起</button>
+            </div>
+            <div id="quickSettlePanel">
+              <div style="font-size:11.5px; color:var(--muted); margin-top:4px;" id="quickSettleHint">直接填入本門總桿數並跳下一門（不計入 OA%）：</div>
+              <div class="quick-settle-grid" id="quickSettleButtons"></div>
+            </div>
+          </div>
+
           <div class="phase-indicator phase-os" id="phaseBanner">第 1 桿：開波</div>
 
+          <!-- 2. 中間：點擊今桿結果（自動計桿）＋ 隱藏掣 -->
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <label id="dirSectionLabel" style="margin:0;">1. 選擇今桿揮桿偏向：</label>
+            <label id="actionSectionLabel" style="margin:0;">2. 點擊今桿結果（自動計桿）：</label>
+            <button type="button" class="mini-toggle-btn" id="toggleResultBtn" onclick="toggleResultSection()">🙈 收起結果掣</button>
+          </div>
+          <div id="resultActionsWrapper">
+            <div class="action-stack" id="actions-opening">
+              <button class="btn btn-accent" onclick="recordShot('OS', 'normal')">📍 正常落點（未到攻門區 +1桿）</button>
+              <button class="btn btn-primary" onclick="recordShot('OS', 'to_gating')">🎯 開波直達攻門區（下桿攻門 +1桿）</button>
+              <button class="btn btn-purple" onclick="recordShot('OS', 'hole_in_one')">🏆 開波一桿進門！(Gate-in-One +1桿)</button>
+              <button class="btn btn-danger" onclick="recordShot('OS', 'ob')">⚠️ 開波 OB 出界（計1桿 + 1罰桿 = +2桿）</button>
+            </div>
+
+            <div class="action-stack hidden" id="actions-far-approach">
+              <button class="btn btn-accent" onclick="recordShot('AP', 'normal')">📍 正常set ball推進（仍未到攻門區 +1桿）</button>
+              <button class="btn btn-primary" onclick="recordShot('AP', 'to_gating')">🎯 set到攻門區（下桿開始攻門 +1桿）</button>
+              <button class="btn btn-purple" onclick="recordShot('AP', 'chip_in')">🏆 遠距離直接射入過門！（+1桿）</button>
+              <button class="btn btn-danger" onclick="recordShot('AP', 'ob')">⚠️ 推進 OB 出界（+2桿）</button>
+            </div>
+
+            <div class="action-stack hidden" id="actions-gating-zone">
+              <button class="btn btn-primary" onclick="recordShot('GT', 'gate_in')">🏆 過門成功！（+1桿）</button>
+              <button class="btn btn-warning" onclick="recordShot('GT', 'gate_miss')">💥 攻門唔入 / 撞柱（+1桿，計入攻門次數）</button>
+              <button class="btn btn-accent" onclick="recordShot('AP', 'set_ball')">📍 Set Ball 調位（+1桿，下桿可再攻門或再 Set）</button>
+              <div class="two-col-actions">
+                <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('GT', 'gt_ob')">⚠️ 攻門撞柱兼 OB<br>(+2桿・計攻門)</button>
+                <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('AP', 'set_ob')">⚠️ Set Ball OB<br>(+2桿・計set ball)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 最底：選擇今桿揮桿偏向 ＋ 隱藏掣 -->
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; margin-bottom:6px;">
+            <label id="dirSectionLabel" style="margin:0;">選擇今桿揮桿偏向：</label>
             <button type="button" class="mini-toggle-btn" id="toggleDirBtn" onclick="toggleDirSection()">🙈 收起偏向 (比賽快記)</button>
           </div>
           <div class="dir-group" id="dirSelectorGroup">
             <div class="dir-btn" id="dir-L" onclick="selectDir('L')">⬅️ 偏左<br><span style="font-size:11px;font-weight:400;">Pull / Left</span></div>
             <div class="dir-btn selected" id="dir-S" onclick="selectDir('S')">⬆️ 直線<br><span style="font-size:11px;font-weight:400;">Straight</span></div>
             <div class="dir-btn" id="dir-R" onclick="selectDir('R')">➡️ 偏右<br><span style="font-size:11px;font-weight:400;">Push / Right</span></div>
-          </div>
-
-          <label id="actionSectionLabel">2. 點擊今桿結果（自動計桿）：</label>
-          <div class="action-stack" id="actions-opening">
-            <button class="btn btn-accent" onclick="recordShot('OS', 'normal')">📍 正常落點（未到攻門區 +1桿）</button>
-            <button class="btn btn-primary" onclick="recordShot('OS', 'to_gating')">🎯 開波直達攻門區（下桿攻門 +1桿）</button>
-            <button class="btn btn-purple" onclick="recordShot('OS', 'hole_in_one')">🏆 開波一桿進門！(Hole-in-One +1桿)</button>
-            <button class="btn btn-danger" onclick="recordShot('OS', 'ob')">⚠️ 開波 OB 出界（計1桿 + 1罰桿 = +2桿）</button>
-          </div>
-
-          <div class="action-stack hidden" id="actions-far-approach">
-            <button class="btn btn-accent" onclick="recordShot('AP', 'normal')">📍 正常set ball推進（仍未到攻門區 +1桿）</button>
-            <button class="btn btn-primary" onclick="recordShot('AP', 'to_gating')">🎯 set到攻門區（下桿開始攻門 +1桿）</button>
-            <button class="btn btn-purple" onclick="recordShot('AP', 'chip_in')">🏆 遠距離直接射入過門！（+1桿）</button>
-            <button class="btn btn-danger" onclick="recordShot('AP', 'ob')">⚠️ 推進 OB 出界（+2桿）</button>
-          </div>
-
-          <div class="action-stack hidden" id="actions-gating-zone">
-            <button class="btn btn-primary" onclick="recordShot('GT', 'gate_in')">🏆 過門成功！（+1桿）</button>
-            <button class="btn btn-warning" onclick="recordShot('GT', 'gate_miss')">💥 攻門唔入 / 撞柱（+1桿，計入攻門次數）</button>
-            <button class="btn btn-accent" onclick="recordShot('AP', 'set_ball')">📍 Set Ball 調位（+1桿，下桿可再攻門或再 Set）</button>
-            <div class="two-col-actions">
-              <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('GT', 'gt_ob')">⚠️ 攻門撞柱兼 OB<br>(+2桿・計攻門)</button>
-              <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('AP', 'set_ob')">⚠️ Set Ball OB<br>(+2桿・計set ball)</button>
-            </div>
-          </div>
-
-          <div class="sub-panel" style="margin-top: 12px; margin-bottom: 0; padding: 10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <span style="font-size:12px; font-weight:800; color:var(--warning);">⚡ 本門直接結算（1–10 桿一撳完賽）</span>
-              <button type="button" class="mini-toggle-btn" id="toggleQuickSettleBtn" onclick="toggleQuickSettleBox()">展開</button>
-            </div>
-            <div id="quickSettlePanel" class="hidden">
-              <div style="font-size:11.5px; color:var(--muted); margin-top:4px;" id="quickSettleHint">直接填入本門總桿數並跳下一門（不計入 OA%）：</div>
-              <div class="quick-settle-grid" id="quickSettleButtons"></div>
-            </div>
           </div>
 
           <div id="concedeBox" class="hidden" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);">
@@ -572,7 +584,13 @@
             </div>
           </div>
         </div>
-        <div class="shot-history" id="currentGateLog"></div>
+
+        <!-- 本門記桿卡畫記（斜線 / 與罰桿 V 字） -->
+        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
+          <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:4px;">✏️ 本門記桿卡畫記（斜線 / 記桿・V 字記罰桿）</div>
+          <div id="playGateMarkSheet" class="scorecard-sheet-wrap"></div>
+          <div class="shot-history" id="currentGateLog"></div>
+        </div>
       </div>
 
       <div style="display: flex; gap: 8px; margin-top: 14px;">
@@ -621,6 +639,9 @@
         <div class="stat-box"><div class="stat-label" id="frontHalfLabel">前半場</div><div class="stat-val" style="font-size: 18px;" id="frontHalfStat">-</div></div>
         <div class="stat-box"><div class="stat-label" id="backHalfLabel">後半場</div><div class="stat-val" style="font-size: 18px;" id="backHalfStat">-</div></div>
       </div>
+
+      <h3 style="font-size: 15px; margin: 14px 0 6px;">✏️ 逐門記桿卡畫記（斜線 / 記桿・V 字記罰桿）</h3>
+      <div id="statsMarkSheet" class="scorecard-sheet-wrap" style="margin-bottom: 14px;"></div>
 
       <h3 style="font-size: 15px; margin: 14px 0 8px;">📋 逐門成績卡</h3>
       <div id="scorecardTable" style="font-size: 13px; overflow-x: auto;"></div>
@@ -1038,7 +1059,7 @@
 
   let matchState = {
     mode: "single_stroke", startGateNum: 1, regularGateCount: 12,
-    strokeLimit: "none", hideDirInput: false,
+    strokeLimit: "none", hideDirInput: false, hideResultInput: false,
     p1Name: "球員", p2Name: "隊員 B", flightTotalGroups: 3, flightOurGroup: 1, dsFirstStarter: 0,
     teamAPlayers: ["A1", "A2"], teamBPlayers: ["B1", "B2"],
     firstHonourSide: "A", activeSide: "A", clinchDismissed: false, currentGateIndex: 0, selectedDir: "S", gates: [],
@@ -1456,6 +1477,12 @@
     renderPlayView();
   }
 
+  function toggleResultSection() {
+    matchState.hideResultInput = !matchState.hideResultInput;
+    saveSessionToLocal();
+    renderPlayView();
+  }
+
   function toggleQuickSettleBox() {
     document.getElementById("quickSettlePanel").classList.toggle("hidden");
     const btn = document.getElementById("toggleQuickSettleBtn");
@@ -1517,6 +1544,87 @@
     }
   }
 
+  // 生成木球總會標準記桿卡 SVG（每桿斜線 /，OB 懲罰畫 V 字）
+  function buildOfficialMarkSVG(shots, isFairwayGrid) {
+    const totalStrokes = (shots || []).reduce((sum, s) => sum + (s.strokesAdded || 0), 0);
+    const cols = isFairwayGrid ? 3 : (totalStrokes > 8 ? 4 : 4);
+    const rows = isFairwayGrid ? 3 : (totalStrokes > 8 ? 3 : 2);
+    const cellW = 24, cellH = 15, padX = 2, padY = 2;
+    const width = padX * 2 + cols * cellW;
+    const height = padY * 2 + rows * cellH;
+
+    let svg = `<svg class="sheet-svg" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">`;
+    svg += `<rect x="${padX}" y="${padY}" width="${cols * cellW}" height="${rows * cellH}" fill="#ffffff" stroke="#334155" stroke-width="1" />`;
+
+    for (let c = 1; c < cols; c++) {
+      const x = padX + c * cellW;
+      svg += `<line x1="${x}" y1="${padY}" x2="${x}" y2="${padY + rows * cellH}" stroke="#94a3b8" stroke-width="0.7" />`;
+    }
+    for (let r = 1; r < rows; r++) {
+      const y = padY + r * cellH;
+      svg += `<line x1="${padX}" y1="${y}" x2="${padX + cols * cellW}" y2="${y}" stroke="#94a3b8" stroke-width="0.7" />`;
+    }
+
+    for (let n = 1; n <= cols * rows; n++) {
+      const idx0 = n - 1;
+      const r = Math.floor(idx0 / cols);
+      const c = idx0 % cols;
+      const cx = padX + c * cellW + cellW / 2;
+      const cy = padY + r * cellH + cellH / 2 + 3.5;
+      svg += `<text x="${cx}" y="${cy}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748b">${n}</text>`;
+    }
+
+    let cursor = 0;
+    (shots || []).forEach(s => {
+      const added = s.strokesAdded || 1;
+      const isOB = !!(s.result && s.result.includes("ob"));
+      const startNum = cursor + 1;
+
+      if (isOB && added >= 2 && startNum + 1 <= cols * rows) {
+        const i1 = startNum - 1, i2 = startNum;
+        const x1 = padX + (i1 % cols) * cellW + cellW / 2;
+        const y1 = padY + Math.floor(i1 / cols) * cellH + 2;
+        const x2 = padX + (i2 % cols) * cellW + cellW / 2;
+        const y2 = padY + Math.floor(i2 / cols) * cellH + cellH - 2;
+        const midX = (x1 + x2) / 2;
+        // OB 懲罰畫 V 字
+        svg += `<polyline points="${x1 - 5},${y1} ${midX},${y2} ${x2 + 5},${y1}" fill="none" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />`;
+      } else {
+        for (let k = 0; k < added; k++) {
+          const num = startNum + k;
+          if (num <= cols * rows) {
+            const i0 = num - 1;
+            const cx = padX + (i0 % cols) * cellW + cellW / 2;
+            const cy = padY + Math.floor(i0 / cols) * cellH + cellH / 2;
+            // 正常擊球打斜畫一下 /
+            svg += `<line x1="${cx - 6}" y1="${cy + 5}" x2="${cx + 6}" y2="${cy - 5}" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round" />`;
+          }
+        }
+      }
+      cursor += added;
+    });
+
+    svg += `</svg>`;
+    return svg;
+  }
+
+  function renderPlayMarkSheet(gate) {
+    const wrap = document.getElementById("playGateMarkSheet");
+    if (!wrap || !gate) return;
+    const fwMode = isFairwayMode();
+    if (!fwMode) {
+      const stA = gate.shotsA.reduce((a, b) => a + b.strokesAdded, 0);
+      wrap.innerHTML = `<div class="sheet-cell-card"><div class="sheet-cell-header"><span>${gate.isPK ? 'PK#' + gate.pkNum : '第' + gate.gateNum + '門'} (P${gate.par})</span><span>${stA}桿</span></div>${buildOfficialMarkSVG(gate.shotsA, false)}</div>`;
+    } else {
+      const stA = gate.shotsA.reduce((a, b) => a + b.strokesAdded, 0);
+      const stB = gate.shotsB.reduce((a, b) => a + b.strokesAdded, 0);
+      wrap.innerHTML = `
+        <div class="sheet-cell-card"><div class="sheet-cell-header"><span>A方 (${stA}桿)</span><span>${gate.completedA ? '完' : '打中'}</span></div>${buildOfficialMarkSVG(gate.shotsA, true)}</div>
+        <div class="sheet-cell-card"><div class="sheet-cell-header"><span>B方 (${stB}桿)</span><span>${gate.completedB ? '完' : '打中'}</span></div>${buildOfficialMarkSVG(gate.shotsB, true)}</div>
+      `;
+    }
+  }
+
   async function startMatch() {
     if (liveSession.isLiveEvent && liveSession.lockedEventMode) matchState.mode = liveSession.lockedEventMode;
     const mode = matchState.mode, maxGates = courseConfig.pars.length || 12;
@@ -1529,6 +1637,7 @@
       startGateNum: chosenStartGate, regularGateCount: maxGates, currentGateIndex: 0, selectedDir: "S",
       strokeLimit: chosenStrokeLimit,
       hideDirInput: !!liveSession.isLiveEvent,
+      hideResultInput: false,
       clinchDismissed: false, inPenaltyShootout: false, penaltyShots: [], penaltyWinner: null, rrMatchId: null,
       fwRules: liveSession.eventMeta?.fwRules ? { ...liveSession.eventMeta.fwRules } : { structure: "single_match", pkLimit: 6, has3mPenalty: true, ptsWin: 1, ptsTie: 0, ptsLoss: 0 }
     });
@@ -1720,9 +1829,13 @@
 
     const hideDir = !!matchState.hideDirInput;
     document.getElementById("dirSelectorGroup").classList.toggle("hidden", hideDir);
-    document.getElementById("dirSectionLabel").innerText = hideDir ? "1. 揮桿偏向（已隱藏・不計入 OA%）" : "1. 選擇今桿揮桿偏向：";
-    document.getElementById("toggleDirBtn").innerText = hideDir ? "👁️ 展開偏向 (練波技術)" : "🙈 收起偏向 (比賽快記)";
-    document.getElementById("actionSectionLabel").innerText = hideDir ? "點擊今桿結果（自動計桿）：" : "2. 點擊今桿結果（自動計桿）：";
+    document.getElementById("dirSectionLabel").innerText = hideDir ? "揮桿偏向（已隱藏・不計入 OA%）" : "選擇今桿揮桿偏向：";
+    document.getElementById("toggleDirBtn").innerText = hideDir ? "👁️ 展開偏向" : "🙈 收起偏向";
+
+    const hideRes = !!matchState.hideResultInput;
+    document.getElementById("resultActionsWrapper").classList.toggle("hidden", hideRes);
+    document.getElementById("actionSectionLabel").innerText = hideRes ? "2. 點擊今桿結果（已隱藏）" : "2. 點擊今桿結果（自動計桿）：";
+    document.getElementById("toggleResultBtn").innerText = hideRes ? "👁️ 展開結果掣" : "🙈 收起結果掣";
 
     const maxLimit = getGateMaxStrokeLimit(gate.par);
     const limitBadge = document.getElementById("gateLimitBadge");
@@ -1861,6 +1974,8 @@
     else if (!hasReachedGatingZone(curShots)) { banner.classList.add("phase-ap"); banner.innerText = `【${shooterName}】第 ${curStrokeNum} 桿：遠距離推進`; document.getElementById("actions-far-approach").classList.remove("hidden"); }
     else { banner.classList.add("phase-gt"); banner.innerText = `【${shooterName}】第 ${curStrokeNum} 桿：攻門區`; document.getElementById("actions-gating-zone").classList.remove("hidden"); }
 
+    renderPlayMarkSheet(gate);
+
     const logDiv = document.getElementById("currentGateLog"), combined = [];
     gate.shotsA.forEach((s, i) => combined.push({ ...s, side: "A", seq: i + 1 }));
     gate.shotsB.forEach((s, i) => combined.push({ ...s, side: "B", seq: i + 1 }));
@@ -1869,7 +1984,7 @@
     if (combined.length === 0) logDiv.innerHTML = `<span style="font-size:12px; color:var(--muted);">尚未揮桿，請點擊上方結果開始記桿</span>`;
     else {
       const dirMap = { L: "偏左", S: "直線", R: "偏右" };
-      const resMap = { normal: "推進", to_gating: "到攻門區", hole_in_one: "一桿進門!", chip_in: "直接射入!", ob: "OB(+2)", gate_in: "過門!", gate_miss: "撞柱/未過門", set_ball: "Set Ball", gt_ob: "攻門OB(+2)", set_ob: "SetBall OB(+2)" };
+      const resMap = { normal: "推進", to_gating: "到攻門區", hole_in_one: "一桿過門!", chip_in: "直接射入!", ob: "OB(+2・V字)", gate_in: "過門!", gate_miss: "撞柱/未過門", set_ball: "Set Ball", gt_ob: "攻門OB(+2・V字)", set_ob: "SetBall OB(+2・V字)" };
       logDiv.innerHTML = combined.map(s => {
         const dTxt = s.dir ? `${dirMap[s.dir]}・` : "";
         return `<span class="shot-chip ${s.side === 'B' ? 'side-b' : ''} ${s.result.includes('ob') ? 'ob' : ''} ${s.phase === 'GT' || s.result === 'hole_in_one' || s.result === 'chip_in' ? 'gt' : ''}">${s.shooter} #${s.seq}[${s.phase}] ${dTxt}${resMap[s.result]}</span>`;
@@ -1890,7 +2005,7 @@
     const shooter = getPenaltyCurrentShooter(activeSide, roundNum);
     document.getElementById("playRunningScore").innerText = `3m 罰球入球數 ｜ A：${shots.filter(s => s.side === "A" && s.made).length} 球 vs B：${shots.filter(s => s.side === "B" && s.made).length} 球`;
     document.getElementById("penBanner").innerText = matchState.penaltyWinner ? `🏆 3 米罰球結束：${matchState.penaltyWinner} 方勝出！` : `🎯 3 米定點攻門罰球（第 ${roundNum} 輪・輪到 ${activeSide} 方）`;
-    document.getElementById("penShooterPrompt").innerText = `2. 點擊 ${activeSide} 方【${shooter}】今球 3 米攻門結果：`;
+    document.getElementById("penShooterPrompt").innerText = `點擊 ${activeSide} 方【${shooter}】今球 3 米攻門結果：`;
     document.getElementById("penActionBtns").classList.toggle("hidden", !!matchState.penaltyWinner || liveSession.isFinalLocked);
     document.getElementById("penWinnerBanner").classList.toggle("hidden", !matchState.penaltyWinner);
     if (matchState.penaltyWinner) document.getElementById("penWinnerText").innerText = `🏆 ${matchState.penaltyWinner} 方在 3 米罰球驟死賽勝出全場！`;
@@ -2233,7 +2348,7 @@
         let sb = 0, rg = false, di = false;
         sideShots.forEach(s => {
           if (s.result === "hole_in_one" || s.result === "chip_in") { di = true; rg = true; }
-          else if (s.phase === "GT") rg = true;
+          else if (s.phase === "GT") { rg = true; }
           else if (!rg) { sb += s.strokesAdded; if (s.result === "to_gating" || s.result === "set_ball") rg = true; }
         });
         girDenom++; if ((di && gateStrokes <= g.par) || (!di && rg && sb <= g.par - 1)) girSuccess++;
@@ -2263,6 +2378,14 @@
     document.getElementById("frontHalfLabel").innerText = `前 ${front.length} 條表現`; document.getElementById("frontHalfStat").innerText = halfSum(front);
     document.getElementById("backHalfLabel").innerText = `後 ${back.length} 條表現`; document.getElementById("backHalfStat").innerText = halfSum(back);
     document.getElementById("coachDiagnosis").innerHTML = `<strong>💡 系統技術診斷：</strong><br>整體數據已更新，建議持續留意攻門區直推穩定度與減少無謂 OB。`;
+
+    // 逐門記桿卡畫記總覽
+    const markSheetEl = document.getElementById("statsMarkSheet");
+    markSheetEl.innerHTML = playedGates.map(g => {
+      const shots = subj.side === "B" ? g.shotsB : g.shotsA;
+      const tot = shots.reduce((a, b) => a + b.strokesAdded, 0);
+      return `<div class="sheet-cell-card"><div class="sheet-cell-header"><span>${g.isPK ? 'PK#' + g.pkNum : '第' + g.gateNum + '門'} (P${g.par})</span><span>${tot}桿</span></div>${buildOfficialMarkSVG(shots, fwMode)}</div>`;
+    }).join("");
 
     let tHtml = `<table style="width:100%; border-collapse:collapse; text-align:center;">`;
     if (fwMode) {
