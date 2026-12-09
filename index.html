@@ -119,10 +119,12 @@
     .status-live { background: var(--warning-soft); color: var(--warning); }
     .status-final { background: var(--primary-soft); color: var(--primary); }
     .status-pending { background: var(--card); color: var(--muted); border: 1px solid var(--border); }
+    .status-danger { background: var(--danger-soft); color: var(--danger); }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.74); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
     .modal-box { background: var(--card); border: 1.5px solid var(--primary); border-radius: 16px; padding: 18px; max-width: 450px; width: 100%; max-height: 88vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
     .subj-grid-6 button { padding: 10px 4px; font-size: 12px; }
     .admin-edit-input { width: 54px !important; padding: 5px 4px !important; margin-bottom: 0 !important; text-align: center; font-size: 13px !important; font-weight: 700; }
+    .org-item-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
   </style>
 </head>
 <body>
@@ -240,14 +242,18 @@
     </div>
 
     <div class="card">
-      <h3 style="margin-bottom: 6px;">場地設定與實時成績總覽</h3>
+      <h3 style="margin-bottom: 6px;">場地設定與賽會管理入口</h3>
       <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px; line-height: 1.5;">
-        • <strong>一般練習建場（免費離線）：</strong>無需密碼，生成連結只含門數與 Par。<br>
-        • <strong>賽會實時賽事（雲端同步）：</strong>需輸入賽會開通密碼，支援單場、單循環及雙循環實時排名。
+        • <strong>一般練習建場（免費離線）：</strong>無需帳號密碼，生成連結只含門數與 Par。<br>
+        • <strong>賽會實時賽事（雲端同步）：</strong>支援各賽會註冊獨立帳號（經總管理員審批），建立單場、單循環及雙循環賽事。
       </p>
-      <div class="two-col-actions">
+      <div class="two-col-actions" style="margin-bottom: 8px;">
         <button class="btn btn-ghost" style="font-size: 13px;" onclick="showAdmin()">⚙️ 建場設定</button>
         <button class="btn btn-accent" style="font-size: 13px;" onclick="openLiveBoardModal()">🏆 實時看板</button>
+      </div>
+      <div class="two-col-actions">
+        <button class="btn btn-ghost" style="font-size: 12.5px; border-color: var(--purple); color: var(--purple);" onclick="openOrgRegisterModal()">📝 申請賽會帳號</button>
+        <button class="btn btn-ghost" style="font-size: 12.5px; border-color: var(--warning); color: var(--warning);" onclick="openSuperAdminModal()">👑 總管理員審批</button>
       </div>
     </div>
   </div>
@@ -257,22 +263,35 @@
     <div class="card">
       <h2 style="margin-bottom: 10px;">⚙️ 場地與賽事設定</h2>
       <div class="two-col-actions" style="margin-bottom: 12px;">
-        <button class="btn btn-primary" id="tabBuildOffline" style="font-size: 13px; padding: 10px;" onclick="switchBuildMode('offline')">🟢 一般練習建場<br><span style="font-size:11px;font-weight:400;">無需密碼・離線使用</span></button>
-        <button class="btn btn-ghost" id="tabBuildLive" style="font-size: 13px; padding: 10px;" onclick="switchBuildMode('live')">🔐 賽會實時賽事<br><span style="font-size:11px;font-weight:400;">需賽會開通密碼</span></button>
+        <button class="btn btn-primary" id="tabBuildOffline" style="font-size: 13px; padding: 10px;" onclick="switchBuildMode('offline')">🟢 一般練習建場<br><span style="font-size:11px;font-weight:400;">無需帳號・離線使用</span></button>
+        <button class="btn btn-ghost" id="tabBuildLive" style="font-size: 13px; padding: 10px;" onclick="switchBuildMode('live')">🔐 賽會實時賽事<br><span style="font-size:11px;font-weight:400;">需已批核賽會帳號</span></button>
       </div>
       <div id="buildModeExplain" class="info-callout"></div>
 
       <div id="liveEventAdminFields" class="sub-panel hidden" style="border-color: var(--primary);">
-        <label>🔑 賽會開通密碼（防止資料庫濫用）</label>
-        <div class="pwd-wrap">
-          <input type="password" id="adminMasterKey" placeholder="請輸入賽會開通密碼" />
-          <button type="button" class="eye-btn" onclick="togglePwdVisibility('adminMasterKey', this)">👁️</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:12px; font-weight:800; color:var(--primary);">🪪 賽會身份驗證（已批核帳號或總管理員）</span>
+          <button type="button" onclick="openOrgRegisterModal()" style="background:transparent; border:1px solid var(--purple); color:var(--purple); border-radius:6px; padding:3px 8px; font-size:11px; font-weight:700; cursor:pointer;">未有帳號？申請註冊</button>
         </div>
 
         <div class="two-col-inputs">
-          <div><label>賽事代碼 (一碼一賽事)</label><input type="text" id="adminEventId" placeholder="例如：HKBU2026" style="text-transform: uppercase;" /></div>
           <div>
-            <label>看板查看密碼 (訪客用)</label>
+            <label>賽會帳號 ID（總管理員可留空）</label>
+            <input type="text" id="adminOrgId" placeholder="例如：CUHK_WB" style="text-transform: uppercase;" />
+          </div>
+          <div>
+            <label>賽會管理密碼</label>
+            <div class="pwd-wrap">
+              <input type="password" id="adminMasterKey" placeholder="輸入自訂管理密碼" />
+              <button type="button" class="eye-btn" onclick="togglePwdVisibility('adminMasterKey', this)">👁️</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col-inputs">
+          <div><label>賽事代碼 (一碼一賽事)</label><input type="text" id="adminEventId" placeholder="例如：CUHK2026" style="text-transform: uppercase;" /></div>
+          <div>
+            <label>外部看板查看密碼 (訪客用)</label>
             <div class="pwd-wrap">
               <input type="password" id="adminViewPassword" placeholder="外部查看密碼" />
               <button type="button" class="eye-btn" onclick="togglePwdVisibility('adminViewPassword', this)">👁️</button>
@@ -568,7 +587,7 @@
       <div id="tileModalBody" style="font-size: 13px; line-height: 1.5; margin-bottom: 14px;"></div>
 
       <div id="tileAdminToolsBox" class="sub-panel" style="border-color: var(--warning);">
-        <p style="font-size: 12px; color: var(--warning); font-weight: 800; margin-bottom: 8px;">🛠️ 賽會後台管理（需驗證賽會開通密碼）：</p>
+        <p style="font-size: 12px; color: var(--warning); font-weight: 800; margin-bottom: 8px;">🛠️ 賽會後台管理（需驗證所屬賽會帳號密碼或總管理員密碼）：</p>
         <div class="action-stack" id="tileAdminBtnGroup">
           <button class="btn btn-primary" style="padding: 10px; font-size: 13px;" id="tileForceConfirmBtn" onclick="adminForceConfirmParticipant()">✅ 後台代球員確認並鎖定賽果（計入積分榜）</button>
           <button class="btn btn-warning" style="padding: 10px; font-size: 13px;" id="tileUnlockBtn" onclick="adminUnlockParticipant()">🔓 解鎖此組成績（轉回進行中・允許重填）</button>
@@ -594,8 +613,92 @@
     </div>
   </div>
 
+  <!-- 9. 賽會管理員帳號申請註冊彈窗（含詳細規則說明） -->
+  <div id="orgRegisterModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+        <h3 style="color: var(--purple);">📝 申請成為賽會管理員</h3>
+        <button class="btn btn-ghost" style="width:auto; padding: 5px 10px; font-size: 12px;" onclick="closeOrgRegisterModal()">✕</button>
+      </div>
+
+      <div class="info-callout" style="font-size: 12px; line-height: 1.55;">
+        <strong>📋 賽會管理員帳號申請與使用規則：</strong><br>
+        1. <strong>人工審批制：</strong>提交申請後帳號預設為「待審批 (Pending)」，須經系統總管理員核實身份並批准後方可使用（日常練波無需申請帳號，可直接使用免費離線版）。<br>
+        2. <strong>權限隔離原則：</strong>每個賽會帳號只可建立、修改、解鎖或刪除<strong>該帳號名下建立的賽事</strong>，無法更動其他賽會資料。<br>
+        3. <strong>開賽數量上限：</strong>為防止資料庫濫用，每個已開通帳號<strong>最多同時保留 5 個實時賽事</strong>（含測試賽事）；名額滿時請先於「實時看板」底部清理舊賽事。<br>
+        4. <strong>帳號管理權：</strong>系統總管理員保留隨時暫停、停用違規帳號或清理長期閒置測試資料的權利。
+      </div>
+
+      <label>主辦單位 / 學校 / 球會名稱 *</label>
+      <input type="text" id="regOrgName" placeholder="例如：中大木球隊 / 香港木球會" />
+
+      <div class="two-col-inputs">
+        <div>
+          <label>負責人姓名 *</label>
+          <input type="text" id="regContactName" placeholder="例如：李先生" />
+        </div>
+        <div>
+          <label>聯絡電話 / Email *</label>
+          <input type="text" id="regContactInfo" placeholder="WhatsApp / Email" />
+        </div>
+      </div>
+
+      <div class="two-col-inputs">
+        <div>
+          <label>自訂賽會帳號 ID *</label>
+          <input type="text" id="regOrgId" placeholder="英文/數字，如 CUHK_WB" style="text-transform: uppercase;" />
+        </div>
+        <div>
+          <label>自訂管理密碼 *</label>
+          <div class="pwd-wrap">
+            <input type="password" id="regOrgPassword" placeholder="至少 4 位數密碼" />
+            <button type="button" class="eye-btn" onclick="togglePwdVisibility('regOrgPassword', this)">👁️</button>
+          </div>
+        </div>
+      </div>
+
+      <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; color:var(--text); font-size:12.5px; margin-bottom:14px;">
+        <input type="checkbox" id="regAgreeRules" style="width:auto; margin:2px 0 0;" />
+        <span>我已閱讀並同意上述《賽會管理員帳號申請與使用規則》，並明白須經總管理員審批後方可開通。</span>
+      </label>
+
+      <div class="action-stack">
+        <button class="btn btn-purple" onclick="submitOrgRegistration()">📨 提交賽會帳號申請</button>
+        <button class="btn btn-ghost" onclick="closeOrgRegisterModal()">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10. 總管理員審批中心彈窗（僅最高密碼可進入） -->
+  <div id="superAdminModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+        <h3 style="color: var(--warning);">👑 總管理員賽會審批中心</h3>
+        <button class="btn btn-ghost" style="width:auto; padding: 5px 10px; font-size: 12px;" onclick="closeSuperAdminModal()">✕</button>
+      </div>
+
+      <div id="superAdminLoginBox" class="sub-panel">
+        <label>🔑 輸入系統總管理員最高密碼</label>
+        <div class="pwd-wrap">
+          <input type="password" id="superAdminKeyInput" placeholder="請輸入總管理員密碼" />
+          <button type="button" class="eye-btn" onclick="togglePwdVisibility('superAdminKeyInput', this)">👁️</button>
+        </div>
+        <button class="btn btn-warning" onclick="unlockSuperAdminPanel()">🔓 登入審批中心</button>
+      </div>
+
+      <div id="superAdminContent" class="hidden">
+        <div class="coach-tip" style="margin-bottom:12px; font-size:12px;">
+          💡 你可在此批准新註冊賽會、暫停違規帳號，或一鍵為忘記密碼的賽會重設密碼（每帳號上限 5 個實時賽事）。
+        </div>
+        <div id="superAdminOrgList">讀取中...</div>
+      </div>
+    </div>
+  </div>
+
 <script>
   const MASTER_ADMIN_KEY = "hkbuwoodball2627";
+  const MAX_EVENTS_PER_ORG = 5;
+
   const firebaseConfig = {
     apiKey: "AIzaSyBjmYHUXzkLiiui-grTL1baPc3i0Hs0MRo",
     authDomain: "woodball-caddie.firebaseapp.com",
@@ -615,6 +718,211 @@
     if (!inp) return;
     inp.type = inp.type === "password" ? "text" : "password";
     btn.innerText = inp.type === "password" ? "👁️" : "🙈";
+  }
+
+  // 驗證賽會或總管理員權限（建立賽事用）
+  async function verifyOrganizerForCreation(orgIdRaw, pwdRaw) {
+    const pwd = (pwdRaw || "").trim();
+    const orgId = (orgIdRaw || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    if (!pwd) return { ok: false, msg: "請輸入管理密碼！" };
+
+    if (pwd === MASTER_ADMIN_KEY && (!orgId || orgId === "SUPERADMIN" || orgId === "MASTER")) {
+      return { ok: true, isSuperAdmin: true, orgId: "MASTER", orgName: "系統總管理員" };
+    }
+    if (!orgId) {
+      return { ok: false, msg: "請輸入已獲批的「賽會帳號 ID」（若尚未註冊可按右上角「申請註冊」）。" };
+    }
+    if (!db) return { ok: false, msg: "雲端資料庫未連線" };
+
+    const snap = await db.ref(`organizers/${orgId}`).once("value");
+    const org = snap.val();
+    if (!org) return { ok: false, msg: `❌ 找不到賽會帳號【${orgId}】，請先申請註冊。` };
+    if (org.status === "pending") return { ok: false, msg: `⏳ 帳號【${orgId}】仍在「待審批 (Pending)」狀態，請聯絡系統總管理員完成審批。` };
+    if (org.status === "suspended") return { ok: false, msg: `⛔ 帳號【${orgId}】已被總管理員停用，如有疑問請聯絡總管理員。` };
+    if (org.password !== pwd) return { ok: false, msg: `❌ 賽會帳號【${orgId}】的管理密碼錯誤！` };
+
+    // 檢查該賽會帳號目前同時保留的實時賽事數量上限
+    const evSnap = await db.ref("events").once("value");
+    const allEvents = evSnap.val() || {};
+    let activeCount = 0;
+    Object.values(allEvents).forEach(ev => {
+      if (ev?.meta?.ownerOrg === orgId) activeCount++;
+    });
+    if (activeCount >= MAX_EVENTS_PER_ORG) {
+      return {
+        ok: false,
+        msg: `⚠️ 帳號【${orgId}】目前已達上限（最多同時保留 ${MAX_EVENTS_PER_ORG} 個實時賽事）。\n\n請先進入舊賽事的「🏆 實時看板」最底部刪除舊賽事或測試資料，再建立新賽事。`
+      };
+    }
+
+    return { ok: true, isSuperAdmin: false, orgId, orgName: org.orgName || orgId };
+  }
+
+  // 驗證單一賽事的後台管理權限（只允許該賽事建立者密碼或總管理員最高密碼）
+  async function verifyEventAdminPermission(actionLabel) {
+    const promptTitle = activeBoardMeta?.ownerOrg && activeBoardMeta.ownerOrg !== "MASTER"
+      ? `🔑 權限驗證（${actionLabel}）：\n請輸入此賽事主辦方【${activeBoardMeta.ownerOrg}】的管理密碼（或系統總管理員密碼）：`
+      : `🔑 權限驗證（${actionLabel}）：\n請輸入賽會管理密碼：`;
+    const keyInput = prompt(promptTitle);
+    if (keyInput === null) return false;
+    const pwd = keyInput.trim();
+    if (!pwd) return false;
+
+    if (pwd === MASTER_ADMIN_KEY) return true;
+
+    const ownerOrg = activeBoardMeta?.ownerOrg;
+    if (ownerOrg && ownerOrg !== "MASTER" && db) {
+      const snap = await db.ref(`organizers/${ownerOrg}`).once("value");
+      const org = snap.val();
+      if (org && org.status === "active" && org.password === pwd) {
+        return true;
+      }
+    }
+    alert("❌ 管理密碼錯誤，或你沒有管理此賽事的權限！");
+    return false;
+  }
+
+  // 賽會帳號註冊申請彈窗邏輯
+  function openOrgRegisterModal() {
+    document.getElementById("orgRegisterModal").classList.remove("hidden");
+  }
+  function closeOrgRegisterModal() {
+    document.getElementById("orgRegisterModal").classList.add("hidden");
+  }
+
+  async function submitOrgRegistration() {
+    if (!db) { alert("❌ 雲端資料庫未連線"); return; }
+    const orgName = document.getElementById("regOrgName").value.trim();
+    const contactName = document.getElementById("regContactName").value.trim();
+    const contactInfo = document.getElementById("regContactInfo").value.trim();
+    const orgId = document.getElementById("regOrgId").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    const pwd = document.getElementById("regOrgPassword").value.trim();
+    const agreed = document.getElementById("regAgreeRules").checked;
+
+    if (!orgName || !contactName || !contactInfo) { alert("請填寫完整的主辦單位名稱、負責人姓名及聯絡方法！"); return; }
+    if (!orgId || orgId.length < 3 || orgId === "MASTER" || orgId === "SUPERADMIN") { alert("請輸入至少 3 個英文字母或數字作為「賽會帳號 ID」！") ; return; }
+    if (!pwd || pwd.length < 4) { alert("請設定至少 4 位數的自訂管理密碼！"); return; }
+    if (!agreed) { alert("請先勾選同意《賽會管理員帳號申請與使用規則》！"); return; }
+
+    try {
+      const existSnap = await db.ref(`organizers/${orgId}`).once("value");
+      if (existSnap.exists()) {
+        alert(`❌ 賽會帳號 ID【${orgId}】已被註冊使用，請改用其他 ID！`);
+        return;
+      }
+
+      await db.ref(`organizers/${orgId}`).set({
+        orgId,
+        orgName,
+        contactName,
+        contactInfo,
+        password: pwd,
+        status: "pending",
+        createdAt: Date.now()
+      });
+
+      alert(`✅ 賽會帳號申請已送出！\n\n• 申請帳號 ID：${orgId}\n• 主辦單位：${orgName}\n• 目前狀態：待審批 (Pending)\n\n請聯絡系統總管理員並提供你的帳號 ID【${orgId}】以完成審批開通。`);
+      closeOrgRegisterModal();
+      document.getElementById("adminOrgId").value = orgId;
+    } catch (err) {
+      alert("❌ 提交申請失敗：" + err.message);
+    }
+  }
+
+  // 總管理員審批中心邏輯
+  let superAdminOrgRef = null;
+  function openSuperAdminModal() {
+    document.getElementById("superAdminLoginBox").classList.remove("hidden");
+    document.getElementById("superAdminContent").classList.add("hidden");
+    document.getElementById("superAdminKeyInput").value = "";
+    document.getElementById("superAdminModal").classList.remove("hidden");
+  }
+  function closeSuperAdminModal() {
+    if (superAdminOrgRef) { superAdminOrgRef.off(); superAdminOrgRef = null; }
+    document.getElementById("superAdminModal").classList.add("hidden");
+  }
+
+  function unlockSuperAdminPanel() {
+    const key = document.getElementById("superAdminKeyInput").value.trim();
+    if (key !== MASTER_ADMIN_KEY) {
+      alert("❌ 系統總管理員最高密碼錯誤！");
+      return;
+    }
+    if (!db) { alert("❌ 雲端資料庫未連線"); return; }
+
+    document.getElementById("superAdminLoginBox").classList.add("hidden");
+    document.getElementById("superAdminContent").classList.remove("hidden");
+
+    if (superAdminOrgRef) superAdminOrgRef.off();
+    superAdminOrgRef = db.ref("organizers");
+    superAdminOrgRef.on("value", async snap => {
+      const orgs = snap.val() || {};
+      const evSnap = await db.ref("events").once("value");
+      const allEvents = evSnap.val() || {};
+      renderSuperAdminOrgList(orgs, allEvents);
+    });
+  }
+
+  function renderSuperAdminOrgList(orgsObj, allEventsObj) {
+    const listDiv = document.getElementById("superAdminOrgList");
+    const keys = Object.keys(orgsObj);
+    if (keys.length === 0) {
+      listDiv.innerHTML = `<p style="color:var(--muted); font-size:13px; padding:10px 0;">目前暫無任何賽會註冊申請。</p>`;
+      return;
+    }
+
+    // 待審批排最前
+    const sorted = keys.map(k => orgsObj[k]).sort((a, b) => {
+      const rank = s => (s === "pending" ? 0 : s === "active" ? 1 : 2);
+      return rank(a.status) - rank(b.status) || (b.createdAt || 0) - (a.createdAt || 0);
+    });
+
+    listDiv.innerHTML = sorted.map(org => {
+      let evCount = 0;
+      Object.values(allEventsObj).forEach(ev => { if (ev?.meta?.ownerOrg === org.orgId) evCount++; });
+
+      const stBadge = org.status === "active"
+        ? `<span class="status-pill status-final">✅ 已開通 (Active)</span>`
+        : (org.status === "suspended"
+          ? `<span class="status-pill status-danger">⛔ 已停用</span>`
+          : `<span class="status-pill status-live">⏳ 待審批 (Pending)</span>`);
+
+      return `
+        <div class="org-item-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="font-size:14px;">${org.orgName}（${org.orgId}）</strong>
+            ${stBadge}
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:8px; line-height:1.45;">
+            聯絡人：${org.contactName}（${org.contactInfo}）<br>
+            目前實時賽事：<strong>${evCount} / ${MAX_EVENTS_PER_ORG} 個</strong> ｜ 現時密碼：<code style="color:var(--primary);">${org.password}</code>
+          </div>
+          <div class="two-col-actions">
+            ${org.status !== "active"
+              ? `<button class="btn btn-primary" style="padding:7px; font-size:12px;" onclick="superAdminSetOrgStatus('${org.orgId}', 'active')">✅ 批准開通</button>`
+              : `<button class="btn btn-danger" style="padding:7px; font-size:12px;" onclick="superAdminSetOrgStatus('${org.orgId}', 'suspended')">⛔ 暫停停用</button>`
+            }
+            <button class="btn btn-ghost" style="padding:7px; font-size:12px;" onclick="superAdminResetOrgPwd('${org.orgId}')">🔑 重設密碼</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function superAdminSetOrgStatus(orgId, newStatus) {
+    if (!db) return;
+    const label = newStatus === "active" ? "批准開通" : "暫停停用";
+    if (!confirm(`確定要${label}賽會帳號【${orgId}】嗎？`)) return;
+    await db.ref(`organizers/${orgId}/status`).set(newStatus);
+  }
+
+  async function superAdminResetOrgPwd(orgId) {
+    if (!db) return;
+    const newPwd = prompt(`請為賽會帳號【${orgId}】輸入新密碼（至少 4 位數）：`);
+    if (newPwd === null) return;
+    if (newPwd.trim().length < 4) { alert("密碼至少需要 4 位數！"); return; }
+    await db.ref(`organizers/${orgId}/password`).set(newPwd.trim());
+    alert(`✅ 已為【${orgId}】重設密碼為：${newPwd.trim()}`);
   }
 
   const DEFAULT_COURSE = { name: "預設 12 門練習場", pars: [4,4,3,4,5,4,3,4,4,5,3,4] };
@@ -662,7 +970,7 @@
       document.getElementById("manualConnectCard").classList.add("hidden");
       document.getElementById("liveEventBanner").classList.remove("hidden");
       document.getElementById("liveEventNameDisplay").innerText = meta.name;
-      document.getElementById("liveEventIdDisplay").innerText = `賽事代碼：${eventId}`;
+      document.getElementById("liveEventIdDisplay").innerText = `賽事代碼：${eventId}${meta.ownerOrg ? ' ｜ 主辦：' + meta.ownerOrg : ''}`;
       document.getElementById("lbInputEventId").value = eventId;
 
       populateStartGateDropdown(); updateHomeCourseBanner(); updateTopBadge(); checkAndOfferResumeSession();
@@ -860,7 +1168,7 @@
     document.getElementById("liveEventAdminFields").classList.toggle("hidden", !isLive);
     const explain = document.getElementById("buildModeExplain"), saveBtn = document.getElementById("saveCourseBtn");
     if (isLive) {
-      explain.innerHTML = `<strong>🔐 賽會實時賽事（雲端同步版）：</strong><br>僅限正式比賽主辦方使用（需輸入賽會開通密碼）。<strong>每個賽事代碼只對應單一指定賽制</strong>。`;
+      explain.innerHTML = `<strong>🔐 賽會實時賽事（雲端同步版）：</strong><br>須使用經總管理員審批開通的<strong>賽會帳號 ID 與密碼</strong>（每帳號上限同時保留 ${MAX_EVENTS_PER_ORG} 個實時賽事）。<strong>每個賽事代碼只對應單一指定賽制</strong>。`;
       saveBtn.innerText = "📡 建立實時賽事並複製球員連結"; onAdminEventModeChange();
     } else {
       explain.innerHTML = `<strong>🟢 一般練習建場（免費離線版）：</strong><br>適合日常練波或友誼賽。生成連結只包含門數與標準桿，全程本地運行。`;
@@ -940,7 +1248,11 @@
       copyToClipboardWithFallback(shareUrl, `✅ 離線場地已儲存！連結已複製。`);
       updateHomeCourseBanner(); populateStartGateDropdown(); updateTopBadge(); backToHome();
     } else {
-      if (document.getElementById("adminMasterKey").value.trim() !== MASTER_ADMIN_KEY) { alert("❌ 賽會開通密碼錯誤！"); return; }
+      const orgIdInput = document.getElementById("adminOrgId").value;
+      const pwdInput = document.getElementById("adminMasterKey").value;
+      const authRes = await verifyOrganizerForCreation(orgIdInput, pwdInput);
+      if (!authRes.ok) { alert(authRes.msg); return; }
+
       const eventId = document.getElementById("adminEventId").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       const viewPwd = document.getElementById("adminViewPassword").value.trim();
       const chosenEventMode = document.getElementById("adminEventMode").value;
@@ -966,7 +1278,18 @@
 
       try {
         if ((await db.ref(`events/${eventId}/meta`).once("value")).exists()) { alert(`❌ 賽事代碼【${eventId}】已存在，請改用新代碼！`); return; }
-        const metaPayload = { name: courseConfig.name, pars: courseConfig.pars, password: viewPwd, eventMode: chosenEventMode, fwRules, rrTeams, rrFixtures, createdAt: Date.now() };
+        const metaPayload = {
+          name: courseConfig.name,
+          pars: courseConfig.pars,
+          password: viewPwd,
+          eventMode: chosenEventMode,
+          ownerOrg: authRes.orgId,
+          ownerName: authRes.orgName,
+          fwRules,
+          rrTeams,
+          rrFixtures,
+          createdAt: Date.now()
+        };
         await db.ref(`events/${eventId}/meta`).set(metaPayload);
 
         liveSession = { isLiveEvent: true, eventId, eventMeta: metaPayload, lockedEventMode: chosenEventMode, participantKey: null, isFinalLocked: false };
@@ -974,11 +1297,11 @@
 
         document.getElementById("manualConnectCard").classList.add("hidden"); document.getElementById("liveEventBanner").classList.remove("hidden");
         document.getElementById("liveEventNameDisplay").innerText = courseConfig.name;
-        document.getElementById("liveEventIdDisplay").innerText = `賽事代碼：${eventId}`;
+        document.getElementById("liveEventIdDisplay").innerText = `賽事代碼：${eventId} ｜ 主辦：${authRes.orgId}`;
         document.getElementById("lbInputEventId").value = eventId;
 
         const liveUrl = `${window.location.origin}${window.location.pathname}?e=${eventId}`;
-        copyToClipboardWithFallback(liveUrl, `📡 實時賽事【${courseConfig.name}】已建立！\n• 球員連結已複製\n• 賽事代碼：${eventId}`);
+        copyToClipboardWithFallback(liveUrl, `📡 實時賽事【${courseConfig.name}】已建立！\n• 主辦帳號：${authRes.orgId}\n• 球員連結已複製\n• 賽事代碼：${eventId}`);
         updateHomeCourseBanner(); populateStartGateDropdown(); updateTopBadge(); backToHome();
       } catch (err) { alert("❌ 建立失敗：" + err.message); }
     }
@@ -1637,7 +1960,7 @@
     document.getElementById(`${p}BarL`).style.width = `${pL}%`; document.getElementById(`${p}BarS`).style.width = `${pS}%`; document.getElementById(`${p}BarR`).style.width = `${pR}%`;
   }
 
-  // 7. 實時看板 ＋ 賽會後台狀態調整 / 改數
+  // 7. 實時看板 ＋ 權限隔離的賽會後台狀態調整 / 改數
   let activeBoardEventId = null, activeBoardMeta = null, activeBoardRef = null, latestBoardParticipants = {}, selectedTileKey = null;
 
   async function openLiveBoardModal() {
@@ -1667,7 +1990,7 @@
     if (!meta) return;
     activeBoardEventId = eventId; activeBoardMeta = meta;
     document.getElementById("lbEventTitle").innerText = `🏆 ${meta.name}`;
-    document.getElementById("lbEventSub").innerText = `賽事代碼：${eventId}`;
+    document.getElementById("lbEventSub").innerText = `賽事代碼：${eventId}${meta.ownerOrg ? ' ｜ 主辦：' + meta.ownerOrg : ''}`;
     if (activeBoardRef) activeBoardRef.off();
     activeBoardRef = db.ref(`events/${eventId}/participants`);
     activeBoardRef.on("value", snap => { latestBoardParticipants = snap.val() || {}; renderLiveBoardData(latestBoardParticipants); });
@@ -1760,9 +2083,7 @@
 
   async function adminForceConfirmParticipant() {
     if (!activeBoardEventId || !selectedTileKey || !db) return;
-    const keyInput = prompt("🔑 請輸入「賽會開通密碼」以代球員正式確認並鎖定此場賽果：");
-    if (keyInput === null) return;
-    if (keyInput.trim() !== MASTER_ADMIN_KEY) { alert("❌ 賽會開通密碼錯誤！"); return; }
+    if (!(await verifyEventAdminPermission("代球員確認並鎖定賽果"))) return;
     try {
       await db.ref(`events/${activeBoardEventId}/participants/${selectedTileKey}`).update({ status: "final", updatedAt: Date.now() });
       if (latestBoardParticipants[selectedTileKey]) latestBoardParticipants[selectedTileKey].status = "final";
@@ -1774,9 +2095,7 @@
 
   async function adminUnlockParticipant() {
     if (!activeBoardEventId || !selectedTileKey || !db) return;
-    const keyInput = prompt("🔑 請輸入「賽會開通密碼」以解鎖此組成績：");
-    if (keyInput === null) return;
-    if (keyInput.trim() !== MASTER_ADMIN_KEY) { alert("❌ 賽會開通密碼錯誤！"); return; }
+    if (!(await verifyEventAdminPermission("解鎖成績"))) return;
     try {
       await db.ref(`events/${activeBoardEventId}/participants/${selectedTileKey}`).update({ status: "live", updatedAt: Date.now() });
       if (latestBoardParticipants[selectedTileKey]) latestBoardParticipants[selectedTileKey].status = "live";
@@ -1786,10 +2105,8 @@
     } catch (err) { alert("解鎖失敗：" + err.message); }
   }
 
-  function enableAdminDirectEdit() {
-    const keyInput = prompt("🔑 請輸入「賽會開通密碼」以開啟後台直接修改權限：");
-    if (keyInput === null) return;
-    if (keyInput.trim() !== MASTER_ADMIN_KEY) { alert("❌ 賽會開通密碼錯誤！"); return; }
+  async function enableAdminDirectEdit() {
+    if (!(await verifyEventAdminPermission("後台直接修改成績"))) return;
     const item = latestBoardParticipants[selectedTileKey];
     if (!item || !Array.isArray(item.gates)) return;
     const isFw = item.mode?.includes("fairway");
@@ -1856,9 +2173,9 @@
 
   async function adminDeleteWholeEvent() {
     if (!activeBoardEventId || !db) return;
-    const keyInput = prompt(`⚠️ 警告：此操作將永久刪除賽事【${activeBoardEventId}】在雲端的所有數據！\n請輸入「賽會開通密碼」確認刪除：`);
-    if (keyInput === null) return;
-    if (keyInput.trim() !== MASTER_ADMIN_KEY) { alert("❌ 密碼錯誤！"); return; }
+    if (!(await verifyEventAdminPermission(`永久刪除賽事【${activeBoardEventId}】所有雲端數據`))) return;
+    if (!confirm(`⚠️ 最後確認：確定要永久刪除賽事【${activeBoardEventId}】嗎？此操作無法復原！`)) return;
+
     try {
       if (activeBoardRef) { activeBoardRef.off(); activeBoardRef = null; }
       await db.ref(`events/${activeBoardEventId}`).remove();
