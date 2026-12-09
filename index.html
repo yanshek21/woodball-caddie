@@ -173,7 +173,7 @@
       font-weight: 600;
     }
 
-    input[type="text"], input[type="number"], input[type="password"], select {
+    input[type="text"], input[type="number"], input[type="password"], select, textarea {
       width: 100%;
       padding: 11px 12px;
       border-radius: 10px;
@@ -237,6 +237,12 @@
     .two-col-inputs {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .three-col-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 8px;
     }
 
@@ -343,10 +349,11 @@
       justify-content: space-between;
       align-items: flex-start;
       margin-bottom: 10px;
+      gap: 8px;
     }
 
     .gate-title {
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 900;
     }
 
@@ -469,6 +476,7 @@
     .phase-os { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
     .phase-ap { background: var(--warning-soft); color: var(--warning); border: 1px solid var(--warning); }
     .phase-gt { background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary); }
+    .phase-pen { background: var(--purple-soft); color: var(--purple); border: 1px solid var(--purple); }
 
     .dir-group {
       display: grid;
@@ -588,7 +596,7 @@
     }
 
     .gate-pill {
-      min-width: 46px;
+      min-width: 48px;
       height: 42px;
       border-radius: 8px;
       background: var(--card);
@@ -609,6 +617,7 @@
     .gate-pill.fw-win { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
     .gate-pill.fw-tie { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
     .gate-pill.fw-loss { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+    .gate-pill.pk-pill { border-style: dashed; border-color: var(--purple); }
 
     .live-grid {
       display: grid;
@@ -638,6 +647,7 @@
     }
     .status-live { background: var(--warning-soft); color: var(--warning); }
     .status-final { background: var(--primary-soft); color: var(--primary); }
+    .status-pending { background: var(--card); color: var(--muted); border: 1px solid var(--border); }
 
     .modal-overlay {
       position: fixed;
@@ -692,7 +702,7 @@
 
   <!-- 1. 首頁 -->
   <div id="view-home">
-    <!-- 斷線重連提示卡（若偵測到未完成的本地存檔） -->
+    <!-- 斷線重連提示卡 -->
     <div id="resumeSessionCard" class="card hidden" style="border-color: var(--warning); background: var(--warning-soft);">
       <div style="font-size: 13px; font-weight: 800; color: var(--warning); margin-bottom: 4px;">
         🔄 偵測到未完成的比賽存檔！
@@ -706,24 +716,38 @@
       </div>
     </div>
 
-    <!-- 實時同步狀態提示條 -->
+    <!-- 手動輸入賽事代碼連線卡片（離線模式時顯示） -->
+    <div id="manualConnectCard" class="card">
+      <label style="margin-bottom: 6px;">📡 連線至賽會實時賽事（輸入賽事代碼一撳即連）</label>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="homeQuickEventId" placeholder="輸入賽事代碼，例如：HKBU2026" style="margin-bottom:0; text-transform:uppercase;" />
+        <button class="btn btn-accent" style="width:auto; padding: 0 16px; flex-shrink:0;" onclick="connectByManualCode()">🔗 連線</button>
+      </div>
+    </div>
+
+    <!-- 實時同步狀態提示條（已連線賽事時顯示，附「實時看板」與「取消連結」） -->
     <div id="liveEventBanner" class="card hidden" style="border-color: var(--primary); background: var(--primary-soft);">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap: 8px;">
+        <div style="min-width: 0;">
           <div style="font-size: 12px; font-weight: 800; color: var(--primary);">📡 已連線至賽會實時同步系統</div>
-          <div style="font-size: 15px; font-weight: 900; margin-top: 2px;" id="liveEventNameDisplay">賽事名稱</div>
+          <div style="font-size: 16px; font-weight: 900; margin-top: 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="liveEventNameDisplay">賽事名稱</div>
           <div style="font-size: 12px; color: var(--muted);" id="liveEventIdDisplay">賽事代碼：-</div>
         </div>
-        <button class="btn btn-primary" style="width:auto; padding: 8px 12px; font-size: 12px;" onclick="openLiveBoardModal()">
-          🏆 實時看板
-        </button>
+        <div style="display:flex; flex-direction:column; gap:6px; flex-shrink:0;">
+          <button class="btn btn-primary" style="width:auto; padding: 8px 12px; font-size: 12px;" onclick="openLiveBoardModal()">
+            🏆 實時看板
+          </button>
+          <button class="btn btn-ghost" style="width:auto; padding: 6px 10px; font-size: 11px; border-color: var(--danger); color: var(--danger);" onclick="disconnectLiveEvent()">
+            🔌 取消連結
+          </button>
+        </div>
       </div>
     </div>
 
     <div class="card">
       <h2 style="margin-bottom: 6px;">選擇賽制與開賽設定</h2>
       <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
-        基本計分支援完全離線使用；如經賽會連結進入，本賽事已鎖定專屬賽制並自動同步實時排名。
+        基本計分支援完全離線使用；如連線至實時賽事，已入賽球員可直接查看實時看板。
       </p>
 
       <div id="loadedCourseBanner" class="coach-tip" style="margin-bottom: 14px;">
@@ -744,6 +768,13 @@
         <div class="mode-btn" id="modeBtn-double_fairway" onclick="selectGameMode('double_fairway')">
           🛡️ Double Fairway<br><span style="font-size:11px;font-weight:400;">雙打球道賽 (A:B)</span>
         </div>
+      </div>
+
+      <!-- 循環賽專屬：從賽程下拉選單揀場次（當賽事為單循環或雙循環時顯示） -->
+      <div id="rrMatchPickerBox" class="sub-panel hidden" style="border-color: var(--purple);">
+        <label style="color: var(--purple);">📅 選擇循環賽對賽場次（自動帶入隊伍與先開波權）</label>
+        <select id="rrMatchSelect" onchange="onSelectRRMatch()" style="margin-bottom: 4px;"></select>
+        <div id="rrMatchStatusHint" style="font-size: 12px; color: var(--muted);"></div>
       </div>
 
       <!-- 僅 Stroke 模式顯示：起始球道設定 -->
@@ -864,7 +895,7 @@
       <h3 style="margin-bottom: 6px;">場地設定與實時成績總覽</h3>
       <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px; line-height: 1.5;">
         • <strong>一般練習建場（免費離線）：</strong>無需密碼，生成連結只含門數與 Par，資料存於手機本地。<br>
-        • <strong>賽會實時賽事（雲端同步）：</strong>需輸入賽會開通密碼，可開啟全場即時排名及多格戰況看板。
+        • <strong>賽會實時賽事（雲端同步）：</strong>需輸入賽會開通密碼，支援單場、單循環及雙循環實時排名。
       </p>
       <div class="two-col-actions">
         <button class="btn btn-ghost" style="font-size: 13px;" onclick="showAdmin()">⚙️ 建場設定</button>
@@ -889,7 +920,7 @@
 
       <div id="buildModeExplain" class="info-callout">
         <strong>🟢 一般練習建場（免費離線版）：</strong><br>
-        適合日常練波或友誼賽。生成的分享連結只包含場地門數與標準桿，全程於球員手機本地運行，<strong>不會寫入雲端資料庫</strong>，亦不設全場實時排名看板。
+        適合日常練波或友誼賽。生成的分享連結只包含門數與標準桿，全程於球員手機本地運行，<strong>不會寫入雲端資料庫</strong>，亦不設全場實時排名看板。
       </div>
 
       <!-- 賽會實時賽事專屬設定欄位 -->
@@ -906,31 +937,80 @@
             <input type="text" id="adminEventId" placeholder="例如：HKBU2026" style="text-transform: uppercase;" />
           </div>
           <div>
-            <label>看板查看密碼</label>
+            <label>看板查看密碼 (訪客用)</label>
             <div class="pwd-wrap">
-              <input type="password" id="adminViewPassword" placeholder="參賽者查看密碼" />
+              <input type="password" id="adminViewPassword" placeholder="外部查看密碼" />
               <button type="button" class="eye-btn" onclick="togglePwdVisibility('adminViewPassword', this)" title="顯示/隱藏密碼">👁️</button>
             </div>
           </div>
         </div>
 
         <label>🎯 指定本賽事唯一賽制（不可混用）</label>
-        <select id="adminEventMode" style="margin-bottom: 6px;">
+        <select id="adminEventMode" onchange="onAdminEventModeChange()" style="margin-bottom: 10px;">
           <option value="single_stroke">🏌️ Single Stroke（單打桿數賽）</option>
           <option value="double_stroke">👥 Double Stroke（雙打桿數賽）</option>
           <option value="single_fairway">⚔️ Single Fairway（單打球道賽 A:B）</option>
           <option value="double_fairway">🛡️ Double Fairway（雙打球道賽 A:B）</option>
         </select>
 
-        <p style="font-size: 11.5px; color: var(--muted);">
-          * 每個賽事代碼只對應單一指定賽制（Stroke 或 Fairway），球員點開連結後會自動鎖定該賽制，確保排名準確。
-        </p>
+        <!-- Fairway 專屬：單場 / 單循環 / 雙循環 ＋ 加時 PK 與 3 米罰球設定 -->
+        <div id="adminFairwayFormatBox" class="hidden" style="border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 4px;">
+          <label>📅 球道賽賽制結構</label>
+          <select id="adminFwStructure" onchange="onAdminFwStructureChange()">
+            <option value="single_match">單場對決 (Single Match)</option>
+            <option value="single_rr">單循環賽 (Single Round-Robin)</option>
+            <option value="double_rr">雙循環賽 (Double Round-Robin・自動對調先開波)</option>
+          </select>
+
+          <!-- 循環賽參賽隊伍名單 -->
+          <div id="adminRRTeamsBox" class="hidden">
+            <label>👥 參賽隊伍 / 球員名單（每行一隊，至少 3 隊）</label>
+            <textarea id="adminRRTeamsInput" rows="4" placeholder="例如：&#10;浸大A&#10;浸大B&#10;中大&#10;城大" style="font-size: 14px;"></textarea>
+          </div>
+
+          <div class="two-col-inputs">
+            <div>
+              <label>⏱️ 打和加時 PK 上限條數</label>
+              <input type="number" id="adminPkLimit" min="0" max="24" value="6" />
+            </div>
+            <div>
+              <label>🎯 PK 滿額後 3 米罰球時間？</label>
+              <select id="adminHas3mPenalty" onchange="onAdminPenaltyChange()">
+                <option value="yes">有 (輪流3m射炒即完)</option>
+                <option value="no">無 (打足上限計打和)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- 有 3m 罰球 vs 無 3m 罰球 的積分規則提示與設定 -->
+          <div id="adminPenaltyYesNote" class="info-callout" style="margin-bottom: 4px; font-size: 12px;">
+            ✅ <strong>必分勝負制：</strong>打足 PK 上限仍平手時，將進入<strong>3 米定點攻門罰球驟死賽</strong>直至射炒分出勝負；循環賽只計算 <strong>勝場數（每場 1 勝）</strong> 排名。
+          </div>
+
+          <div id="adminCustomPointsBox" class="hidden" style="margin-top: 6px;">
+            <label>📊 循環賽積分制度（無 3m 罰球・允許打和）</label>
+            <div class="three-col-inputs">
+              <div>
+                <span style="font-size:11px; color:var(--muted);">勝場積分</span>
+                <input type="number" id="adminPtsWin" value="2" style="margin-bottom:0;" />
+              </div>
+              <div>
+                <span style="font-size:11px; color:var(--muted);">打和積分</span>
+                <input type="number" id="adminPtsTie" value="1" style="margin-bottom:0;" />
+              </div>
+              <div>
+                <span style="font-size:11px; color:var(--muted);">負場積分</span>
+                <input type="number" id="adminPtsLoss" value="0" style="margin-bottom:0;" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <label>賽事 / 場地名稱</label>
       <input type="text" id="adminCourseName" value="2026 大專木球練習賽" />
 
-      <label>總門數（桿數賽 / 球道賽通用，1 至 48 門）</label>
+      <label>總門數（常規門數，1 至 48 門）</label>
       <input type="number" id="adminHoleCount" min="1" max="48" value="12" oninput="renderAdminParGrid()" />
       
       <div class="quick-nums">
@@ -967,8 +1047,11 @@
 
     <div class="card">
       <div class="gate-banner">
-        <div>
-          <div class="gate-title" id="playGateTitle">第 1 門 (第 1/12 條)</div>
+        <div style="min-width:0;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <div class="gate-title" id="playGateTitle">第 1 門 (第 1/12 條)</div>
+            <button id="renamePlayerBtn" onclick="promptRenameParticipant()" style="background:var(--card-inner); border:1px solid var(--border); color:var(--muted); border-radius:6px; padding:3px 7px; font-size:11px; cursor:pointer;">✏️ 改名</button>
+          </div>
           <div id="gateOpenerBanner" class="opener-badge hidden">本門排第 1 個開波</div>
           <div style="font-size: 12px; color: var(--muted);" id="playRunningScore">本門已打：0 桿</div>
         </div>
@@ -982,7 +1065,7 @@
           <div class="lbl" id="fwLabelA">A 方得分</div>
         </div>
         <div style="text-align:center;">
-          <div style="font-size:12px; color:var(--purple); font-weight:800;">⚔️ 球道賽比數</div>
+          <div style="font-size:12px; color:var(--purple); font-weight:800;" id="fwBoardTitle">⚔️ 球道賽比數</div>
           <div style="font-size:11px; color:var(--muted);" id="fwSubTally">0 贏 / 0 和 / 0 輸</div>
         </div>
         <div class="fw-team-score">
@@ -991,102 +1074,137 @@
         </div>
       </div>
 
-      <div id="gateClinchedNotice" class="gate-clinched-box hidden">
-        <p id="gateClinchedText">🏆 A 方已鎖定本門勝利 (+1分)！B 方可繼續正常記桿打埋本門，或直接跳下一門：</p>
-        <button class="btn btn-primary" style="padding: 10px; font-size: 14px;" id="gateClinchedConfirmBtn" onclick="confirmDecidedGate()">
-          ➡️ 確認 A 贏並跳下一門
-        </button>
-      </div>
-
-      <div id="turnSwitcherBox" class="turn-switcher hidden">
-        <div class="turn-hint">📏 遠啲打先 — 請點選目前距離球門較遠嘅一方擊球</div>
-        <div class="turn-btns">
-          <div class="turn-btn active-a" id="turnBtn-A" onclick="switchActiveSide('A')">
-            輪到 A 打<br><span style="font-size:11px;font-weight:400;">已打 0 桿</span>
-          </div>
-          <div class="turn-btn" id="turnBtn-B" onclick="switchActiveSide('B')">
-            輪到 B 打<br><span style="font-size:11px;font-weight:400;">已打 0 桿</span>
-          </div>
+      <!-- 3 米定點攻門罰球驟死賽專用面板 -->
+      <div id="penaltyShootoutArea" class="hidden">
+        <div class="phase-indicator phase-pen" id="penBanner">
+          🎯 3 米定點攻門罰球驟死賽（第 1 輪）
         </div>
-      </div>
+        <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 10px; text-align:center; line-height:1.4;">
+          雙方輪流於 3 米線攻門；同一輪內<strong>一方射入、另一方射炒</strong>即分出勝負！
+        </p>
 
-      <div id="scoringControlsArea">
-        <div class="phase-indicator phase-os" id="phaseBanner">
-          第 1 桿：開波 (Opening Shot)
-        </div>
-
-        <label>1. 選擇今桿揮桿偏向：</label>
+        <label>1. 選擇今球攻門揮桿偏向：</label>
         <div class="dir-group">
-          <div class="dir-btn" id="dir-L" onclick="selectDir('L')">⬅️ 偏左<br><span style="font-size:11px;font-weight:400;">Pull / Left</span></div>
-          <div class="dir-btn selected" id="dir-S" onclick="selectDir('S')">⬆️ 直線<br><span style="font-size:11px;font-weight:400;">Straight</span></div>
-          <div class="dir-btn" id="dir-R" onclick="selectDir('R')">➡️ 偏右<br><span style="font-size:11px;font-weight:400;">Push / Right</span></div>
+          <div class="dir-btn" id="penDir-L" onclick="selectDir('L')">⬅️ 偏左<br><span style="font-size:11px;font-weight:400;">Pull / Left</span></div>
+          <div class="dir-btn selected" id="penDir-S" onclick="selectDir('S')">⬆️ 直線<br><span style="font-size:11px;font-weight:400;">Straight</span></div>
+          <div class="dir-btn" id="penDir-R" onclick="selectDir('R')">➡️ 偏右<br><span style="font-size:11px;font-weight:400;">Push / Right</span></div>
         </div>
 
-        <label>2. 點擊今桿結果（自動計桿）：</label>
-        
-        <div class="action-stack" id="actions-opening">
-          <button class="btn btn-accent" onclick="recordShot('OS', 'normal')">
-            📍 正常落點（未到攻門區 +1桿）
-          </button>
-          <button class="btn btn-primary" onclick="recordShot('OS', 'to_gating')">
-            🎯 開波直達攻門區（下桿攻門 +1桿）
-          </button>
-          <button class="btn btn-purple" onclick="recordShot('OS', 'hole_in_one')">
-            🏆 開波一桿進門！(Hole-in-One +1桿)
-          </button>
-          <button class="btn btn-danger" onclick="recordShot('OS', 'ob')">
-            ⚠️ 開波 OB 出界（計1桿 + 1罰桿 = +2桿）
+        <label id="penShooterPrompt">2. 點擊【A 方】今球 3 米攻門結果：</label>
+        <div class="two-col-actions" id="penActionBtns">
+          <button class="btn btn-primary" onclick="recordPenaltyShot(true)">🏆 射入過門！(Goal)</button>
+          <button class="btn btn-danger" onclick="recordPenaltyShot(false)">💥 射炒 / 唔入 (Miss)</button>
+        </div>
+
+        <div id="penWinnerBanner" class="gate-clinched-box hidden" style="margin-top: 12px;">
+          <p id="penWinnerText">🏆 3 米罰球分出勝負！</p>
+          <button class="btn btn-primary" style="padding:10px; font-size:14px;" onclick="generateStatsReport()">
+            📊 前往賽後戰報並正式提交
           </button>
         </div>
 
-        <div class="action-stack hidden" id="actions-far-approach">
-          <button class="btn btn-accent" onclick="recordShot('AP', 'normal')">
-            📍 正常推進（仍未到攻門區 +1桿）
-          </button>
-          <button class="btn btn-primary" onclick="recordShot('AP', 'to_gating')">
-            🎯 已到攻門區（下桿開始攻門 +1桿）
-          </button>
-          <button class="btn btn-purple" onclick="recordShot('AP', 'chip_in')">
-            🏆 遠距離直接射入過門！（+1桿）
-          </button>
-          <button class="btn btn-danger" onclick="recordShot('AP', 'ob')">
-            ⚠️ 推進 OB 出界（+2桿）
-          </button>
-        </div>
-
-        <div class="action-stack hidden" id="actions-gating-zone">
-          <button class="btn btn-primary" onclick="recordShot('GT', 'gate_in')">
-            🏆 過門成功！（+1桿）
-          </button>
-          <button class="btn btn-warning" onclick="recordShot('GT', 'gate_miss')">
-            💥 攻門唔入 / 撞柱（+1桿，計入攻門次數）
-          </button>
-          <button class="btn btn-accent" onclick="recordShot('AP', 'set_ball')">
-            📍 Set Ball 調位（+1桿，下桿可再攻門或再 Set）
-          </button>
-          <div class="two-col-actions">
-            <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('GT', 'gt_ob')">
-              ⚠️ 攻門撞柱兼 OB<br>(+2桿・計攻門)
-            </button>
-            <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('AP', 'set_ob')">
-              ⚠️ Set Ball OB<br>(+2桿・計調位)
-            </button>
-          </div>
-        </div>
-
-        <div id="concedeBox" class="hidden" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);">
-          <div class="two-col-actions">
-            <button class="btn btn-ghost" style="font-size: 12px; border-color: var(--danger); color: var(--danger);" onclick="concedeGate('A')">
-              🏳️ A 讓出本門<br>(B 贏 +1分)
-            </button>
-            <button class="btn btn-ghost" style="font-size: 12px; border-color: var(--primary); color: var(--primary);" onclick="concedeGate('B')">
-              🏳️ B 讓出本門<br>(A 贏 +1分)
-            </button>
-          </div>
-        </div>
+        <div class="shot-history" id="penLogBox"></div>
       </div>
 
-      <div class="shot-history" id="currentGateLog"></div>
+      <!-- 正常球道記分區 -->
+      <div id="normalGateArea">
+        <div id="gateClinchedNotice" class="gate-clinched-box hidden">
+          <p id="gateClinchedText">🏆 A 方已鎖定本門勝利 (+1分)！</p>
+          <button class="btn btn-primary" style="padding: 10px; font-size: 14px;" id="gateClinchedConfirmBtn" onclick="confirmDecidedGate()">
+            ➡️ 確認 A 贏並跳下一門
+          </button>
+        </div>
+
+        <div id="turnSwitcherBox" class="turn-switcher hidden">
+          <div class="turn-hint">📏 遠啲打先 — 請點選目前距離球門較遠嘅一方擊球</div>
+          <div class="turn-btns">
+            <div class="turn-btn active-a" id="turnBtn-A" onclick="switchActiveSide('A')">
+              輪到 A 打<br><span style="font-size:11px;font-weight:400;">已打 0 桿</span>
+            </div>
+            <div class="turn-btn" id="turnBtn-B" onclick="switchActiveSide('B')">
+              輪到 B 打<br><span style="font-size:11px;font-weight:400;">已打 0 桿</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="scoringControlsArea">
+          <div class="phase-indicator phase-os" id="phaseBanner">
+            第 1 桿：開波 (Opening Shot)
+          </div>
+
+          <label>1. 選擇今桿揮桿偏向：</label>
+          <div class="dir-group">
+            <div class="dir-btn" id="dir-L" onclick="selectDir('L')">⬅️ 偏左<br><span style="font-size:11px;font-weight:400;">Pull / Left</span></div>
+            <div class="dir-btn selected" id="dir-S" onclick="selectDir('S')">⬆️ 直線<br><span style="font-size:11px;font-weight:400;">Straight</span></div>
+            <div class="dir-btn" id="dir-R" onclick="selectDir('R')">➡️ 偏右<br><span style="font-size:11px;font-weight:400;">Push / Right</span></div>
+          </div>
+
+          <label>2. 點擊今桿結果（自動計桿）：</label>
+          
+          <div class="action-stack" id="actions-opening">
+            <button class="btn btn-accent" onclick="recordShot('OS', 'normal')">
+              📍 正常落點（未到攻門區 +1桿）
+            </button>
+            <button class="btn btn-primary" onclick="recordShot('OS', 'to_gating')">
+              🎯 開波直達攻門區（下桿攻門 +1桿）
+            </button>
+            <button class="btn btn-purple" onclick="recordShot('OS', 'hole_in_one')">
+              🏆 開波一桿進門！(Hole-in-One +1桿)
+            </button>
+            <button class="btn btn-danger" onclick="recordShot('OS', 'ob')">
+              ⚠️ 開波 OB 出界（計1桿 + 1罰桿 = +2桿）
+            </button>
+          </div>
+
+          <div class="action-stack hidden" id="actions-far-approach">
+            <button class="btn btn-accent" onclick="recordShot('AP', 'normal')">
+              📍 正常推進（仍未到攻門區 +1桿）
+            </button>
+            <button class="btn btn-primary" onclick="recordShot('AP', 'to_gating')">
+              🎯 已到攻門區（下桿開始攻門 +1桿）
+            </button>
+            <button class="btn btn-purple" onclick="recordShot('AP', 'chip_in')">
+              🏆 遠距離直接射入過門！（+1桿）
+            </button>
+            <button class="btn btn-danger" onclick="recordShot('AP', 'ob')">
+              ⚠️ 推進 OB 出界（+2桿）
+            </button>
+          </div>
+
+          <div class="action-stack hidden" id="actions-gating-zone">
+            <button class="btn btn-primary" onclick="recordShot('GT', 'gate_in')">
+              🏆 過門成功！（+1桿）
+            </button>
+            <button class="btn btn-warning" onclick="recordShot('GT', 'gate_miss')">
+              💥 攻門唔入 / 撞柱（+1桿，計入攻門次數）
+            </button>
+            <button class="btn btn-accent" onclick="recordShot('AP', 'set_ball')">
+              📍 Set Ball 調位（+1桿，下桿可再攻門或再 Set）
+            </button>
+            <div class="two-col-actions">
+              <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('GT', 'gt_ob')">
+                ⚠️ 攻門撞柱兼 OB<br>(+2桿・計攻門)
+              </button>
+              <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('AP', 'set_ob')">
+                ⚠️ Set Ball OB<br>(+2桿・計調位)
+              </button>
+            </div>
+          </div>
+
+          <div id="concedeBox" class="hidden" style="margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border);">
+            <div class="two-col-actions">
+              <button class="btn btn-ghost" style="font-size: 12px; border-color: var(--danger); color: var(--danger);" onclick="concedeGate('A')">
+                🏳️ A 讓出本門<br>(B 贏 +1分)
+              </button>
+              <button class="btn btn-ghost" style="font-size: 12px; border-color: var(--primary); color: var(--primary);" onclick="concedeGate('B')">
+                🏳️ B 讓出本門<br>(A 贏 +1分)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="shot-history" id="currentGateLog"></div>
+      </div>
 
       <div style="display: flex; gap: 8px; margin-top: 14px;">
         <button class="btn btn-ghost" id="undoBtn" style="padding: 10px; font-size: 13px;" onclick="undoLastShot()">↩️ 撤銷上一桿</button>
@@ -1214,7 +1332,7 @@
     </div>
   </div>
 
-  <!-- 5. 實時看板（密碼驗證 ＋ 即時排名榜 ＋ 多格戰況總覽 ＋ 清理測試資料） -->
+  <!-- 5. 實時看板（已連線球員豁免密碼 ／ 訪客需輸入密碼 ＋ 循環賽積分榜 ＋ 多格戰況） -->
   <div id="view-liveboard" class="hidden">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
@@ -1239,11 +1357,17 @@
       </div>
 
       <div id="lbContentArea" class="hidden">
-        <div class="coach-tip" style="margin-bottom: 12px; font-size: 12.5px;">
-          📡 <strong>自動實時更新中：</strong>排名按相對標準桿差值 (To Par) 或球道賽勝場即時排序。點擊下方任何一組可查看詳情、解鎖或直接修改桿數。
+        <div class="coach-tip" style="margin-bottom: 12px; font-size: 12.5px;" id="lbLiveHint">
+          📡 <strong>自動實時更新中：</strong>點擊下方任何一組可查看詳情、解鎖或直接修改桿數。
         </div>
 
-        <h3 style="font-size: 15px; margin-bottom: 8px;">🥇 即時排名榜 (Live Ranking)</h3>
+        <!-- 循環賽總積分榜（僅當賽事為單循環或雙循環時顯示） -->
+        <div id="lbRRStandingsSection" class="hidden" style="margin-bottom: 16px;">
+          <h3 style="font-size: 15px; margin-bottom: 8px;" id="lbRRTitle">🏅 循環賽總積分榜 (Standings)</h3>
+          <div id="lbRRTable" style="font-size: 13px; overflow-x: auto;"></div>
+        </div>
+
+        <h3 style="font-size: 15px; margin-bottom: 8px;" id="lbRankSectionTitle">🥇 即時排名榜 (Live Ranking)</h3>
         <div id="lbRankingTable" style="font-size: 13px; overflow-x: auto; margin-bottom: 16px;"></div>
 
         <h3 style="font-size: 15px; margin-bottom: 4px;">📊 各組多格即時戰況牆</h3>
@@ -1274,7 +1398,7 @@
     </div>
   </div>
 
-  <!-- 7. 看板單組詳情與管理員後門（支援解鎖 ＋ 後台直接改各門桿數/勝負） -->
+  <!-- 7. 看板單組詳情與管理員後門 -->
   <div id="tileDetailModal" class="modal-overlay hidden">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
@@ -1283,7 +1407,6 @@
       </div>
       <div id="tileModalBody" style="font-size: 13px; line-height: 1.5; margin-bottom: 14px;"></div>
 
-      <!-- 賽會管理員後台操作區 -->
       <div id="tileAdminToolsBox" class="sub-panel" style="border-color: var(--warning);">
         <p style="font-size: 12px; color: var(--warning); font-weight: 800; margin-bottom: 8px;">
           🛠️ 賽會後台管理（需驗證賽會開通密碼）：
@@ -1362,15 +1485,18 @@
   // ==========================================
   // 2. 全域狀態與本地斷線重連存檔
   // ==========================================
-  let courseConfig = {
+  const DEFAULT_COURSE = {
     name: "預設 12 門練習場",
     pars: [4, 4, 3, 4, 5, 4, 3, 4, 4, 5, 3, 4]
   };
 
+  let courseConfig = { ...DEFAULT_COURSE, pars: [...DEFAULT_COURSE.pars] };
+
   let liveSession = {
     isLiveEvent: false,
     eventId: null,
-    lockedEventMode: null, // 一碼一賽制：鎖定該賽事代碼的唯一賽制
+    eventMeta: null, // 儲存完整賽事設定 (eventMode, fwRules, rrFixtures 等)
+    lockedEventMode: null,
     participantKey: null,
     isFinalLocked: false
   };
@@ -1380,6 +1506,7 @@
   let matchState = {
     mode: "single_stroke",
     startGateNum: 1,
+    regularGateCount: 12,
     p1Name: "球員",
     p2Name: "隊員 B",
     flightTotalGroups: 3,
@@ -1392,8 +1519,123 @@
     clinchDismissed: false,
     currentGateIndex: 0,
     selectedDir: "S",
-    gates: []
+    gates: [],
+    // Fairway 加時 PK 與 3 米定點攻門罰球狀態
+    rrMatchId: null,
+    fwRules: {
+      structure: "single_match",
+      pkLimit: 6,
+      has3mPenalty: true,
+      ptsWin: 2,
+      ptsTie: 1,
+      ptsLoss: 0
+    },
+    inPenaltyShootout: false,
+    penaltyHonourSide: "A",
+    penaltyActiveSide: "A",
+    penaltyShots: [], // { side, shooter, dir, made, round }
+    penaltyWinner: null // 'A' | 'B' | null
   };
+
+  function generateDeviceUUID() {
+    let uid = localStorage.getItem("woodball_device_uid");
+    if (!uid) {
+      uid = "P_" + Math.random().toString(36).substring(2, 8).toUpperCase() + "_" + Date.now().toString(36).toUpperCase();
+      localStorage.setItem("woodball_device_uid", uid);
+    }
+    return uid;
+  }
+
+  // 手動輸入賽事代碼一撳連線
+  async function connectByManualCode() {
+    const rawCode = document.getElementById("homeQuickEventId").value.trim().toUpperCase();
+    if (!rawCode) {
+      alert("請輸入賽事代碼！");
+      return;
+    }
+    await connectToLiveEvent(rawCode, true);
+  }
+
+  async function connectToLiveEvent(eventId, updateUrl) {
+    if (!db) {
+      alert("❌ 雲端資料庫未連線，請檢查網絡。");
+      return false;
+    }
+    try {
+      const snap = await db.ref(`events/${eventId}/meta`).once("value");
+      const meta = snap.val();
+      if (!meta || !Array.isArray(meta.pars)) {
+        alert(`❌ 找不到賽事代碼【${eventId}】，請核對後重試。`);
+        return false;
+      }
+
+      courseConfig = { name: meta.name, pars: meta.pars };
+      liveSession.isLiveEvent = true;
+      liveSession.eventId = eventId;
+      liveSession.eventMeta = meta;
+      liveSession.lockedEventMode = meta.eventMode || null;
+
+      if (updateUrl && window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, `${window.location.pathname}?e=${eventId}`);
+      }
+
+      applyEventModeLockUI();
+      setupRRMatchPickerIfNeeded();
+
+      document.getElementById("manualConnectCard").classList.add("hidden");
+      document.getElementById("liveEventBanner").classList.remove("hidden");
+      document.getElementById("liveEventNameDisplay").innerText = meta.name;
+      document.getElementById("liveEventIdDisplay").innerText = `賽事代碼：${eventId}`;
+      document.getElementById("lbInputEventId").value = eventId;
+
+      populateStartGateDropdown();
+      updateHomeCourseBanner();
+      updateTopBadge();
+      checkAndOfferResumeSession();
+      return true;
+    } catch (err) {
+      alert("連線賽會系統失敗：" + err.message);
+      return false;
+    }
+  }
+
+  // 取消實時賽事連結，轉回離線模式
+  function disconnectLiveEvent() {
+    if (!confirm("確定要取消目前賽會實時系統的連結，轉回自由離線模式嗎？")) return;
+
+    if (db && liveSession.eventId && liveSession.participantKey) {
+      db.ref(`events/${liveSession.eventId}/participants/${liveSession.participantKey}/status`).off();
+      db.ref(`events/${liveSession.eventId}/participants/${liveSession.participantKey}/adminEditedAt`).off();
+    }
+
+    if (liveSession.eventId) {
+      localStorage.removeItem(`woodball_save_${liveSession.eventId}`);
+    }
+
+    liveSession.isLiveEvent = false;
+    liveSession.eventId = null;
+    liveSession.eventMeta = null;
+    liveSession.lockedEventMode = null;
+    liveSession.participantKey = null;
+    liveSession.isFinalLocked = false;
+
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
+    courseConfig = { ...DEFAULT_COURSE, pars: [...DEFAULT_COURSE.pars] };
+    document.getElementById("liveEventBanner").classList.add("hidden");
+    document.getElementById("manualConnectCard").classList.remove("hidden");
+    document.getElementById("homeQuickEventId").value = "";
+    document.getElementById("resumeSessionCard").classList.add("hidden");
+    document.getElementById("rrMatchPickerBox").classList.add("hidden");
+
+    applyEventModeLockUI();
+    populateStartGateDropdown();
+    updateHomeCourseBanner();
+    updateTopBadge();
+    checkAndOfferResumeSession();
+  }
 
   function getLocalStorageKey() {
     return liveSession.isLiveEvent && liveSession.eventId
@@ -1416,6 +1658,7 @@
   }
 
   function checkAndOfferResumeSession() {
+    document.getElementById("resumeSessionCard").classList.add("hidden");
     try {
       const raw = localStorage.getItem(getLocalStorageKey());
       if (!raw) return;
@@ -1478,26 +1721,7 @@
 
     if (eventParam && db) {
       const cleanEventId = eventParam.trim().toUpperCase();
-      try {
-        const snap = await db.ref(`events/${cleanEventId}/meta`).once("value");
-        const meta = snap.val();
-        if (meta && Array.isArray(meta.pars)) {
-          courseConfig = { name: meta.name, pars: meta.pars };
-          liveSession.isLiveEvent = true;
-          liveSession.eventId = cleanEventId;
-          liveSession.lockedEventMode = meta.eventMode || null;
-
-          applyEventModeLockUI();
-
-          document.getElementById("liveEventBanner").classList.remove("hidden");
-          document.getElementById("liveEventNameDisplay").innerText = meta.name;
-          document.getElementById("liveEventIdDisplay").innerText = `賽事代碼：${cleanEventId}`;
-          document.getElementById("lbInputEventId").value = cleanEventId;
-          updateTopBadge();
-        }
-      } catch (err) {
-        console.warn("讀取賽會資料失敗：", err);
-      }
+      await connectToLiveEvent(cleanEventId, false);
     } else if (courseParam) {
       try {
         const decoded = JSON.parse(decodeURIComponent(atob(courseParam)));
@@ -1507,14 +1731,16 @@
       } catch (e) {
         console.warn("場地連結解析失敗，使用預設場地");
       }
+      populateStartGateDropdown();
+      updateHomeCourseBanner();
+      checkAndOfferResumeSession();
+    } else {
+      populateStartGateDropdown();
+      updateHomeCourseBanner();
+      checkAndOfferResumeSession();
     }
-
-    populateStartGateDropdown();
-    updateHomeCourseBanner();
-    checkAndOfferResumeSession();
   };
 
-  // 一賽事一賽制：鎖定首頁賽制選擇器
   function applyEventModeLockUI() {
     const lockedMode = liveSession.lockedEventMode;
     const allModes = ["single_stroke", "double_stroke", "single_fairway", "double_fairway"];
@@ -1537,6 +1763,63 @@
         btn.style.gridColumn = "";
       });
     }
+  }
+
+  // 若為單循環 / 雙循環賽事，填充賽程下拉選單
+  async function setupRRMatchPickerIfNeeded() {
+    const box = document.getElementById("rrMatchPickerBox");
+    const meta = liveSession.eventMeta;
+    if (!liveSession.isLiveEvent || !meta || !meta.fwRules || meta.fwRules.structure === "single_match" || !Array.isArray(meta.rrFixtures)) {
+      box.classList.add("hidden");
+      return;
+    }
+
+    box.classList.remove("hidden");
+    const sel = document.getElementById("rrMatchSelect");
+    sel.innerHTML = "";
+
+    let existingParticipants = {};
+    if (db) {
+      try {
+        const pSnap = await db.ref(`events/${liveSession.eventId}/participants`).once("value");
+        existingParticipants = pSnap.val() || {};
+      } catch (e) {}
+    }
+
+    meta.rrFixtures.forEach(fx => {
+      const opt = document.createElement("option");
+      opt.value = fx.matchId;
+      const existing = existingParticipants[fx.matchId];
+      const tag = existing
+        ? (existing.status === "final" ? " [🔒已完賽]" : " [📡進行中]")
+        : "";
+      opt.innerText = `第${fx.cycle}循環 R${fx.round}：${fx.teamA} vs ${fx.teamB} (${fx.honour}先開)${tag}`;
+      sel.appendChild(opt);
+    });
+
+    onSelectRRMatch();
+  }
+
+  function onSelectRRMatch() {
+    const meta = liveSession.eventMeta;
+    if (!meta || !Array.isArray(meta.rrFixtures)) return;
+    const matchId = document.getElementById("rrMatchSelect").value;
+    const fx = meta.rrFixtures.find(x => x.matchId === matchId);
+    if (!fx) return;
+
+    if (meta.eventMode === "single_fairway") {
+      document.getElementById("sf_playerA").value = fx.teamA;
+      document.getElementById("sf_playerB").value = fx.teamB;
+      document.getElementById("sf_firstHonour").value = fx.honour;
+    } else if (meta.eventMode === "double_fairway") {
+      document.getElementById("df_a1").value = `${fx.teamA} 1`;
+      document.getElementById("df_a2").value = `${fx.teamA} 2`;
+      document.getElementById("df_b1").value = `${fx.teamB} 1`;
+      document.getElementById("df_b2").value = `${fx.teamB} 2`;
+      document.getElementById("df_firstHonour").value = fx.honour;
+    }
+    document.getElementById("rrMatchStatusHint").innerText =
+      `已自動帶入對賽雙方與先開波權（${fx.honour === 'A' ? fx.teamA : fx.teamB} 先開）。`;
   }
 
   function updateTopBadge() {
@@ -1609,7 +1892,7 @@
   }
 
   // ==========================================
-  // 3. 建場設定（一賽事代碼＝唯一指定賽制）
+  // 3. 建場設定（包含 Fairway 單/雙循環 ＋ 加時 PK 與 3 米罰球規則）
   // ==========================================
   function showAdmin() {
     hideAllMainViews();
@@ -1630,12 +1913,70 @@
     const explain = document.getElementById("buildModeExplain");
     const saveBtn = document.getElementById("saveCourseBtn");
     if (isLive) {
-      explain.innerHTML = `<strong>🔐 賽會實時賽事（雲端同步版）：</strong><br>僅限正式比賽主辦方使用（需輸入賽會開通密碼）。<strong>每個賽事代碼只對應單一指定賽制（Stroke 或 Fairway）</strong>，建立後球員無法切換其他賽制。`;
+      explain.innerHTML = `<strong>🔐 賽會實時賽事（雲端同步版）：</strong><br>僅限正式比賽主辦方使用（需輸入賽會開通密碼）。<strong>每個賽事代碼只對應單一指定賽制</strong>，建立後球員無法切換其他賽制。`;
       saveBtn.innerText = "📡 建立實時賽事並複製球員連結";
+      onAdminEventModeChange();
     } else {
       explain.innerHTML = `<strong>🟢 一般練習建場（免費離線版）：</strong><br>適合日常練波或友誼賽。生成的分享連結只包含門數與標準桿，全程於球員手機本地運行，<strong>不會寫入雲端資料庫</strong>，亦不設全場實時排名看板。`;
       saveBtn.innerText = "📋 生成離線場地分享連結";
     }
+  }
+
+  function onAdminEventModeChange() {
+    const evMode = document.getElementById("adminEventMode").value;
+    const isFw = evMode.includes("fairway");
+    document.getElementById("adminFairwayFormatBox").classList.toggle("hidden", !isFw);
+    if (isFw) {
+      onAdminFwStructureChange();
+      onAdminPenaltyChange();
+    }
+  }
+
+  function onAdminFwStructureChange() {
+    const st = document.getElementById("adminFwStructure").value;
+    document.getElementById("adminRRTeamsBox").classList.toggle("hidden", st === "single_match");
+  }
+
+  function onAdminPenaltyChange() {
+    const hasPen = document.getElementById("adminHas3mPenalty").value === "yes";
+    document.getElementById("adminPenaltyYesNote").classList.toggle("hidden", !hasPen);
+    document.getElementById("adminCustomPointsBox").classList.toggle("hidden", hasPen);
+  }
+
+  function generateRoundRobinFixtures(teams, isDouble) {
+    const list = [...teams];
+    if (list.length % 2 === 1) list.push("__BYE__");
+    const n = list.length;
+    const roundsPerCycle = n - 1;
+    const fixtures = [];
+
+    for (let cycle = 1; cycle <= (isDouble ? 2 : 1); cycle++) {
+      const rot = [...list];
+      for (let r = 0; r < roundsPerCycle; r++) {
+        for (let i = 0; i < n / 2; i++) {
+          const t1 = rot[i];
+          const t2 = rot[n - 1 - i];
+          if (t1 !== "__BYE__" && t2 !== "__BYE__") {
+            const teamA = cycle === 1 ? t1 : t2;
+            const teamB = cycle === 1 ? t2 : t1;
+            const matchIdx = fixtures.length + 1;
+            fixtures.push({
+              matchId: `RR_M${String(matchIdx).padStart(2, "0")}`,
+              cycle: cycle,
+              round: r + 1,
+              teamA: teamA,
+              teamB: teamB,
+              honour: "A"
+            });
+          }
+        }
+        const fixed = rot[0];
+        const rest = rot.slice(1);
+        rest.unshift(rest.pop());
+        rot.splice(0, rot.length, fixed, ...rest);
+      }
+    }
+    return fixtures;
   }
 
   function setQuickHoleCount(num) {
@@ -1708,9 +2049,11 @@
     if (adminBuildMode === "offline") {
       liveSession.isLiveEvent = false;
       liveSession.eventId = null;
+      liveSession.eventMeta = null;
       liveSession.lockedEventMode = null;
       applyEventModeLockUI();
       document.getElementById("liveEventBanner").classList.add("hidden");
+      document.getElementById("manualConnectCard").classList.remove("hidden");
 
       const encoded = btoa(encodeURIComponent(JSON.stringify(courseConfig)));
       const shareUrl = `${window.location.origin}${window.location.pathname}?c=${encoded}`;
@@ -1743,45 +2086,73 @@
         return;
       }
 
+      let fwRules = null;
+      let rrTeams = [];
+      let rrFixtures = [];
+
+      if (chosenEventMode.includes("fairway")) {
+        const structure = document.getElementById("adminFwStructure").value;
+        const pkLimit = Math.max(0, parseInt(document.getElementById("adminPkLimit").value) || 0);
+        const has3mPenalty = document.getElementById("adminHas3mPenalty").value === "yes";
+        const ptsWin = has3mPenalty ? 1 : (parseInt(document.getElementById("adminPtsWin").value) || 2);
+        const ptsTie = has3mPenalty ? 0 : (parseInt(document.getElementById("adminPtsTie").value) || 1);
+        const ptsLoss = has3mPenalty ? 0 : (parseInt(document.getElementById("adminPtsLoss").value) || 0);
+
+        fwRules = { structure, pkLimit, has3mPenalty, ptsWin, ptsTie, ptsLoss };
+
+        if (structure !== "single_match") {
+          const rawLines = document.getElementById("adminRRTeamsInput").value
+            .split("\n")
+            .map(s => s.trim())
+            .filter(Boolean);
+          rrTeams = [...new Set(rawLines)];
+          if (rrTeams.length < 3) {
+            alert("❌ 循環賽至少需要輸入 3 支不同名稱的參賽隊伍 / 球員！");
+            return;
+          }
+          rrFixtures = generateRoundRobinFixtures(rrTeams, structure === "double_rr");
+        }
+      }
+
       try {
-        // 檢查該賽事代碼是否已存在，避免不同賽事共用同一個代碼
         const existSnap = await db.ref(`events/${eventId}/meta`).once("value");
         if (existSnap.exists()) {
-          alert(`❌ 賽事代碼【${eventId}】已經存在！為確保「一個賽事代碼只對應一個獨立賽事」，請改用新的賽事代碼（例如 ${eventId}_2）。`);
+          alert(`❌ 賽事代碼【${eventId}】已經存在！為確保「一個賽事代碼只對應一個獨立賽事」，請改用新的賽事代碼。`);
           return;
         }
 
-        await db.ref(`events/${eventId}/meta`).set({
+        const metaPayload = {
           name: courseConfig.name,
           pars: courseConfig.pars,
           password: viewPwd,
           eventMode: chosenEventMode,
+          fwRules: fwRules,
+          rrTeams: rrTeams,
+          rrFixtures: rrFixtures,
           createdAt: Date.now()
-        });
+        };
+
+        await db.ref(`events/${eventId}/meta`).set(metaPayload);
 
         liveSession.isLiveEvent = true;
         liveSession.eventId = eventId;
+        liveSession.eventMeta = metaPayload;
         liveSession.lockedEventMode = chosenEventMode;
         liveSession.isFinalLocked = false;
 
         applyEventModeLockUI();
+        await setupRRMatchPickerIfNeeded();
 
+        document.getElementById("manualConnectCard").classList.add("hidden");
         document.getElementById("liveEventBanner").classList.remove("hidden");
         document.getElementById("liveEventNameDisplay").innerText = courseConfig.name;
         document.getElementById("liveEventIdDisplay").innerText = `賽事代碼：${eventId}`;
         document.getElementById("lbInputEventId").value = eventId;
 
-        const modeTextMap = {
-          single_stroke: "Single Stroke (單打桿數賽)",
-          double_stroke: "Double Stroke (雙打桿數賽)",
-          single_fairway: "Single Fairway (單打球道賽)",
-          double_fairway: "Double Fairway (雙打球道賽)"
-        };
-
         const liveUrl = `${window.location.origin}${window.location.pathname}?e=${eventId}`;
         copyToClipboardWithFallback(
           liveUrl,
-          `📡 實時賽事【${courseConfig.name}】已建立！\n\n• 指定賽制：${modeTextMap[chosenEventMode]}\n• 球員記分連結已複製\n• 賽事代碼：${eventId}\n• 看板查看密碼：${viewPwd}`
+          `📡 實時賽事【${courseConfig.name}】已建立！\n\n• 球員記分連結已複製\n• 賽事代碼：${eventId}\n• 外部看板密碼：${viewPwd}`
         );
 
         updateHomeCourseBanner();
@@ -1815,9 +2186,9 @@
   }
 
   // ==========================================
-  // 4. 開始比賽與逐桿計分邏輯
+  // 4. 開始比賽與逐桿計分邏輯（含加時 PK 與 3 米定點攻門罰球）
   // ==========================================
-  function startMatch() {
+  async function startMatch() {
     if (liveSession.isLiveEvent && liveSession.lockedEventMode) {
       matchState.mode = liveSession.lockedEventMode;
     }
@@ -1829,11 +2200,22 @@
       ? Math.min(maxGates, Math.max(1, parseInt(document.getElementById("startGateSelect").value) || 1))
       : 1;
     matchState.startGateNum = chosenStartGate;
-
+    matchState.regularGateCount = maxGates;
     matchState.currentGateIndex = 0;
     matchState.selectedDir = "S";
     matchState.clinchDismissed = false;
+    matchState.inPenaltyShootout = false;
+    matchState.penaltyShots = [];
+    matchState.penaltyWinner = null;
+    matchState.rrMatchId = null;
     liveSession.isFinalLocked = false;
+
+    // 載入球道賽決勝規則
+    if (liveSession.isLiveEvent && liveSession.eventMeta && liveSession.eventMeta.fwRules) {
+      matchState.fwRules = { ...liveSession.eventMeta.fwRules };
+    } else {
+      matchState.fwRules = { structure: "single_match", pkLimit: 6, has3mPenalty: true, ptsWin: 1, ptsTie: 0, ptsLoss: 0 };
+    }
 
     if (mode === "single_stroke") {
       matchState.p1Name = document.getElementById("ss_player").value.trim() || "木球選手";
@@ -1865,6 +2247,25 @@
       matchState.activeSide = matchState.firstHonourSide;
     }
 
+    // 若為循環賽，檢查所選場次是否已被其他記分員鎖定或進行中
+    if (isFairwayMode() && matchState.fwRules.structure !== "single_match") {
+      const selectedMatchId = document.getElementById("rrMatchSelect").value;
+      matchState.rrMatchId = selectedMatchId;
+      if (liveSession.isLiveEvent && db) {
+        const snap = await db.ref(`events/${liveSession.eventId}/participants/${selectedMatchId}`).once("value");
+        const exist = snap.val();
+        if (exist) {
+          if (exist.status === "final") {
+            alert("❌ 此循環賽場次已經完成並鎖定！如需修改請聯絡賽會後台解鎖。");
+            return;
+          }
+          if (!confirm("⚠️ 偵測到此循環賽場次已有記分員正在記錄中！確定要由你接手覆蓋此場記錄嗎？")) {
+            return;
+          }
+        }
+      }
+    }
+
     const totalLen = courseConfig.pars.length;
     const startZeroIdx = chosenStartGate - 1;
     matchState.gates = Array.from({ length: totalLen }, (_, seqIdx) => {
@@ -1872,6 +2273,8 @@
       return {
         gateNum: actualZeroIdx + 1,
         par: courseConfig.pars[actualZeroIdx],
+        isPK: false,
+        pkNum: 0,
         shotsA: [],
         shotsB: [],
         completedA: false,
@@ -1882,8 +2285,7 @@
     });
 
     if (liveSession.isLiveEvent && db) {
-      const rawTitle = getParticipantDisplayTitle();
-      liveSession.participantKey = rawTitle.replace(/[.#$\[\]\/]/g, "_") + "_" + Date.now().toString().slice(-4);
+      liveSession.participantKey = matchState.rrMatchId || generateDeviceUUID();
       listenToRemoteLockStatus();
       listenToRemoteAdminEdits();
       syncProgressToFirebase(false);
@@ -1893,6 +2295,42 @@
     document.getElementById("resumeSessionCard").classList.add("hidden");
     hideAllMainViews();
     document.getElementById("view-play").classList.remove("hidden");
+    renderPlayView();
+  }
+
+  // 未提交前隨時修改球員／隊伍名稱
+  function promptRenameParticipant() {
+    if (liveSession.isFinalLocked) return;
+    if (matchState.rrMatchId) {
+      alert("循環賽場次隊伍名稱已由賽程鎖定。");
+      return;
+    }
+    const mode = matchState.mode;
+    if (mode === "single_stroke") {
+      const n = prompt("修改球員姓名 / 隊號：", matchState.p1Name);
+      if (n && n.trim()) matchState.p1Name = n.trim();
+    } else if (mode === "double_stroke") {
+      const n1 = prompt("修改隊員 A 姓名：", matchState.p1Name);
+      if (n1 && n1.trim()) matchState.p1Name = n1.trim();
+      const n2 = prompt("修改隊員 B 姓名：", matchState.p2Name);
+      if (n2 && n2.trim()) matchState.p2Name = n2.trim();
+    } else if (mode === "single_fairway") {
+      const a = prompt("修改 A 方球員姓名：", matchState.teamAPlayers[0]);
+      if (a && a.trim()) matchState.teamAPlayers[0] = a.trim();
+      const b = prompt("修改 B 方球員姓名：", matchState.teamBPlayers[0]);
+      if (b && b.trim()) matchState.teamBPlayers[0] = b.trim();
+    } else {
+      const a1 = prompt("修改 A1 姓名：", matchState.teamAPlayers[0]);
+      if (a1 && a1.trim()) matchState.teamAPlayers[0] = a1.trim();
+      const a2 = prompt("修改 A2 姓名：", matchState.teamAPlayers[1]);
+      if (a2 && a2.trim()) matchState.teamAPlayers[1] = a2.trim();
+      const b1 = prompt("修改 B1 姓名：", matchState.teamBPlayers[0]);
+      if (b1 && b1.trim()) matchState.teamBPlayers[0] = b1.trim();
+      const b2 = prompt("修改 B2 姓名：", matchState.teamBPlayers[1]);
+      if (b2 && b2.trim()) matchState.teamBPlayers[1] = b2.trim();
+    }
+    saveSessionToLocal();
+    syncProgressToFirebase(false);
     renderPlayView();
   }
 
@@ -1917,7 +2355,6 @@
     });
   }
 
-  // 若賽會後台直接修改了某門桿數，同步更新球員本地顯示
   function listenToRemoteAdminEdits() {
     if (!liveSession.isLiveEvent || !db || !liveSession.participantKey) return;
     db.ref(`events/${liveSession.eventId}/participants/${liveSession.participantKey}/adminEditedAt`).on("value", async snap => {
@@ -2015,7 +2452,10 @@
   function selectDir(dir) {
     matchState.selectedDir = dir;
     ["L", "S", "R"].forEach(d => {
-      document.getElementById(`dir-${d}`).classList.toggle("selected", d === dir);
+      const el1 = document.getElementById(`dir-${d}`);
+      const el2 = document.getElementById(`penDir-${d}`);
+      if (el1) el1.classList.toggle("selected", d === dir);
+      if (el2) el2.classList.toggle("selected", d === dir);
     });
   }
 
@@ -2061,27 +2501,30 @@
     const fwMode = isFairwayMode();
 
     document.getElementById("lockedScoreBanner").classList.toggle("hidden", !liveSession.isFinalLocked);
-    document.getElementById("scoringControlsArea").classList.toggle("hidden", liveSession.isFinalLocked);
+    document.getElementById("renamePlayerBtn").classList.toggle("hidden", liveSession.isFinalLocked || !!matchState.rrMatchId);
     document.getElementById("undoBtn").disabled = liveSession.isFinalLocked;
 
+    // 導航膠囊（含常規門數 ＋ 加時 PK 門數）
     const nav = document.getElementById("gateNav");
     nav.innerHTML = "";
     matchState.gates.forEach((g, i) => {
       const pill = document.createElement("div");
-      let cls = "";
+      let cls = g.isPK ? "pk-pill" : "";
       let sub = "P" + g.par;
       if (fwMode) {
-        if (g.winner === "A") { cls = "fw-win"; sub = "A勝"; }
-        else if (g.winner === "B") { cls = "fw-loss"; sub = "B勝"; }
-        else if (g.winner === "T") { cls = "fw-tie"; sub = "和"; }
+        if (g.winner === "A") { cls += " fw-win"; sub = "A勝"; }
+        else if (g.winner === "B") { cls += " fw-loss"; sub = "B勝"; }
+        else if (g.winner === "T") { cls += " fw-tie"; sub = "和"; }
       } else if (g.completedA) {
         const st = g.shotsA.reduce((a, b) => a + b.strokesAdded, 0);
-        cls = "done";
+        cls += " done";
         sub = `${st}`;
       }
-      pill.className = `gate-pill ${i === idx ? 'current' : ''} ${cls}`;
-      pill.innerHTML = `<span>#${g.gateNum}</span><span>${sub}</span>`;
+      pill.className = `gate-pill ${i === idx && !matchState.inPenaltyShootout ? 'current' : ''} ${cls}`;
+      const labelTop = g.isPK ? `PK${g.pkNum}` : `#${g.gateNum}`;
+      pill.innerHTML = `<span>${labelTop}</span><span>${sub}</span>`;
       pill.onclick = () => {
+        matchState.inPenaltyShootout = false;
         matchState.currentGateIndex = i;
         if (fwMode) {
           const h = getKnownGateHonourSide(i);
@@ -2098,12 +2541,24 @@
       activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     }
 
-    document.getElementById("playGateTitle").innerText =
-      `第 ${gate.gateNum} 門（第 ${idx + 1}/${matchState.gates.length} 條）`;
-    document.getElementById("playGatePar").innerText = `Par ${gate.par}`;
+    // 標題與 Par
+    if (matchState.inPenaltyShootout) {
+      document.getElementById("playGateTitle").innerText = `🎯 3 米定點攻門罰球`;
+      document.getElementById("playGatePar").innerText = `驟死賽`;
+    } else if (gate.isPK) {
+      document.getElementById("playGateTitle").innerText = `⚡ 加時 PK #${gate.pkNum}（第 ${gate.gateNum} 門）`;
+      document.getElementById("playGatePar").innerText = `Par ${gate.par}`;
+    } else {
+      document.getElementById("playGateTitle").innerText =
+        `第 ${gate.gateNum} 門（第 ${idx + 1}/${matchState.regularGateCount} 條）`;
+      document.getElementById("playGatePar").innerText = `Par ${gate.par}`;
+    }
 
     const openerBadge = document.getElementById("gateOpenerBanner");
-    if (matchState.mode === "single_stroke") {
+    if (matchState.inPenaltyShootout) {
+      openerBadge.classList.remove("hidden");
+      openerBadge.innerText = `🎯 先射方：${matchState.penaltyHonourSide} 方（輪流攻門，射炒分勝負）`;
+    } else if (matchState.mode === "single_stroke") {
       openerBadge.classList.remove("hidden");
       const { turnOrder } = getStrokeGateMeta(idx);
       openerBadge.innerText = `🏌️ 本門排第 ${turnOrder} 個開波`;
@@ -2132,15 +2587,13 @@
     const stA = gate.shotsA.reduce((sum, s) => sum + s.strokesAdded, 0);
     const stB = gate.shotsB.reduce((sum, s) => sum + s.strokesAdded, 0);
 
-    const clinchedNotice = document.getElementById("gateClinchedNotice");
+    // 球道賽比數板
     if (fwMode) {
       document.getElementById("fairwayScoreboard").classList.remove("hidden");
-      document.getElementById("turnSwitcherBox").classList.toggle("hidden", liveSession.isFinalLocked);
-      document.getElementById("concedeBox").classList.toggle("hidden", liveSession.isFinalLocked);
-
       const fwScores = getFairwayScores();
       document.getElementById("fwScoreA").innerText = fwScores.scoreA;
       document.getElementById("fwScoreB").innerText = fwScores.scoreB;
+      document.getElementById("fwBoardTitle").innerText = gate.isPK || matchState.inPenaltyShootout ? "⚡ 加時決勝比數" : "⚔️ 球道賽比數";
       document.getElementById("fwSubTally").innerText = `${fwScores.scoreA} 贏 / ${fwScores.ties} 和 / ${fwScores.scoreB} 輸`;
       document.getElementById("fwLabelA").innerText = matchState.mode === "double_fairway"
         ? `A隊 (${matchState.teamAPlayers.join("/")})`
@@ -2148,6 +2601,26 @@
       document.getElementById("fwLabelB").innerText = matchState.mode === "double_fairway"
         ? `B隊 (${matchState.teamBPlayers.join("/")})`
         : `${matchState.teamBPlayers[0]} (B)`;
+    } else {
+      document.getElementById("fairwayScoreboard").classList.add("hidden");
+    }
+
+    // 分流渲染：「3 米罰球面板」 vs 「正常球道記分面板」
+    if (matchState.inPenaltyShootout) {
+      document.getElementById("normalGateArea").classList.add("hidden");
+      document.getElementById("penaltyShootoutArea").classList.remove("hidden");
+      renderPenaltyShootoutView();
+      return;
+    } else {
+      document.getElementById("penaltyShootoutArea").classList.add("hidden");
+      document.getElementById("normalGateArea").classList.remove("hidden");
+      document.getElementById("scoringControlsArea").classList.toggle("hidden", liveSession.isFinalLocked);
+    }
+
+    const clinchedNotice = document.getElementById("gateClinchedNotice");
+    if (fwMode) {
+      document.getElementById("turnSwitcherBox").classList.toggle("hidden", liveSession.isFinalLocked);
+      document.getElementById("concedeBox").classList.toggle("hidden", liveSession.isFinalLocked);
 
       document.getElementById("playRunningScore").innerText =
         `本門桿數 ｜ A：${stA} 桿 ${gate.completedA ? '(已入)' : ''} vs B：${stB} 桿 ${gate.completedB ? '(已入)' : ''}`;
@@ -2175,7 +2648,6 @@
       btnA.innerHTML = `輪到 A：${nextA}<br><span style="font-size:11px;font-weight:400;">已打 ${stA} 桿 ${gate.completedA ? '✅已過門' : ''}</span>`;
       btnB.innerHTML = `輪到 B：${nextB}<br><span style="font-size:11px;font-weight:400;">已打 ${stB} 桿 ${gate.completedB ? '✅已過門' : ''}</span>`;
     } else {
-      document.getElementById("fairwayScoreboard").classList.add("hidden");
       document.getElementById("turnSwitcherBox").classList.add("hidden");
       document.getElementById("concedeBox").classList.add("hidden");
       clinchedNotice.classList.add("hidden");
@@ -2249,6 +2721,90 @@
         </span>
       `).join("");
     }
+  }
+
+  // --- 3 米定點攻門罰球驟死賽邏輯 ---
+  function getPenaltyCurrentShooter(side, roundNum) {
+    if (matchState.mode === "double_fairway") {
+      const idx = (roundNum - 1) % 2;
+      return side === "A" ? matchState.teamAPlayers[idx] : matchState.teamBPlayers[idx];
+    }
+    return side === "A" ? matchState.teamAPlayers[0] : matchState.teamBPlayers[0];
+  }
+
+  function renderPenaltyShootoutView() {
+    const shots = matchState.penaltyShots;
+    const roundNum = Math.floor(shots.length / 2) + 1;
+    const activeSide = matchState.penaltyActiveSide;
+    const shooter = getPenaltyCurrentShooter(activeSide, roundNum);
+
+    const madeA = shots.filter(s => s.side === "A" && s.made).length;
+    const madeB = shots.filter(s => s.side === "B" && s.made).length;
+    document.getElementById("playRunningScore").innerText = `3m 罰球入球數 ｜ A：${madeA} 球 vs B：${madeB} 球`;
+
+    document.getElementById("penBanner").innerText = matchState.penaltyWinner
+      ? `🏆 3 米罰球結束：${matchState.penaltyWinner} 方勝出！`
+      : `🎯 3 米定點攻門罰球（第 ${roundNum} 輪・輪到 ${activeSide} 方）`;
+
+    document.getElementById("penShooterPrompt").innerText =
+      `2. 點擊 ${activeSide} 方【${shooter}】今球 3 米攻門結果：`;
+
+    const finished = !!matchState.penaltyWinner || liveSession.isFinalLocked;
+    document.getElementById("penActionBtns").classList.toggle("hidden", finished);
+    document.getElementById("penWinnerBanner").classList.toggle("hidden", !matchState.penaltyWinner);
+    if (matchState.penaltyWinner) {
+      document.getElementById("penWinnerText").innerText =
+        `🏆 ${matchState.penaltyWinner} 方在 3 米罰球驟死賽勝出全場！`;
+    }
+
+    const dirMap = { L: "偏左", S: "直線", R: "偏右" };
+    const logBox = document.getElementById("penLogBox");
+    if (shots.length === 0) {
+      logBox.innerHTML = `<span style="font-size:12px; color:var(--muted);">尚未開始射罰球，由 ${matchState.penaltyHonourSide} 方先射</span>`;
+    } else {
+      logBox.innerHTML = shots.map(s => `
+        <span class="shot-chip ${s.side === 'B' ? 'side-b' : ''} ${s.made ? 'gt' : 'ob'}">
+          R${s.round} ${s.side}方(${s.shooter}) ${dirMap[s.dir]}・${s.made ? '✅入門' : '❌射炒'}
+        </span>
+      `).join("");
+    }
+  }
+
+  function recordPenaltyShot(isMade) {
+    if (liveSession.isFinalLocked || matchState.penaltyWinner) return;
+    const shots = matchState.penaltyShots;
+    const roundNum = Math.floor(shots.length / 2) + 1;
+    const side = matchState.penaltyActiveSide;
+    const shooter = getPenaltyCurrentShooter(side, roundNum);
+
+    shots.push({
+      side: side,
+      shooter: shooter,
+      dir: matchState.selectedDir,
+      made: isMade,
+      round: roundNum
+    });
+    selectDir("S");
+
+    // 同一輪兩隊都射完，檢查是否一方入、另一方炒
+    if (shots.length % 2 === 0) {
+      const s1 = shots[shots.length - 2];
+      const s2 = shots[shots.length - 1];
+      if (s1.made && !s2.made) {
+        matchState.penaltyWinner = s1.side;
+      } else if (!s1.made && s2.made) {
+        matchState.penaltyWinner = s2.side;
+      } else {
+        // 平手（同入或同炒），下一輪由先射方繼續先射
+        matchState.penaltyActiveSide = matchState.penaltyHonourSide;
+      }
+    } else {
+      matchState.penaltyActiveSide = side === "A" ? "B" : "A";
+    }
+
+    saveSessionToLocal();
+    syncProgressToFirebase(false);
+    renderPlayView();
   }
 
   function recordShot(phaseType, resultType) {
@@ -2353,22 +2909,107 @@
     handleFairwayGateSettled();
   }
 
+  // Fairway 每門結算後：處理提前鎖定勝局、加時 PK 驟死與 3 米罰球時間
   function handleFairwayGateSettled() {
-    const totalGates = matchState.gates.length;
-    const settledCount = matchState.gates.filter(g => g.winner !== null).length;
-    const remaining = totalGates - settledCount;
+    const idx = matchState.currentGateIndex;
+    const currentGate = matchState.gates[idx];
     const { scoreA, scoreB } = getFairwayScores();
+
+    // 1. 若目前在加時 PK 門，只要分出勝負即刻結束全場！
+    if (currentGate.isPK) {
+      if (currentGate.winner === "A" || currentGate.winner === "B") {
+        alert(`⚡ 加時驟死分出勝負！${currentGate.winner} 方勝出全場！`);
+        generateStatsReport();
+        return;
+      }
+      // PK 打和：檢查是否已達 PK 上限
+      const pkPlayedCount = matchState.gates.filter(g => g.isPK && g.winner !== null).length;
+      const pkLimit = matchState.fwRules.pkLimit ?? 6;
+      if (pkPlayedCount >= pkLimit) {
+        if (matchState.fwRules.has3mPenalty) {
+          alert(`🎯 已打足 ${pkLimit} 條加時 PK 仍平手！現在進入「3 米定點攻門罰球驟死賽」直至分出勝負！`);
+          enterPenaltyShootout();
+        } else {
+          alert(`🤝 已打足 ${pkLimit} 條加時 PK 仍平手，本場判定為最終打和！`);
+          generateStatsReport();
+        }
+        return;
+      } else {
+        // 開下一條加時 PK 門
+        appendNextPKGate(pkPlayedCount + 1);
+        matchState.currentGateIndex = matchState.gates.length - 1;
+        const h = getKnownGateHonourSide(matchState.currentGateIndex);
+        if (h) matchState.activeSide = h;
+        saveSessionToLocal();
+        renderPlayView();
+        return;
+      }
+    }
+
+    // 2. 尚在常規門數階段
+    const regCount = matchState.regularGateCount;
+    const regSettled = matchState.gates.slice(0, regCount).filter(g => g.winner !== null).length;
+    const remainingReg = regCount - regSettled;
     const diff = Math.abs(scoreA - scoreB);
 
-    if (!matchState.clinchDismissed && remaining > 0 && diff > remaining) {
+    if (!matchState.clinchDismissed && remainingReg > 0 && diff > remainingReg) {
       const leader = scoreA > scoreB ? "A 方" : "B 方";
       document.getElementById("clinchMessage").innerText =
-        `目前比數 ${scoreA} : ${scoreB}（${leader}領先 ${diff} 分，剩餘 ${remaining} 門已無法追平），勝負已定！請問要即刻完賽睇技術戰報，定係繼續打埋剩餘門數練波？`;
+        `目前比數 ${scoreA} : ${scoreB}（${leader}領先 ${diff} 分，剩餘 ${remainingReg} 門已無法追平），勝負已定！請問要即刻完賽睇技術戰報，定係繼續打埋剩餘門數練波？`;
       document.getElementById("clinchModal").classList.remove("hidden");
       return;
     }
 
-    advanceToNextGateOrFinish();
+    if (idx + 1 < regCount) {
+      advanceToNextGateOrFinish();
+    } else {
+      // 常規門數全部打完！檢查比數是否平手
+      if (scoreA !== scoreB) {
+        generateStatsReport();
+      } else {
+        const pkLimit = matchState.fwRules.pkLimit ?? 6;
+        if (pkLimit > 0) {
+          alert(`⚔️ 常規 ${regCount} 門打成 ${scoreA} : ${scoreB} 平手！進入加時 PK 驟死賽（最多 ${pkLimit} 條，分出勝負即止）。`);
+          appendNextPKGate(1);
+          matchState.currentGateIndex = matchState.gates.length - 1;
+          const h = getKnownGateHonourSide(matchState.currentGateIndex);
+          if (h) matchState.activeSide = h;
+          saveSessionToLocal();
+          renderPlayView();
+        } else if (matchState.fwRules.has3mPenalty) {
+          alert(`🎯 常規賽打和，直接進入「3 米定點攻門罰球驟死賽」！`);
+          enterPenaltyShootout();
+        } else {
+          generateStatsReport();
+        }
+      }
+    }
+  }
+
+  function appendNextPKGate(pkNum) {
+    const baseIdx = (pkNum - 1) % courseConfig.pars.length;
+    matchState.gates.push({
+      gateNum: baseIdx + 1,
+      par: courseConfig.pars[baseIdx],
+      isPK: true,
+      pkNum: pkNum,
+      shotsA: [],
+      shotsB: [],
+      completedA: false,
+      completedB: false,
+      winner: null,
+      honourSide: null
+    });
+  }
+
+  function enterPenaltyShootout() {
+    matchState.inPenaltyShootout = true;
+    const h = getKnownGateHonourSide(matchState.gates.length) || matchState.firstHonourSide;
+    matchState.penaltyHonourSide = h;
+    matchState.penaltyActiveSide = h;
+    saveSessionToLocal();
+    syncProgressToFirebase(false);
+    renderPlayView();
   }
 
   function confirmEndOnClinch() {
@@ -2400,6 +3041,27 @@
 
   function undoLastShot() {
     if (liveSession.isFinalLocked) return;
+
+    if (matchState.inPenaltyShootout) {
+      if (matchState.penaltyShots.length > 0) {
+        const popped = matchState.penaltyShots.pop();
+        matchState.penaltyWinner = null;
+        matchState.penaltyActiveSide = popped.side;
+      } else {
+        matchState.inPenaltyShootout = false;
+        const lastGate = matchState.gates[matchState.gates.length - 1];
+        if (lastGate) {
+          lastGate.winner = null;
+          lastGate.completedA = false;
+          lastGate.completedB = false;
+        }
+      }
+      saveSessionToLocal();
+      syncProgressToFirebase(false);
+      renderPlayView();
+      return;
+    }
+
     const gate = matchState.gates[matchState.currentGateIndex];
     const fwMode = isFairwayMode();
 
@@ -2408,6 +3070,9 @@
       const lastB = gate.shotsB[gate.shotsB.length - 1];
       if (!lastA && !lastB && !gate.winner) {
         if (matchState.currentGateIndex > 0) {
+          if (gate.isPK) {
+            matchState.gates.pop();
+          }
           matchState.currentGateIndex--;
           const prev = matchState.gates[matchState.currentGateIndex];
           prev.winner = null;
@@ -2453,6 +3118,67 @@
   // ==========================================
   // 5. 雲端同步與「正式提交」防呆核對機制
   // ==========================================
+  function getFairwayOverallOutcome() {
+    const { scoreA, scoreB, ties } = getFairwayScores();
+    if (matchState.penaltyWinner) {
+      return {
+        decided: true,
+        winnerSide: matchState.penaltyWinner,
+        winMethod: "3m罰球",
+        scoreA,
+        scoreB,
+        ties
+      };
+    }
+
+    const regCount = matchState.regularGateCount;
+    const regSettled = matchState.gates.slice(0, regCount).filter(g => g.winner !== null).length;
+    const remainingReg = regCount - regSettled;
+    const diff = Math.abs(scoreA - scoreB);
+
+    // 1. 常規賽提前鎖定勝局
+    if (remainingReg > 0 && diff > remainingReg) {
+      return {
+        decided: true,
+        winnerSide: scoreA > scoreB ? "A" : "B",
+        winMethod: "提前鎖定",
+        scoreA,
+        scoreB,
+        ties
+      };
+    }
+
+    // 2. 常規賽打完且比數不等
+    if (remainingReg === 0 && scoreA !== scoreB) {
+      const hasPK = matchState.gates.some(g => g.isPK);
+      return {
+        decided: true,
+        winnerSide: scoreA > scoreB ? "A" : "B",
+        winMethod: hasPK ? "PK驟死" : "常規賽",
+        scoreA,
+        scoreB,
+        ties
+      };
+    }
+
+    // 3. 常規賽打完且平手：檢查 PK 上限與 3 米罰球設定
+    if (remainingReg === 0 && scoreA === scoreB) {
+      const pkLimit = matchState.fwRules.pkLimit ?? 6;
+      const pkPlayed = matchState.gates.filter(g => g.isPK && g.winner !== null).length;
+      if (pkPlayed >= pkLimit) {
+        if (matchState.fwRules.has3mPenalty) {
+          return { decided: false, reason: "PK 滿額仍平手，請完成「3 米定點攻門罰球驟死賽」分出勝負再提交！" };
+        } else {
+          return { decided: true, winnerSide: "T", winMethod: "最終打和", scoreA, scoreB, ties };
+        }
+      } else {
+        return { decided: false, reason: `目前打成 ${scoreA} : ${scoreB} 平手，尚需進行加時 PK（上限 ${pkLimit} 條）直至分出勝負！` };
+      }
+    }
+
+    return { decided: false, reason: `球道賽目前比數 ${scoreA} : ${scoreB}，尚餘 ${remainingReg} 門且未分出勝負。` };
+  }
+
   function computeMetricsSummary() {
     const fwMode = isFairwayMode();
     let totalStrokes = 0, completedPar = 0, completedCount = 0;
@@ -2497,7 +3223,7 @@
       }
     });
 
-    const fwScores = getFairwayScores();
+    const fwOutcome = getFairwayOverallOutcome();
     const toPar = totalStrokes - completedPar;
     return {
       totalStrokes,
@@ -2505,9 +3231,11 @@
       toPar,
       completedCount,
       totalGates: matchState.gates.length,
-      fwScoreA: fwScores.scoreA,
-      fwScoreB: fwScores.scoreB,
-      fwTies: fwScores.ties,
+      fwScoreA: fwOutcome.scoreA || 0,
+      fwScoreB: fwOutcome.scoreB || 0,
+      fwTies: fwOutcome.ties || 0,
+      fwWinnerSide: fwOutcome.winnerSide || null,
+      fwWinMethod: fwOutcome.winMethod || "",
       oaPct: oaDenom > 0 ? Math.round((oaSuccess / oaDenom) * 100) : 0,
       girPct: girDenom > 0 ? Math.round((girSuccess / girDenom) * 100) : 0,
       gsh: gatingGateDenom > 0 ? (totalGatingStrokes / gatingGateDenom).toFixed(2) : "0.00",
@@ -2523,6 +3251,8 @@
     const gateCompact = matchState.gates.map(g => ({
       gateNum: g.gateNum,
       par: g.par,
+      isPK: !!g.isPK,
+      pkNum: g.pkNum || 0,
       stA: g.shotsA.reduce((a, b) => a + b.strokesAdded, 0),
       stB: g.shotsB.reduce((a, b) => a + b.strokesAdded, 0),
       doneA: g.completedA,
@@ -2532,10 +3262,15 @@
 
     db.ref(`events/${liveSession.eventId}/participants/${liveSession.participantKey}`).set({
       title: getParticipantDisplayTitle(),
+      teamAName: matchState.teamAPlayers[0],
+      teamBName: matchState.teamBPlayers[0],
+      rrMatchId: matchState.rrMatchId || null,
       mode: matchState.mode,
       status: isFinalSubmit ? "final" : "live",
       summary: summary,
       gates: gateCompact,
+      penaltyShots: matchState.penaltyShots || [],
+      penaltyWinner: matchState.penaltyWinner || null,
       updatedAt: Date.now()
     }).catch(err => console.warn("同步雲端失敗：", err));
   }
@@ -2557,15 +3292,9 @@
         return;
       }
     } else {
-      const totalGates = matchState.gates.length;
-      const settledCount = matchState.gates.filter(g => g.winner !== null).length;
-      const remaining = totalGates - settledCount;
-      const { scoreA, scoreB } = getFairwayScores();
-      const diff = Math.abs(scoreA - scoreB);
-
-      const isDecided = (remaining === 0) || (diff > remaining);
-      if (!isDecided) {
-        alert(`❌ 無法提交！球道賽目前比數為 ${scoreA} : ${scoreB}，尚餘 ${remaining} 門且未分出最終勝負，請繼續完成比賽直至分出勝負再提交。`);
+      const fwOutcome = getFairwayOverallOutcome();
+      if (!fwOutcome.decided) {
+        alert(`❌ 無法提交！\n\n${fwOutcome.reason}`);
         return;
       }
     }
@@ -2578,13 +3307,19 @@
       const stA = g.shotsA.reduce((a, b) => a + b.strokesAdded, 0);
       const stB = g.shotsB.reduce((a, b) => a + b.strokesAdded, 0);
       const valText = fwMode ? `${stA || '-'} : ${stB || '-'}` : `${stA} 桿`;
+      const gLabel = g.isPK ? `PK #${g.pkNum}` : `第 ${g.gateNum} 門`;
       const stText = fwMode
         ? (g.winner === "A" ? "A勝" : g.winner === "B" ? "B勝" : g.winner === "T" ? "打和" : "未賽")
         : (g.completedA ? "✅ 已過門" : "❌ 未完成");
       previewHtml += `<tr style="border-bottom:1px solid var(--border);">
-        <td style="padding:5px;">第 ${g.gateNum} 門</td><td>${g.par}</td><td>${valText}</td><td>${stText}</td>
+        <td style="padding:5px;">${gLabel}</td><td>${g.par}</td><td>${valText}</td><td>${stText}</td>
       </tr>`;
     });
+    if (matchState.penaltyWinner) {
+      previewHtml += `<tr style="background:var(--purple-soft); font-weight:800;">
+        <td colspan="4" style="padding:6px;">🎯 3 米定點攻門罰球驟死賽：${matchState.penaltyWinner} 方勝出</td>
+      </tr>`;
+    }
     previewHtml += `</table>`;
 
     document.getElementById("submitSummaryPreview").innerHTML = previewHtml;
@@ -2700,7 +3435,8 @@
       document.getElementById("reportPlayerName").innerText = `${nameA} vs ${nameB}`;
       document.getElementById("reportCourseInfo").innerText = `檢視：【${subj.label}】・${courseConfig.name}`;
       document.getElementById("statMainHeadline").innerText = `${scoreA} : ${scoreB}`;
-      document.getElementById("statSubHeadline").innerText = `A贏 ${scoreA} ｜ 打和 ${ties} ｜ B贏 ${scoreB}`;
+      const penTag = matchState.penaltyWinner ? ` ｜ 🎯 3m罰球：${matchState.penaltyWinner}勝` : "";
+      document.getElementById("statSubHeadline").innerText = `A贏 ${scoreA} ｜ 和 ${ties} ｜ B贏 ${scoreB}${penTag}`;
     } else if (mode === "double_stroke") {
       document.getElementById("reportPlayerName").innerText = `${matchState.p1Name} & ${matchState.p2Name}`;
       document.getElementById("reportCourseInfo").innerText = `檢視：【${subj.label}】・第 ${matchState.startGateNum} 門開賽`;
@@ -2780,6 +3516,14 @@
       }
     });
 
+    // 將 3m 罰球偏向也計入攻門偏向分佈（但不溝亂常規 GSH）
+    (matchState.penaltyShots || []).forEach(ps => {
+      if (ps.side === subj.side && (!subj.playerFilter || ps.shooter === subj.playerFilter)) {
+        dirStats.GT[ps.dir]++;
+        dirStats.GT.total++;
+      }
+    });
+
     if (!fwMode) {
       document.getElementById("statMainHeadline").innerText = `${totalStrokes} 桿`;
       const diff = totalStrokes - totalPar;
@@ -2853,13 +3597,14 @@
       playedGates.forEach((g) => {
         const stA = g.shotsA.reduce((a, b) => a + b.strokesAdded, 0);
         const stB = g.shotsB.reduce((a, b) => a + b.strokesAdded, 0);
+        const gLabel = g.isPK ? `PK #${g.pkNum}` : `第 ${g.gateNum} 門`;
         const resLabel = g.winner === "A"
           ? `<span style="color:var(--primary);font-weight:800;">A 贏 (+1)</span>`
           : (g.winner === "B"
             ? `<span style="color:var(--accent);font-weight:800;">B 贏 (+1)</span>`
             : `<span style="color:var(--muted);">打和 (0)</span>`);
         tableHtml += `<tr style="border-bottom:1px solid var(--border);">
-          <td style="padding:6px;">第 ${g.gateNum} 門</td>
+          <td style="padding:6px;">${gLabel}</td>
           <td>${g.par}</td>
           <td>${stA || '-'}</td>
           <td>${stB || '-'}</td>
@@ -2901,18 +3646,26 @@
   }
 
   // ==========================================
-  // 7. 實時看板（密碼驗證 ＋ 即時排名 ＋ 多格戰況 ＋ 後台直接改數）
+  // 7. 實時看板（已連線球員豁免密碼 ＋ 循環賽積分榜 ＋ 後台改數）
   // ==========================================
   let activeBoardEventId = null;
+  let activeBoardMeta = null;
   let activeBoardRef = null;
   let latestBoardParticipants = {};
   let selectedTileKey = null;
 
-  function openLiveBoardModal() {
+  async function openLiveBoardModal() {
     hideAllMainViews();
     document.getElementById("view-liveboard").classList.remove("hidden");
-    if (liveSession.eventId) {
-      document.getElementById("lbInputEventId").value = liveSession.eventId;
+
+    // 若已連線至賽會實時賽事，球員直接豁免密碼進入查看
+    if (liveSession.isLiveEvent && liveSession.eventId && db) {
+      document.getElementById("lbLoginBox").classList.add("hidden");
+      document.getElementById("lbContentArea").classList.remove("hidden");
+      await startListeningLiveBoard(liveSession.eventId);
+    } else {
+      document.getElementById("lbLoginBox").classList.remove("hidden");
+      document.getElementById("lbContentArea").classList.add("hidden");
     }
   }
 
@@ -2953,92 +3706,154 @@
         return;
       }
 
-      activeBoardEventId = eventId;
-      document.getElementById("lbEventTitle").innerText = `🏆 ${meta.name}`;
-      document.getElementById("lbEventSub").innerText = `賽事代碼：${eventId}（實時排名與多格戰況）`;
       document.getElementById("lbLoginBox").classList.add("hidden");
       document.getElementById("lbContentArea").classList.remove("hidden");
-
-      if (activeBoardRef) activeBoardRef.off();
-      activeBoardRef = db.ref(`events/${eventId}/participants`);
-      activeBoardRef.on("value", pSnap => {
-        latestBoardParticipants = pSnap.val() || {};
-        renderLiveBoardData(latestBoardParticipants);
-      });
+      await startListeningLiveBoard(eventId);
     } catch (err) {
       alert("讀取看板資料失敗：" + err.message);
     }
   }
 
+  async function startListeningLiveBoard(eventId) {
+    const snap = await db.ref(`events/${eventId}/meta`).once("value");
+    const meta = snap.val();
+    if (!meta) return;
+
+    activeBoardEventId = eventId;
+    activeBoardMeta = meta;
+    document.getElementById("lbEventTitle").innerText = `🏆 ${meta.name}`;
+    document.getElementById("lbEventSub").innerText = `賽事代碼：${eventId}（實時排名與多格戰況）`;
+
+    if (activeBoardRef) activeBoardRef.off();
+    activeBoardRef = db.ref(`events/${eventId}/participants`);
+    activeBoardRef.on("value", pSnap => {
+      latestBoardParticipants = pSnap.val() || {};
+      renderLiveBoardData(latestBoardParticipants);
+    });
+  }
+
   function renderLiveBoardData(participantsObj) {
+    const meta = activeBoardMeta || {};
+    const fwRules = meta.fwRules || {};
+    const isRR = meta.eventMode && meta.eventMode.includes("fairway") && fwRules.structure && fwRules.structure !== "single_match";
+
+    // 若為單循環 / 雙循環賽事，先計算並顯示循環賽總積分榜
+    const rrSection = document.getElementById("lbRRStandingsSection");
+    if (isRR && Array.isArray(meta.rrTeams)) {
+      rrSection.classList.remove("hidden");
+      renderRoundRobinStandings(meta, participantsObj);
+      document.getElementById("lbRankSectionTitle").innerText = "📋 循環賽全部對賽場次列表";
+    } else {
+      rrSection.classList.add("hidden");
+      document.getElementById("lbRankSectionTitle").innerText = "🥇 即時排名榜 (Live Ranking)";
+    }
+
     const keys = Object.keys(participantsObj);
     const rankDiv = document.getElementById("lbRankingTable");
     const gridDiv = document.getElementById("lbMultiGrid");
 
-    if (keys.length === 0) {
+    if (keys.length === 0 && !isRR) {
       rankDiv.innerHTML = `<p style="color:var(--muted); padding: 10px 0;">暫時未有球員上傳比賽數據，球員每過完一門會自動出現於此處。</p>`;
       gridDiv.innerHTML = "";
       return;
     }
 
-    const list = keys.map(k => ({ key: k, ...participantsObj[k] }));
-
-    list.sort((a, b) => {
-      const aFw = a.mode && a.mode.includes("fairway");
-      const bFw = b.mode && b.mode.includes("fairway");
-      if (aFw && bFw) {
-        const diffA = (a.summary.fwScoreA || 0) - (a.summary.fwScoreB || 0);
-        const diffB = (b.summary.fwScoreA || 0) - (b.summary.fwScoreB || 0);
-        return diffB - diffA;
-      }
-      const tpA = a.summary ? a.summary.toPar : 999;
-      const tpB = b.summary ? b.summary.toPar : 999;
-      if (tpA !== tpB) return tpA - tpB;
-      return (a.summary?.totalStrokes || 999) - (b.summary?.totalStrokes || 999);
-    });
+    // 循環賽合併顯示預設賽程（含未開賽場次）
+    let list = [];
+    if (isRR && Array.isArray(meta.rrFixtures)) {
+      list = meta.rrFixtures.map(fx => {
+        const pData = participantsObj[fx.matchId];
+        if (pData) {
+          return { key: fx.matchId, fx, ...pData };
+        }
+        return {
+          key: fx.matchId,
+          fx,
+          title: `第${fx.cycle}循環 R${fx.round}：${fx.teamA} vs ${fx.teamB}`,
+          mode: meta.eventMode,
+          status: "pending",
+          summary: { fwScoreA: 0, fwScoreB: 0, fwTies: 0, completedCount: 0, totalGates: meta.pars.length }
+        };
+      });
+    } else {
+      list = keys.map(k => ({ key: k, ...participantsObj[k] }));
+      list.sort((a, b) => {
+        const aFw = a.mode && a.mode.includes("fairway");
+        const bFw = b.mode && b.mode.includes("fairway");
+        if (aFw && bFw) {
+          const diffA = (a.summary?.fwScoreA || 0) - (a.summary?.fwScoreB || 0);
+          const diffB = (b.summary?.fwScoreA || 0) - (b.summary?.fwScoreB || 0);
+          return diffB - diffA;
+        }
+        const tpA = a.summary ? a.summary.toPar : 999;
+        const tpB = b.summary ? b.summary.toPar : 999;
+        if (tpA !== tpB) return tpA - tpB;
+        return (a.summary?.totalStrokes || 999) - (b.summary?.totalStrokes || 999);
+      });
+    }
 
     let rHtml = `<table style="width:100%; border-collapse:collapse; text-align:center;">
       <tr style="background:var(--card-inner); color:var(--muted);">
-        <th style="padding:7px 4px;">排名</th>
+        <th style="padding:7px 4px;">${isRR ? '場次' : '排名'}</th>
         <th style="text-align:left; padding:7px 6px;">球員 / 隊伍</th>
         <th>進度</th>
         <th>總桿 / 比數</th>
-        <th>To Par</th>
+        <th>${isRR ? '勝方' : 'To Par'}</th>
         <th>狀態</th>
       </tr>`;
 
     list.forEach((item, idx) => {
       const s = item.summary || {};
       const isFw = item.mode && item.mode.includes("fairway");
-      const rankBadge = idx === 0 ? "🥇 1" : idx === 1 ? "🥈 2" : idx === 2 ? "🥉 3" : `${idx + 1}`;
-      const scoreText = isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : `${s.totalStrokes || 0} 桿`;
-      const tpVal = s.toPar || 0;
-      const tpText = isFw ? "-" : (tpVal === 0 ? "E" : tpVal > 0 ? `+${tpVal}` : `${tpVal}`);
-      const tpColor = tpVal < 0 ? "var(--primary)" : tpVal > 0 ? "var(--warning)" : "var(--text)";
+      const firstCol = isRR
+        ? (item.fx ? `C${item.fx.cycle}-R${item.fx.round}` : `#${idx + 1}`)
+        : (idx === 0 ? "🥇 1" : idx === 1 ? "🥈 2" : idx === 2 ? "🥉 3" : `${idx + 1}`);
+      const scoreText = item.status === "pending"
+        ? "-"
+        : (isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : `${s.totalStrokes || 0} 桿`);
+
+      let midCol = "-";
+      let midColor = "var(--text)";
+      if (isRR) {
+        if (item.status === "final") {
+          midCol = s.fwWinnerSide === "A" ? "A勝" : s.fwWinnerSide === "B" ? "B勝" : "打和";
+          midColor = "var(--primary)";
+        }
+      } else if (!isFw) {
+        const tpVal = s.toPar || 0;
+        midCol = tpVal === 0 ? "E" : tpVal > 0 ? `+${tpVal}` : `${tpVal}`;
+        midColor = tpVal < 0 ? "var(--primary)" : tpVal > 0 ? "var(--warning)" : "var(--text)";
+      }
+
       const statusBadge = item.status === "final"
         ? `<span class="status-pill status-final">已鎖定</span>`
-        : `<span class="status-pill status-live">進行中</span>`;
+        : (item.status === "pending"
+          ? `<span class="status-pill status-pending">未開賽</span>`
+          : `<span class="status-pill status-live">進行中</span>`);
 
-      rHtml += `<tr style="border-bottom:1px solid var(--border); cursor:pointer;" onclick="openTileDetail('${item.key}')">
-        <td style="padding:8px 4px; font-weight:800;">${rankBadge}</td>
+      const clickAttr = item.status === "pending" ? "" : `onclick="openTileDetail('${item.key}')" style="border-bottom:1px solid var(--border); cursor:pointer;"`;
+      rHtml += `<tr ${clickAttr} style="border-bottom:1px solid var(--border);">
+        <td style="padding:8px 4px; font-weight:800;">${firstCol}</td>
         <td style="text-align:left; padding:8px 6px; font-weight:700;">${item.title}</td>
-        <td style="color:var(--muted);">${s.completedCount || 0}/${s.totalGates || 12}門</td>
+        <td style="color:var(--muted);">${s.completedCount || 0}/${s.totalGates || meta.pars?.length || 12}門</td>
         <td style="font-weight:800;">${scoreText}</td>
-        <td style="font-weight:800; color:${tpColor};">${tpText}</td>
+        <td style="font-weight:800; color:${midColor};">${midCol}</td>
         <td>${statusBadge}</td>
       </tr>`;
     });
     rHtml += `</table>`;
     rankDiv.innerHTML = rHtml;
 
-    gridDiv.innerHTML = list.map((item, idx) => {
+    // 多格戰況牆
+    const activeTiles = list.filter(x => x.status !== "pending");
+    gridDiv.innerHTML = activeTiles.map((item, idx) => {
       const s = item.summary || {};
       const isFw = item.mode && item.mode.includes("fairway");
       const isFinal = item.status === "final";
       const mainStat = isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : `${s.totalStrokes || 0} 桿`;
       const tpVal = s.toPar || 0;
       const subStat = isFw
-        ? `打和 ${s.fwTies || 0} 門`
+        ? (s.fwWinMethod ? `${s.fwWinnerSide === 'T' ? '最終打和' : s.fwWinnerSide + '勝'} (${s.fwWinMethod})` : `打和 ${s.fwTies || 0} 門`)
         : `To Par: ${tpVal === 0 ? 'E' : tpVal > 0 ? '+' + tpVal : tpVal}`;
 
       return `
@@ -3059,6 +3874,89 @@
     }).join("");
   }
 
+  // 渲染單循環 / 雙循環積分榜
+  function renderRoundRobinStandings(meta, participantsObj) {
+    const fwRules = meta.fwRules || {};
+    const has3mPen = !!fwRules.has3mPenalty;
+    const ptsWin = has3mPen ? 1 : (fwRules.ptsWin ?? 2);
+    const ptsTie = has3mPen ? 0 : (fwRules.ptsTie ?? 1);
+    const ptsLoss = has3mPen ? 0 : (fwRules.ptsLoss ?? 0);
+
+    const tableMap = {};
+    (meta.rrTeams || []).forEach(t => {
+      tableMap[t] = { team: t, played: 0, wins: 0, ties: 0, losses: 0, gateDiff: 0, pts: 0 };
+    });
+
+    (meta.rrFixtures || []).forEach(fx => {
+      const pData = participantsObj[fx.matchId];
+      if (!pData || pData.status !== "final" || !pData.summary) return;
+      const s = pData.summary;
+      const rowA = tableMap[fx.teamA];
+      const rowB = tableMap[fx.teamB];
+      if (!rowA || !rowB) return;
+
+      rowA.played++;
+      rowB.played++;
+
+      let diffA = (s.fwScoreA || 0) - (s.fwScoreB || 0);
+      if (s.fwWinMethod === "3m罰球") {
+        diffA += (s.fwWinnerSide === "A" ? 1 : -1);
+      }
+      rowA.gateDiff += diffA;
+      rowB.gateDiff -= diffA;
+
+      if (s.fwWinnerSide === "A") {
+        rowA.wins++; rowA.pts += ptsWin;
+        rowB.losses++; rowB.pts += ptsLoss;
+      } else if (s.fwWinnerSide === "B") {
+        rowB.wins++; rowB.pts += ptsWin;
+        rowA.losses++; rowA.pts += ptsLoss;
+      } else {
+        rowA.ties++; rowA.pts += ptsTie;
+        rowB.ties++; rowB.pts += ptsTie;
+      }
+    });
+
+    const standings = Object.values(tableMap).sort((a, b) => {
+      if (b.pts !== a.pts) return b.pts - a.pts;
+      if (b.gateDiff !== a.gateDiff) return b.gateDiff - a.gateDiff;
+      return b.wins - a.wins;
+    });
+
+    document.getElementById("lbRRTitle").innerText = has3mPen
+      ? `🏅 ${fwRules.structure === 'double_rr' ? '雙循環' : '單循環'}勝場榜（有3m罰球・每勝計1勝）`
+      : `🏅 ${fwRules.structure === 'double_rr' ? '雙循環' : '單循環'}積分榜（勝${ptsWin}/和${ptsTie}/負${ptsLoss}）`;
+
+    let html = `<table style="width:100%; border-collapse:collapse; text-align:center;">
+      <tr style="background:var(--card-inner); color:var(--muted);">
+        <th style="padding:6px 4px;">名次</th>
+        <th style="text-align:left; padding:6px;">隊伍</th>
+        <th>已賽</th>
+        <th>勝</th>
+        ${has3mPen ? '' : '<th>和</th>'}
+        <th>負</th>
+        <th>淨勝門</th>
+        <th>${has3mPen ? '總勝場' : '積分'}</th>
+      </tr>`;
+
+    standings.forEach((r, i) => {
+      const rankStr = i === 0 ? "🥇 1" : i === 1 ? "🥈 2" : i === 2 ? "🥉 3" : `${i + 1}`;
+      const gdStr = r.gateDiff > 0 ? `+${r.gateDiff}` : `${r.gateDiff}`;
+      html += `<tr style="border-bottom:1px solid var(--border);">
+        <td style="padding:7px 4px; font-weight:800;">${rankStr}</td>
+        <td style="text-align:left; padding:7px 6px; font-weight:800;">${r.team}</td>
+        <td>${r.played}</td>
+        <td style="color:var(--primary); font-weight:700;">${r.wins}</td>
+        ${has3mPen ? '' : `<td>${r.ties}</td>`}
+        <td style="color:var(--muted);">${r.losses}</td>
+        <td>${gdStr}</td>
+        <td style="font-weight:900; color:var(--primary); font-size:14px;">${r.pts}</td>
+      </tr>`;
+    });
+    html += `</table>`;
+    document.getElementById("lbRRTable").innerHTML = html;
+  }
+
   function openTileDetail(pKey) {
     const item = latestBoardParticipants[pKey];
     if (!item) return;
@@ -3071,7 +3969,7 @@
     let bodyHtml = `
       <div style="margin-bottom:10px;">
         <strong>狀態：</strong>${item.status === "final" ? "🔒 已正式提交並鎖定" : "📡 比賽進行中"}<br>
-        <strong>總成績：</strong>${isFw ? `${s.fwScoreA} : ${s.fwScoreB}` : `${s.totalStrokes} 桿 (${s.toPar >= 0 ? '+' + s.toPar : s.toPar})`} ｜
+        <strong>總成績：</strong>${isFw ? `${s.fwScoreA} : ${s.fwScoreB} ${s.fwWinMethod ? '(' + s.fwWinMethod + ')' : ''}` : `${s.totalStrokes} 桿 (${s.toPar >= 0 ? '+' + s.toPar : s.toPar})`} ｜
         <strong>OA%：</strong>${s.oaPct || 0}% ｜ <strong>GIR%：</strong>${s.girPct || 0}% ｜ <strong>GSH：</strong>${s.gsh || '0.00'}
       </div>
       <table style="width:100%; border-collapse:collapse; text-align:center; font-size:12px;">
@@ -3082,13 +3980,19 @@
 
     (item.gates || []).forEach(g => {
       const val = isFw ? `${g.stA || '-'} : ${g.stB || '-'}` : `${g.stA || '-'} 桿`;
+      const gLabel = g.isPK ? `PK #${g.pkNum}` : `第 ${g.gateNum} 門`;
       const st = isFw
         ? (g.winner === "A" ? "A勝" : g.winner === "B" ? "B勝" : g.winner === "T" ? "和" : "-")
         : (g.doneA ? "✅" : "未完");
       bodyHtml += `<tr style="border-bottom:1px solid var(--border);">
-        <td style="padding:4px;">第 ${g.gateNum} 門</td><td>${g.par}</td><td>${val}</td><td>${st}</td>
+        <td style="padding:4px;">${gLabel}</td><td>${g.par}</td><td>${val}</td><td>${st}</td>
       </tr>`;
     });
+    if (item.penaltyWinner) {
+      bodyHtml += `<tr style="background:var(--purple-soft); font-weight:800;">
+        <td colspan="4" style="padding:5px;">🎯 3 米定點攻門罰球驟死賽：${item.penaltyWinner} 方勝出</td>
+      </tr>`;
+    }
     bodyHtml += `</table>`;
 
     document.getElementById("tileModalBody").innerHTML = bodyHtml;
@@ -3098,7 +4002,6 @@
     document.getElementById("tileDetailModal").classList.remove("hidden");
   }
 
-  // 賽會後台直接改數（需先驗證賽會開通密碼）
   function enableAdminDirectEdit() {
     const keyInput = prompt("🔑 請輸入「賽會開通密碼」以開啟後台直接修改權限：");
     if (keyInput === null) return;
@@ -3118,8 +4021,9 @@
     if (isFw) {
       editHtml += `<th>A桿</th><th>B桿</th><th>勝負</th></tr>`;
       item.gates.forEach((g, idx) => {
+        const gLabel = g.isPK ? `PK${g.pkNum}` : `#${g.gateNum}`;
         editHtml += `<tr style="border-bottom:1px solid var(--border);">
-          <td style="padding:4px;">#${g.gateNum}</td>
+          <td style="padding:4px;">${gLabel}</td>
           <td>${g.par}</td>
           <td><input type="number" min="0" max="20" class="admin-edit-input" id="editStA-${idx}" value="${g.stA || 0}" /></td>
           <td><input type="number" min="0" max="20" class="admin-edit-input" id="editStB-${idx}" value="${g.stB || 0}" /></td>
@@ -3197,6 +4101,11 @@
       }
     });
 
+    let fwWinnerSide = item.summary?.fwWinnerSide || null;
+    if (isFw && !item.penaltyWinner) {
+      fwWinnerSide = fwScoreA > fwScoreB ? "A" : (fwScoreB > fwScoreA ? "B" : "T");
+    }
+
     const newSummary = {
       ...(item.summary || {}),
       totalStrokes,
@@ -3206,7 +4115,8 @@
       totalGates: updatedGates.length,
       fwScoreA,
       fwScoreB,
-      fwTies
+      fwTies,
+      fwWinnerSide
     };
 
     try {
@@ -3216,7 +4126,7 @@
         adminEditedAt: Date.now(),
         updatedAt: Date.now()
       });
-      alert("✅ 後台成績已更新，即時排名榜已同步重算！");
+      alert("✅ 後台成績已更新，即時排名榜與積分榜已同步重算！");
       openTileDetail(selectedTileKey);
     } catch (err) {
       alert("❌ 儲存失敗：" + err.message);
@@ -3267,10 +4177,13 @@
       if (liveSession.eventId === activeBoardEventId) {
         liveSession.isLiveEvent = false;
         liveSession.eventId = null;
+        liveSession.eventMeta = null;
         liveSession.lockedEventMode = null;
         liveSession.participantKey = null;
         applyEventModeLockUI();
         document.getElementById("liveEventBanner").classList.add("hidden");
+        document.getElementById("manualConnectCard").classList.remove("hidden");
+        document.getElementById("rrMatchPickerBox").classList.add("hidden");
       }
       activeBoardEventId = null;
       document.getElementById("lbContentArea").classList.add("hidden");
@@ -3320,6 +4233,9 @@
     localStorage.removeItem(getLocalStorageKey());
     liveSession.isFinalLocked = false;
     liveSession.participantKey = null;
+    if (liveSession.isLiveEvent) {
+      setupRRMatchPickerIfNeeded();
+    }
     backToHome();
   }
 </script>
