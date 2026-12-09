@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Woodball Caddie & Stats</title>
-  <!-- Firebase Compat SDK (App + Realtime Database) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
@@ -185,6 +184,30 @@
       margin-bottom: 12px;
     }
 
+    .pwd-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    .pwd-wrap input {
+      margin-bottom: 0;
+      padding-right: 44px;
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 18px;
+      padding: 6px 8px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
     .mode-grid-4 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -315,7 +338,6 @@
       border-color: var(--primary);
     }
 
-    /* 比賽記分介面 */
     .gate-banner {
       display: flex;
       justify-content: space-between;
@@ -588,7 +610,6 @@
     .gate-pill.fw-tie { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
     .gate-pill.fw-loss { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
 
-    /* 實時看板多格卡片網格 */
     .live-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -634,7 +655,7 @@
       border: 1.5px solid var(--primary);
       border-radius: 16px;
       padding: 18px;
-      max-width: 440px;
+      max-width: 450px;
       width: 100%;
       max-height: 88vh;
       overflow-y: auto;
@@ -648,6 +669,15 @@
     }
 
     .subj-grid-6 button { padding: 10px 4px; font-size: 12px; }
+
+    .admin-edit-input {
+      width: 54px !important;
+      padding: 5px 4px !important;
+      margin-bottom: 0 !important;
+      text-align: center;
+      font-size: 13px !important;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -662,7 +692,21 @@
 
   <!-- 1. 首頁 -->
   <div id="view-home">
-    <!-- 實時同步狀態提示條（僅當透過賽會實時連結開啟時顯示） -->
+    <!-- 斷線重連提示卡（若偵測到未完成的本地存檔） -->
+    <div id="resumeSessionCard" class="card hidden" style="border-color: var(--warning); background: var(--warning-soft);">
+      <div style="font-size: 13px; font-weight: 800; color: var(--warning); margin-bottom: 4px;">
+        🔄 偵測到未完成的比賽存檔！
+      </div>
+      <div id="resumeSessionDesc" style="font-size: 12.5px; color: var(--text); margin-bottom: 10px; line-height: 1.4;">
+        你剛才有一場進行中的比賽，可一鍵恢復所有桿數與雲端連線。
+      </div>
+      <div class="two-col-actions">
+        <button class="btn btn-warning" style="padding: 10px; font-size: 13px;" onclick="resumeSavedSession()">▶️ 繼續剛才的比賽</button>
+        <button class="btn btn-ghost" style="padding: 10px; font-size: 13px;" onclick="discardSavedSession()">🗑️ 清除舊檔開新局</button>
+      </div>
+    </div>
+
+    <!-- 實時同步狀態提示條 -->
     <div id="liveEventBanner" class="card hidden" style="border-color: var(--primary); background: var(--primary-soft);">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div>
@@ -679,15 +723,15 @@
     <div class="card">
       <h2 style="margin-bottom: 6px;">選擇賽制與開賽設定</h2>
       <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">
-        基本計分支援完全離線使用；如經賽會連結進入，每過完一門將自動同步至實時排名榜。
+        基本計分支援完全離線使用；如經賽會連結進入，本賽事已鎖定專屬賽制並自動同步實時排名。
       </p>
 
       <div id="loadedCourseBanner" class="coach-tip" style="margin-bottom: 14px;">
         目前場地：<strong id="courseTitleDisplay">預設 12 門練習場 (Par 48)</strong>
       </div>
 
-      <label>1. 選擇比賽賽制（4 種完整模式）</label>
-      <div class="mode-grid-4">
+      <label id="modeSectionLabel">1. 選擇比賽賽制（4 種完整模式）</label>
+      <div class="mode-grid-4" id="modeGrid4">
         <div class="mode-btn active" id="modeBtn-single_stroke" onclick="selectGameMode('single_stroke')">
           🏌️ Single Stroke<br><span style="font-size:11px;font-weight:400;">單打桿數賽</span>
         </div>
@@ -829,7 +873,7 @@
     </div>
   </div>
 
-  <!-- 2. 建場設定畫面（清晰分流：一般離線練習 vs 賽會實時賽事） -->
+  <!-- 2. 建場設定畫面 -->
   <div id="view-admin" class="hidden">
     <div class="card">
       <h2 style="margin-bottom: 10px;">⚙️ 場地與賽事設定</h2>
@@ -845,26 +889,41 @@
 
       <div id="buildModeExplain" class="info-callout">
         <strong>🟢 一般練習建場（免費離線版）：</strong><br>
-        適合日常練波或個人記錄。生成的分享連結只包含場地門數與標準桿，全程於球員手機本地運行，<strong>不會寫入雲端資料庫</strong>，亦不設全場實時排名看板。
+        適合日常練波或友誼賽。生成的分享連結只包含場地門數與標準桿，全程於球員手機本地運行，<strong>不會寫入雲端資料庫</strong>，亦不設全場實時排名看板。
       </div>
 
       <!-- 賽會實時賽事專屬設定欄位 -->
       <div id="liveEventAdminFields" class="sub-panel hidden" style="border-color: var(--primary);">
         <label>🔑 賽會開通密碼（防止資料庫濫用）</label>
-        <input type="password" id="adminMasterKey" placeholder="請輸入賽會開通密碼" />
+        <div class="pwd-wrap">
+          <input type="password" id="adminMasterKey" placeholder="請輸入賽會開通密碼" />
+          <button type="button" class="eye-btn" onclick="togglePwdVisibility('adminMasterKey', this)" title="顯示/隱藏密碼">👁️</button>
+        </div>
 
         <div class="two-col-inputs">
           <div>
-            <label>賽事代碼 (Event ID)</label>
+            <label>賽事代碼 (一碼一賽事)</label>
             <input type="text" id="adminEventId" placeholder="例如：HKBU2026" style="text-transform: uppercase;" />
           </div>
           <div>
-            <label>看板查看密碼 (Password)</label>
-            <input type="text" id="adminViewPassword" placeholder="參賽者查看密碼" />
+            <label>看板查看密碼</label>
+            <div class="pwd-wrap">
+              <input type="password" id="adminViewPassword" placeholder="參賽者查看密碼" />
+              <button type="button" class="eye-btn" onclick="togglePwdVisibility('adminViewPassword', this)" title="顯示/隱藏密碼">👁️</button>
+            </div>
           </div>
         </div>
-        <p style="font-size: 11.5px; color: var(--muted); margin-top: -6px;">
-          * 建立後，參賽者只需在「實時看板」輸入<strong>賽事代碼</strong>及<strong>看板查看密碼</strong>，即可即時查看全場排名與各組比數。
+
+        <label>🎯 指定本賽事唯一賽制（不可混用）</label>
+        <select id="adminEventMode" style="margin-bottom: 6px;">
+          <option value="single_stroke">🏌️ Single Stroke（單打桿數賽）</option>
+          <option value="double_stroke">👥 Double Stroke（雙打桿數賽）</option>
+          <option value="single_fairway">⚔️ Single Fairway（單打球道賽 A:B）</option>
+          <option value="double_fairway">🛡️ Double Fairway（雙打球道賽 A:B）</option>
+        </select>
+
+        <p style="font-size: 11.5px; color: var(--muted);">
+          * 每個賽事代碼只對應單一指定賽制（Stroke 或 Fairway），球員點開連結後會自動鎖定該賽制，確保排名準確。
         </p>
       </div>
 
@@ -901,10 +960,9 @@
   <div id="view-play" class="hidden">
     <div class="gate-nav" id="gateNav"></div>
 
-    <!-- 已提交鎖定提示橫幅 -->
     <div id="lockedScoreBanner" class="warn-callout hidden">
       <strong>🔒 本場成績已正式提交並鎖定！</strong><br>
-      為確保比賽公平，球員端已無法自行修改桿數。如確實填錯，請聯絡賽會／管理員於「實時看板」輸入密碼解鎖。
+      為確保比賽公平，球員端已無法自行修改桿數。如確實填錯，請聯絡賽會／管理員於「實時看板」直接修改或解鎖。
     </div>
 
     <div class="card">
@@ -933,7 +991,6 @@
         </div>
       </div>
 
-      <!-- 球道賽專屬：提前鎖定本門勝負提示框 -->
       <div id="gateClinchedNotice" class="gate-clinched-box hidden">
         <p id="gateClinchedText">🏆 A 方已鎖定本門勝利 (+1分)！B 方可繼續正常記桿打埋本門，或直接跳下一門：</p>
         <button class="btn btn-primary" style="padding: 10px; font-size: 14px;" id="gateClinchedConfirmBtn" onclick="confirmDecidedGate()">
@@ -941,7 +998,6 @@
         </button>
       </div>
 
-      <!-- 球道賽專屬：遠啲打先切換器 -->
       <div id="turnSwitcherBox" class="turn-switcher hidden">
         <div class="turn-hint">📏 遠啲打先 — 請點選目前距離球門較遠嘅一方擊球</div>
         <div class="turn-btns">
@@ -1053,7 +1109,6 @@
         </div>
       </div>
 
-      <!-- 雲端賽事專屬：正式提交與鎖定區塊 -->
       <div id="liveSubmitBox" class="sub-panel hidden" style="border-color: var(--primary);">
         <div id="submitStatusText" style="font-size: 13px; margin-bottom: 10px; line-height: 1.45;">
           📡 <strong>雲端實時同步中：</strong>核對無誤後請按下方按鈕正式提交並鎖定賽果。
@@ -1159,7 +1214,7 @@
     </div>
   </div>
 
-  <!-- 5. 實時看板（密碼驗證 ＋ 即時排名榜 ＋ 多格戰況總覽） -->
+  <!-- 5. 實時看板（密碼驗證 ＋ 即時排名榜 ＋ 多格戰況總覽 ＋ 清理測試資料） -->
   <div id="view-liveboard" class="hidden">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
@@ -1170,21 +1225,22 @@
         <button class="btn btn-ghost" style="width:auto; padding: 7px 12px; font-size: 12px;" onclick="closeLiveBoard()">關閉</button>
       </div>
 
-      <!-- 密碼登入區 -->
       <div id="lbLoginBox" class="sub-panel">
         <label>賽事代碼 (Event ID)</label>
         <input type="text" id="lbInputEventId" placeholder="例如：HKBU2026" style="text-transform: uppercase;" />
 
         <label>看板查看密碼 (Password)</label>
-        <input type="password" id="lbInputPassword" placeholder="輸入賽事查看密碼" />
+        <div class="pwd-wrap">
+          <input type="password" id="lbInputPassword" placeholder="輸入賽事查看密碼" />
+          <button type="button" class="eye-btn" onclick="togglePwdVisibility('lbInputPassword', this)" title="顯示/隱藏密碼">👁️</button>
+        </div>
 
         <button class="btn btn-primary" onclick="verifyAndLoadLiveBoard()">🔓 解鎖查看實時排名</button>
       </div>
 
-      <!-- 解鎖後的即時排名與多格戰況區 -->
       <div id="lbContentArea" class="hidden">
         <div class="coach-tip" style="margin-bottom: 12px; font-size: 12.5px;">
-          📡 <strong>自動實時更新中：</strong>排名按相對標準桿差值 (To Par) 或球道賽勝場即時排序。點擊下方任何一組可查看詳細數據或解鎖修改。
+          📡 <strong>自動實時更新中：</strong>排名按相對標準桿差值 (To Par) 或球道賽勝場即時排序。點擊下方任何一組可查看詳情、解鎖或直接修改桿數。
         </div>
 
         <h3 style="font-size: 15px; margin-bottom: 8px;">🥇 即時排名榜 (Live Ranking)</h3>
@@ -1192,17 +1248,23 @@
 
         <h3 style="font-size: 15px; margin-bottom: 4px;">📊 各組多格即時戰況牆</h3>
         <div class="live-grid" id="lbMultiGrid"></div>
+
+        <div style="margin-top: 20px; padding-top: 14px; border-top: 1px dashed var(--border);">
+          <button class="btn btn-ghost" style="font-size: 12.5px; border-color: var(--danger); color: var(--danger);" onclick="adminDeleteWholeEvent()">
+            🗑️ 賽會專用：刪除此賽事所有雲端數據（清理測試資料）
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 6. 正式提交前二次核對彈窗（防手殘鎖定警告） -->
+  <!-- 6. 正式提交前二次核對彈窗 -->
   <div id="submitVerifyModal" class="modal-overlay hidden">
     <div class="modal-box">
       <h2 style="color: var(--primary); margin-bottom: 8px;">📋 確認提交最終賽果</h2>
       <div class="warn-callout">
         <strong>⚠️ 重要提醒（請仔細核對）：</strong><br>
-        正式提交後，本場成績將<strong>立即鎖定</strong>，球員手機將無法再自行更改任何桿數！如提交後發現手殘入錯，必須聯絡賽會／管理員輸入看板密碼解鎖。
+        正式提交後，本場成績將<strong>立即鎖定</strong>，球員手機將無法再自行更改任何桿數！如提交後發現手殘入錯，必須聯絡賽會／管理員在後台修改或解鎖。
       </div>
       <div id="submitSummaryPreview" style="font-size: 13px; margin-bottom: 14px; max-height: 220px; overflow-y: auto;"></div>
       <div class="action-stack">
@@ -1212,7 +1274,7 @@
     </div>
   </div>
 
-  <!-- 7. 看板單組詳情與管理員解鎖後門彈窗 -->
+  <!-- 7. 看板單組詳情與管理員後門（支援解鎖 ＋ 後台直接改各門桿數/勝負） -->
   <div id="tileDetailModal" class="modal-overlay hidden">
     <div class="modal-box">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
@@ -1220,13 +1282,28 @@
         <button class="btn btn-ghost" style="width:auto; padding: 5px 10px; font-size: 12px;" onclick="closeTileDetailModal()">✕</button>
       </div>
       <div id="tileModalBody" style="font-size: 13px; line-height: 1.5; margin-bottom: 14px;"></div>
-      <div id="tileAdminUnlockBox" class="sub-panel" style="border-color: var(--warning);">
-        <p style="font-size: 12px; color: var(--warning); font-weight: 700; margin-bottom: 8px;">
-          🛠️ 賽會／管理員後門（如球員提交後發現填錯）：
+
+      <!-- 賽會管理員後台操作區 -->
+      <div id="tileAdminToolsBox" class="sub-panel" style="border-color: var(--warning);">
+        <p style="font-size: 12px; color: var(--warning); font-weight: 800; margin-bottom: 8px;">
+          🛠️ 賽會後台管理（需驗證賽會開通密碼）：
         </p>
-        <button class="btn btn-warning" style="padding: 10px; font-size: 13px;" id="tileUnlockBtn" onclick="adminUnlockParticipant()">
-          🔓 解鎖此組成績（允許球員重新修改）
-        </button>
+        <div class="action-stack" id="tileAdminBtnGroup">
+          <button class="btn btn-accent" style="padding: 10px; font-size: 13px;" onclick="enableAdminDirectEdit()">
+            ✏️ 後台直接修改各門桿數 / 勝負
+          </button>
+          <button class="btn btn-warning" style="padding: 10px; font-size: 13px;" id="tileUnlockBtn" onclick="adminUnlockParticipant()">
+            🔓 解鎖此組成績（允許球員手機重填）
+          </button>
+        </div>
+        <div id="tileAdminSaveGroup" class="two-col-actions hidden">
+          <button class="btn btn-primary" style="padding: 10px; font-size: 13px;" onclick="saveAdminDirectEdit()">
+            💾 儲存修改並重算排名
+          </button>
+          <button class="btn btn-ghost" style="padding: 10px; font-size: 13px;" onclick="openTileDetail(selectedTileKey)">
+            取消
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1247,7 +1324,7 @@
 
 <script>
   // ==========================================
-  // 1. Firebase 初始化設定（已填入你的專案資料）
+  // 1. Firebase 初始化設定
   // ==========================================
   const MASTER_ADMIN_KEY = "hkbuwoodball2627";
 
@@ -1270,23 +1347,35 @@
     console.warn("Firebase 初始化失敗，將以離線模式運作：", e);
   }
 
+  function togglePwdVisibility(inputId, btnEl) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    if (inp.type === "password") {
+      inp.type = "text";
+      btnEl.innerText = "🙈";
+    } else {
+      inp.type = "password";
+      btnEl.innerText = "👁️";
+    }
+  }
+
   // ==========================================
-  // 2. 全域狀態管理
+  // 2. 全域狀態與本地斷線重連存檔
   // ==========================================
   let courseConfig = {
     name: "預設 12 門練習場",
     pars: [4, 4, 3, 4, 5, 4, 3, 4, 4, 5, 3, 4]
   };
 
-  // 若透過賽會實時連結進入，此物件會儲存賽事代碼
   let liveSession = {
     isLiveEvent: false,
     eventId: null,
+    lockedEventMode: null, // 一碼一賽制：鎖定該賽事代碼的唯一賽制
     participantKey: null,
     isFinalLocked: false
   };
 
-  let adminBuildMode = "offline"; // 'offline' | 'live'
+  let adminBuildMode = "offline";
 
   let matchState = {
     mode: "single_stroke",
@@ -1306,12 +1395,87 @@
     gates: []
   };
 
+  function getLocalStorageKey() {
+    return liveSession.isLiveEvent && liveSession.eventId
+      ? `woodball_save_${liveSession.eventId}`
+      : `woodball_save_offline`;
+  }
+
+  function saveSessionToLocal() {
+    try {
+      const payload = {
+        savedAt: Date.now(),
+        courseConfig,
+        liveSession,
+        matchState
+      };
+      localStorage.setItem(getLocalStorageKey(), JSON.stringify(payload));
+    } catch (e) {
+      console.warn("本地存檔失敗：", e);
+    }
+  }
+
+  function checkAndOfferResumeSession() {
+    try {
+      const raw = localStorage.getItem(getLocalStorageKey());
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.matchState || !Array.isArray(parsed.matchState.gates) || parsed.matchState.gates.length === 0) return;
+
+      const ms = parsed.matchState;
+      const hasAnyShots = ms.gates.some(g => (g.shotsA && g.shotsA.length > 0) || (g.shotsB && g.shotsB.length > 0) || g.winner !== null);
+      if (!hasAnyShots) return;
+
+      const curGateNum = ms.gates[ms.currentGateIndex]?.gateNum || 1;
+      const title = getParticipantTitleFromState(ms);
+      document.getElementById("resumeSessionDesc").innerText =
+        `參賽者：【${title}】｜進度：第 ${curGateNum} 門（${parsed.liveSession?.isFinalLocked ? '已鎖定提交' : '進行中'}）。是否恢復此比賽記錄？`;
+      document.getElementById("resumeSessionCard").classList.remove("hidden");
+    } catch (e) {
+      console.warn("讀取本地存檔失敗：", e);
+    }
+  }
+
+  function resumeSavedSession() {
+    try {
+      const raw = localStorage.getItem(getLocalStorageKey());
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      courseConfig = parsed.courseConfig || courseConfig;
+      liveSession = { ...liveSession, ...(parsed.liveSession || {}) };
+      matchState = parsed.matchState;
+
+      document.getElementById("resumeSessionCard").classList.add("hidden");
+      if (liveSession.isLiveEvent && db && liveSession.participantKey) {
+        listenToRemoteLockStatus();
+        listenToRemoteAdminEdits();
+      }
+      updateTopBadge();
+      hideAllMainViews();
+      document.getElementById("view-play").classList.remove("hidden");
+      renderPlayView();
+    } catch (e) {
+      alert("恢復存檔失敗：" + e.message);
+    }
+  }
+
+  function discardSavedSession() {
+    localStorage.removeItem(getLocalStorageKey());
+    document.getElementById("resumeSessionCard").classList.add("hidden");
+  }
+
+  function getParticipantTitleFromState(ms) {
+    if (ms.mode === "single_stroke") return ms.p1Name;
+    if (ms.mode === "double_stroke") return `${ms.p1Name} & ${ms.p2Name}`;
+    if (ms.mode === "single_fairway") return `${ms.teamAPlayers[0]} vs ${ms.teamBPlayers[0]}`;
+    return `A隊(${ms.teamAPlayers.join("/")}) vs B隊(${ms.teamBPlayers.join("/")})`;
+  }
+
   window.onload = async function() {
     const params = new URLSearchParams(window.location.search);
     const eventParam = params.get("e");
     const courseParam = params.get("c");
 
-    // 優先檢查是否為「賽會實時賽事連結 (?e=EVENTID)」
     if (eventParam && db) {
       const cleanEventId = eventParam.trim().toUpperCase();
       try {
@@ -1321,6 +1485,9 @@
           courseConfig = { name: meta.name, pars: meta.pars };
           liveSession.isLiveEvent = true;
           liveSession.eventId = cleanEventId;
+          liveSession.lockedEventMode = meta.eventMode || null;
+
+          applyEventModeLockUI();
 
           document.getElementById("liveEventBanner").classList.remove("hidden");
           document.getElementById("liveEventNameDisplay").innerText = meta.name;
@@ -1332,7 +1499,6 @@
         console.warn("讀取賽會資料失敗：", err);
       }
     } else if (courseParam) {
-      // 一般離線場地連結 (?c=...)
       try {
         const decoded = JSON.parse(decodeURIComponent(atob(courseParam)));
         if (decoded && Array.isArray(decoded.pars)) {
@@ -1345,7 +1511,33 @@
 
     populateStartGateDropdown();
     updateHomeCourseBanner();
+    checkAndOfferResumeSession();
   };
+
+  // 一賽事一賽制：鎖定首頁賽制選擇器
+  function applyEventModeLockUI() {
+    const lockedMode = liveSession.lockedEventMode;
+    const allModes = ["single_stroke", "double_stroke", "single_fairway", "double_fairway"];
+    if (liveSession.isLiveEvent && lockedMode && allModes.includes(lockedMode)) {
+      selectGameMode(lockedMode);
+      document.getElementById("modeSectionLabel").innerText = "1. 本賽事指定賽制（已由賽會鎖定）：";
+      allModes.forEach(m => {
+        const btn = document.getElementById(`modeBtn-${m}`);
+        if (m !== lockedMode) {
+          btn.classList.add("hidden");
+        } else {
+          btn.style.gridColumn = "span 2";
+        }
+      });
+    } else {
+      document.getElementById("modeSectionLabel").innerText = "1. 選擇比賽賽制（4 種完整模式）";
+      allModes.forEach(m => {
+        const btn = document.getElementById(`modeBtn-${m}`);
+        btn.classList.remove("hidden");
+        btn.style.gridColumn = "";
+      });
+    }
+  }
 
   function updateTopBadge() {
     const badge = document.getElementById("topStatus");
@@ -1393,6 +1585,9 @@
   }
 
   function selectGameMode(mode) {
+    if (liveSession.isLiveEvent && liveSession.lockedEventMode && mode !== liveSession.lockedEventMode) {
+      return;
+    }
     matchState.mode = mode;
     ["single_stroke", "double_stroke", "single_fairway", "double_fairway"].forEach(m => {
       document.getElementById(`modeBtn-${m}`).classList.toggle("active", m === mode);
@@ -1414,7 +1609,7 @@
   }
 
   // ==========================================
-  // 3. 建場設定（分流：一般離線練習 vs 賽會實時賽事）
+  // 3. 建場設定（一賽事代碼＝唯一指定賽制）
   // ==========================================
   function showAdmin() {
     hideAllMainViews();
@@ -1435,7 +1630,7 @@
     const explain = document.getElementById("buildModeExplain");
     const saveBtn = document.getElementById("saveCourseBtn");
     if (isLive) {
-      explain.innerHTML = `<strong>🔐 賽會實時賽事（雲端同步版）：</strong><br>僅限正式比賽主辦方使用（需輸入賽會開通密碼）。建立後會啟用雲端實時排名榜及多格戰況牆，只有持有查看密碼的人士才能查閱。`;
+      explain.innerHTML = `<strong>🔐 賽會實時賽事（雲端同步版）：</strong><br>僅限正式比賽主辦方使用（需輸入賽會開通密碼）。<strong>每個賽事代碼只對應單一指定賽制（Stroke 或 Fairway）</strong>，建立後球員無法切換其他賽制。`;
       saveBtn.innerText = "📡 建立實時賽事並複製球員連結";
     } else {
       explain.innerHTML = `<strong>🟢 一般練習建場（免費離線版）：</strong><br>適合日常練波或友誼賽。生成的分享連結只包含門數與標準桿，全程於球員手機本地運行，<strong>不會寫入雲端資料庫</strong>，亦不設全場實時排名看板。`;
@@ -1511,9 +1706,10 @@
     courseConfig.name = document.getElementById("adminCourseName").value.trim() || "木球比賽場地";
 
     if (adminBuildMode === "offline") {
-      // 離線建場：完全不寫入 Firebase
       liveSession.isLiveEvent = false;
       liveSession.eventId = null;
+      liveSession.lockedEventMode = null;
+      applyEventModeLockUI();
       document.getElementById("liveEventBanner").classList.add("hidden");
 
       const encoded = btoa(encodeURIComponent(JSON.stringify(courseConfig)));
@@ -1524,7 +1720,6 @@
       updateTopBadge();
       backToHome();
     } else {
-      // 賽會實時賽事：必須驗證賽會開通密碼
       const keyInput = document.getElementById("adminMasterKey").value.trim();
       if (keyInput !== MASTER_ADMIN_KEY) {
         alert("❌ 賽會開通密碼錯誤！只有授權賽會人員才能建立雲端實時賽事。");
@@ -1533,6 +1728,7 @@
 
       const eventId = document.getElementById("adminEventId").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       const viewPwd = document.getElementById("adminViewPassword").value.trim();
+      const chosenEventMode = document.getElementById("adminEventMode").value;
 
       if (!eventId || eventId.length < 3) {
         alert("請輸入至少 3 個英文字母或數字作為「賽事代碼 (Event ID)」");
@@ -1548,26 +1744,44 @@
       }
 
       try {
+        // 檢查該賽事代碼是否已存在，避免不同賽事共用同一個代碼
+        const existSnap = await db.ref(`events/${eventId}/meta`).once("value");
+        if (existSnap.exists()) {
+          alert(`❌ 賽事代碼【${eventId}】已經存在！為確保「一個賽事代碼只對應一個獨立賽事」，請改用新的賽事代碼（例如 ${eventId}_2）。`);
+          return;
+        }
+
         await db.ref(`events/${eventId}/meta`).set({
           name: courseConfig.name,
           pars: courseConfig.pars,
           password: viewPwd,
+          eventMode: chosenEventMode,
           createdAt: Date.now()
         });
 
         liveSession.isLiveEvent = true;
         liveSession.eventId = eventId;
+        liveSession.lockedEventMode = chosenEventMode;
         liveSession.isFinalLocked = false;
+
+        applyEventModeLockUI();
 
         document.getElementById("liveEventBanner").classList.remove("hidden");
         document.getElementById("liveEventNameDisplay").innerText = courseConfig.name;
         document.getElementById("liveEventIdDisplay").innerText = `賽事代碼：${eventId}`;
         document.getElementById("lbInputEventId").value = eventId;
 
+        const modeTextMap = {
+          single_stroke: "Single Stroke (單打桿數賽)",
+          double_stroke: "Double Stroke (雙打桿數賽)",
+          single_fairway: "Single Fairway (單打球道賽)",
+          double_fairway: "Double Fairway (雙打球道賽)"
+        };
+
         const liveUrl = `${window.location.origin}${window.location.pathname}?e=${eventId}`;
         copyToClipboardWithFallback(
           liveUrl,
-          `📡 實時賽事【${courseConfig.name}】已成功建立！\n\n• 球員記分連結已複製（發到比賽群組即可）\n• 賽事代碼：${eventId}\n• 看板查看密碼：${viewPwd}`
+          `📡 實時賽事【${courseConfig.name}】已建立！\n\n• 指定賽制：${modeTextMap[chosenEventMode]}\n• 球員記分連結已複製\n• 賽事代碼：${eventId}\n• 看板查看密碼：${viewPwd}`
         );
 
         updateHomeCourseBanner();
@@ -1575,7 +1789,7 @@
         updateTopBadge();
         backToHome();
       } catch (err) {
-        alert("❌ 建立賽事失敗，請確認 Firebase Realtime Database 已啟用且處於測試模式。\n錯誤訊息：" + err.message);
+        alert("❌ 建立賽事失敗：" + err.message);
       }
     }
   }
@@ -1604,6 +1818,9 @@
   // 4. 開始比賽與逐桿計分邏輯
   // ==========================================
   function startMatch() {
+    if (liveSession.isLiveEvent && liveSession.lockedEventMode) {
+      matchState.mode = liveSession.lockedEventMode;
+    }
     const mode = matchState.mode;
     const strokeMode = isStrokeMode();
     const maxGates = courseConfig.pars.length || 12;
@@ -1664,25 +1881,23 @@
       };
     });
 
-    // 若為賽會實時賽事，產生此組唯一識別鍵並監聽管理員是否解鎖
     if (liveSession.isLiveEvent && db) {
       const rawTitle = getParticipantDisplayTitle();
       liveSession.participantKey = rawTitle.replace(/[.#$\[\]\/]/g, "_") + "_" + Date.now().toString().slice(-4);
       listenToRemoteLockStatus();
+      listenToRemoteAdminEdits();
       syncProgressToFirebase(false);
     }
 
+    saveSessionToLocal();
+    document.getElementById("resumeSessionCard").classList.add("hidden");
     hideAllMainViews();
     document.getElementById("view-play").classList.remove("hidden");
     renderPlayView();
   }
 
   function getParticipantDisplayTitle() {
-    const mode = matchState.mode;
-    if (mode === "single_stroke") return matchState.p1Name;
-    if (mode === "double_stroke") return `${matchState.p1Name} & ${matchState.p2Name}`;
-    if (mode === "single_fairway") return `${matchState.teamAPlayers[0]} vs ${matchState.teamBPlayers[0]}`;
-    return `A隊(${matchState.teamAPlayers.join("/")}) vs B隊(${matchState.teamBPlayers.join("/")})`;
+    return getParticipantTitleFromState(matchState);
   }
 
   function listenToRemoteLockStatus() {
@@ -1691,12 +1906,61 @@
       const st = snap.val();
       if (st === "live" && liveSession.isFinalLocked) {
         liveSession.isFinalLocked = false;
+        saveSessionToLocal();
         updateTopBadge();
         alert("🔓 賽會管理員已為你解鎖成績，你現在可以修改桿數並重新提交！");
         renderPlayView();
         if (!document.getElementById("view-stats").classList.contains("hidden")) {
           generateStatsReport();
         }
+      }
+    });
+  }
+
+  // 若賽會後台直接修改了某門桿數，同步更新球員本地顯示
+  function listenToRemoteAdminEdits() {
+    if (!liveSession.isLiveEvent || !db || !liveSession.participantKey) return;
+    db.ref(`events/${liveSession.eventId}/participants/${liveSession.participantKey}/adminEditedAt`).on("value", async snap => {
+      if (!snap.val()) return;
+      const gSnap = await db.ref(`events/${liveSession.eventId}/participants/${liveSession.participantKey}/gates`).once("value");
+      const remoteGates = gSnap.val();
+      if (!Array.isArray(remoteGates)) return;
+
+      remoteGates.forEach((rg, i) => {
+        if (!matchState.gates[i]) return;
+        const localG = matchState.gates[i];
+        const curStA = localG.shotsA.reduce((a, b) => a + b.strokesAdded, 0);
+        if (curStA !== rg.stA) {
+          localG.shotsA = Array.from({ length: rg.stA }, (_, k) => ({
+            phase: k === 0 ? "OS" : (k === rg.stA - 1 ? "GT" : "AP"),
+            dir: "S",
+            result: k === rg.stA - 1 ? "gate_in" : "normal",
+            strokesAdded: 1,
+            shooter: getCurrentShooterName(i, "A"),
+            timestamp: Date.now() + k
+          }));
+        }
+        localG.completedA = !!rg.doneA;
+        if (isFairwayMode()) {
+          const curStB = localG.shotsB.reduce((a, b) => a + b.strokesAdded, 0);
+          if (curStB !== rg.stB) {
+            localG.shotsB = Array.from({ length: rg.stB }, (_, k) => ({
+              phase: k === 0 ? "OS" : (k === rg.stB - 1 ? "GT" : "AP"),
+              dir: "S",
+              result: k === rg.stB - 1 ? "gate_in" : "normal",
+              strokesAdded: 1,
+              shooter: getCurrentShooterName(i, "B"),
+              timestamp: Date.now() + k
+            }));
+          }
+          localG.completedB = !!rg.doneB;
+          localG.winner = rg.winner || null;
+        }
+      });
+      saveSessionToLocal();
+      renderPlayView();
+      if (!document.getElementById("view-stats").classList.contains("hidden")) {
+        generateStatsReport();
       }
     });
   }
@@ -1796,7 +2060,6 @@
     const gate = matchState.gates[idx];
     const fwMode = isFairwayMode();
 
-    // 若已正式提交鎖定，隱藏計分按鈕並顯示鎖定橫幅
     document.getElementById("lockedScoreBanner").classList.toggle("hidden", !liveSession.isFinalLocked);
     document.getElementById("scoringControlsArea").classList.toggle("hidden", liveSession.isFinalLocked);
     document.getElementById("undoBtn").disabled = liveSession.isFinalLocked;
@@ -1824,6 +2087,7 @@
           const h = getKnownGateHonourSide(i);
           if (h) matchState.activeSide = h;
         }
+        saveSessionToLocal();
         renderPlayView();
       };
       nav.appendChild(pill);
@@ -2019,10 +2283,11 @@
     if (!fwMode) {
       if (isHoleFinishedForSide) {
         gate.completedA = true;
-        // 每過完一門自動同步雲端
+        saveSessionToLocal();
         syncProgressToFirebase(false);
         advanceToNextGateOrFinish();
       } else {
+        saveSessionToLocal();
         renderPlayView();
       }
     } else {
@@ -2038,6 +2303,7 @@
         else if (stB < stA) gate.winner = "B";
         else gate.winner = "T";
 
+        saveSessionToLocal();
         syncProgressToFirebase(false);
         handleFairwayGateSettled();
         return;
@@ -2052,6 +2318,7 @@
       } else if (gate.completedB && !gate.completedA) {
         matchState.activeSide = "A";
       }
+      saveSessionToLocal();
       renderPlayView();
     }
   }
@@ -2066,6 +2333,7 @@
     gate.completedA = true;
     gate.completedB = true;
     gate.winner = decidedWinner;
+    saveSessionToLocal();
     syncProgressToFirebase(false);
     handleFairwayGateSettled();
   }
@@ -2080,6 +2348,7 @@
     gate.completedA = true;
     gate.completedB = true;
     gate.winner = concedingSide === "A" ? "B" : "A";
+    saveSessionToLocal();
     syncProgressToFirebase(false);
     handleFairwayGateSettled();
   }
@@ -2109,6 +2378,7 @@
 
   function continueAfterClinch() {
     matchState.clinchDismissed = true;
+    saveSessionToLocal();
     document.getElementById("clinchModal").classList.add("hidden");
     advanceToNextGateOrFinish();
   }
@@ -2121,6 +2391,7 @@
         const nextHonour = getKnownGateHonourSide(matchState.currentGateIndex);
         if (nextHonour) matchState.activeSide = nextHonour;
       }
+      saveSessionToLocal();
       renderPlayView();
     } else {
       generateStatsReport();
@@ -2142,6 +2413,7 @@
           prev.winner = null;
           prev.completedA = false;
           prev.completedB = false;
+          saveSessionToLocal();
           syncProgressToFirebase(false);
           renderPlayView();
         }
@@ -2157,18 +2429,21 @@
         gate.completedB = false;
         matchState.activeSide = "B";
       }
+      saveSessionToLocal();
       syncProgressToFirebase(false);
       renderPlayView();
     } else {
       if (gate.shotsA.length > 0) {
         gate.shotsA.pop();
         gate.completedA = false;
+        saveSessionToLocal();
         syncProgressToFirebase(false);
         renderPlayView();
       } else if (matchState.currentGateIndex > 0) {
         matchState.currentGateIndex--;
         const prev = matchState.gates[matchState.currentGateIndex];
         prev.completedA = false;
+        saveSessionToLocal();
         syncProgressToFirebase(false);
         renderPlayView();
       }
@@ -2265,7 +2540,6 @@
     }).catch(err => console.warn("同步雲端失敗：", err));
   }
 
-  // 點擊「正式提交最終賽果」時的防呆驗證
   function openSubmitVerifyModal() {
     if (liveSession.isFinalLocked) {
       alert("🔒 此成績已經正式提交並鎖定，無需重複提交。");
@@ -2274,7 +2548,6 @@
 
     const fwMode = isFairwayMode();
     if (!fwMode) {
-      // Stroke Mode：必須填晒所有門數（每門均已過門）
       const incompleteGates = matchState.gates
         .filter(g => !g.completedA)
         .map(g => `第 ${g.gateNum} 門`);
@@ -2284,7 +2557,6 @@
         return;
       }
     } else {
-      // Fairway Mode：只要分到勝負（提前鎖定勝局 或 已打完所有門）就可以提交
       const totalGates = matchState.gates.length;
       const settledCount = matchState.gates.filter(g => g.winner !== null).length;
       const remaining = totalGates - settledCount;
@@ -2298,7 +2570,6 @@
       }
     }
 
-    // 通過驗證：顯示逐門成績摘要供二次確認
     let previewHtml = `<table style="width:100%; border-collapse:collapse; text-align:center;">
       <tr style="background:var(--card-inner); color:var(--muted);">
         <th style="padding:5px;">門數</th><th>Par</th><th>${fwMode ? 'A : B' : '桿數'}</th><th>狀態</th>
@@ -2326,6 +2597,7 @@
 
   function executeOfficialSubmit() {
     liveSession.isFinalLocked = true;
+    saveSessionToLocal();
     syncProgressToFirebase(true);
     closeSubmitVerifyModal();
     updateTopBadge();
@@ -2343,14 +2615,13 @@
     hideAllMainViews();
     document.getElementById("view-stats").classList.remove("hidden");
 
-    // 雲端賽事專屬提交框
     const submitBox = document.getElementById("liveSubmitBox");
     if (liveSession.isLiveEvent) {
       submitBox.classList.remove("hidden");
       const statusText = document.getElementById("submitStatusText");
       const submitBtn = document.getElementById("officialSubmitBtn");
       if (liveSession.isFinalLocked) {
-        statusText.innerHTML = `🔒 <strong>賽果已核實鎖定：</strong>你的最終成績已上傳至實時排名榜並鎖定（如需修改請聯絡管理員解鎖）。`;
+        statusText.innerHTML = `🔒 <strong>賽果已核實鎖定：</strong>你的最終成績已上傳至實時排名榜並鎖定（如需修改請聯絡管理員）。`;
         submitBtn.innerText = "🔒 已提交鎖定";
         submitBtn.disabled = true;
       } else {
@@ -2630,7 +2901,7 @@
   }
 
   // ==========================================
-  // 7. 實時看板（密碼驗證 ＋ 即時排名榜 ＋ 多格戰況牆 ＋ 管理員解鎖）
+  // 7. 實時看板（密碼驗證 ＋ 即時排名 ＋ 多格戰況 ＋ 後台直接改數）
   // ==========================================
   let activeBoardEventId = null;
   let activeBoardRef = null;
@@ -2712,7 +2983,6 @@
 
     const list = keys.map(k => ({ key: k, ...participantsObj[k] }));
 
-    // 排序邏輯：Stroke Mode 按 To Par 由低至高（同分則總桿低者優先）；Fairway Mode 按淨勝場由高至低
     list.sort((a, b) => {
       const aFw = a.mode && a.mode.includes("fairway");
       const bFw = b.mode && b.mode.includes("fairway");
@@ -2727,7 +2997,6 @@
       return (a.summary?.totalStrokes || 999) - (b.summary?.totalStrokes || 999);
     });
 
-    // 1. 渲染即時排名榜
     let rHtml = `<table style="width:100%; border-collapse:collapse; text-align:center;">
       <tr style="background:var(--card-inner); color:var(--muted);">
         <th style="padding:7px 4px;">排名</th>
@@ -2762,7 +3031,6 @@
     rHtml += `</table>`;
     rankDiv.innerHTML = rHtml;
 
-    // 2. 渲染多格即時戰況牆
     gridDiv.innerHTML = list.map((item, idx) => {
       const s = item.summary || {};
       const isFw = item.mode && item.mode.includes("fairway");
@@ -2824,8 +3092,135 @@
     bodyHtml += `</table>`;
 
     document.getElementById("tileModalBody").innerHTML = bodyHtml;
-    document.getElementById("tileAdminUnlockBox").classList.toggle("hidden", item.status !== "final");
+    document.getElementById("tileAdminBtnGroup").classList.remove("hidden");
+    document.getElementById("tileAdminSaveGroup").classList.add("hidden");
+    document.getElementById("tileUnlockBtn").classList.toggle("hidden", item.status !== "final");
     document.getElementById("tileDetailModal").classList.remove("hidden");
+  }
+
+  // 賽會後台直接改數（需先驗證賽會開通密碼）
+  function enableAdminDirectEdit() {
+    const keyInput = prompt("🔑 請輸入「賽會開通密碼」以開啟後台直接修改權限：");
+    if (keyInput === null) return;
+    if (keyInput.trim() !== MASTER_ADMIN_KEY) {
+      alert("❌ 賽會開通密碼錯誤！");
+      return;
+    }
+
+    const item = latestBoardParticipants[selectedTileKey];
+    if (!item || !Array.isArray(item.gates)) return;
+    const isFw = item.mode && item.mode.includes("fairway");
+
+    let editHtml = `<p style="font-size:12px; color:var(--warning); margin-bottom:8px;">直接修改下方各門數值後按「儲存修改並重算排名」：</p>
+      <table style="width:100%; border-collapse:collapse; text-align:center; font-size:12px;">
+      <tr style="background:var(--card-inner); color:var(--muted);">
+        <th style="padding:5px;">門數</th><th>Par</th>`;
+    if (isFw) {
+      editHtml += `<th>A桿</th><th>B桿</th><th>勝負</th></tr>`;
+      item.gates.forEach((g, idx) => {
+        editHtml += `<tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:4px;">#${g.gateNum}</td>
+          <td>${g.par}</td>
+          <td><input type="number" min="0" max="20" class="admin-edit-input" id="editStA-${idx}" value="${g.stA || 0}" /></td>
+          <td><input type="number" min="0" max="20" class="admin-edit-input" id="editStB-${idx}" value="${g.stB || 0}" /></td>
+          <td>
+            <select id="editWin-${idx}" style="padding:4px; margin:0; font-size:12px;">
+              <option value="" ${!g.winner ? 'selected' : ''}>未賽</option>
+              <option value="A" ${g.winner === 'A' ? 'selected' : ''}>A勝</option>
+              <option value="B" ${g.winner === 'B' ? 'selected' : ''}>B勝</option>
+              <option value="T" ${g.winner === 'T' ? 'selected' : ''}>打和</option>
+            </select>
+          </td>
+        </tr>`;
+      });
+    } else {
+      editHtml += `<th>桿數</th><th>狀態</th></tr>`;
+      item.gates.forEach((g, idx) => {
+        editHtml += `<tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:4px;">第 ${g.gateNum} 門</td>
+          <td>${g.par}</td>
+          <td><input type="number" min="0" max="20" class="admin-edit-input" id="editStA-${idx}" value="${g.stA || 0}" /></td>
+          <td>
+            <select id="editDone-${idx}" style="padding:4px; margin:0; font-size:12px;">
+              <option value="1" ${g.doneA ? 'selected' : ''}>✅已過門</option>
+              <option value="0" ${!g.doneA ? 'selected' : ''}>未完成</option>
+            </select>
+          </td>
+        </tr>`;
+      });
+    }
+    editHtml += `</table>`;
+
+    document.getElementById("tileModalBody").innerHTML = editHtml;
+    document.getElementById("tileAdminBtnGroup").classList.add("hidden");
+    document.getElementById("tileAdminSaveGroup").classList.remove("hidden");
+  }
+
+  async function saveAdminDirectEdit() {
+    if (!activeBoardEventId || !selectedTileKey || !db) return;
+    const item = latestBoardParticipants[selectedTileKey];
+    if (!item || !Array.isArray(item.gates)) return;
+
+    const isFw = item.mode && item.mode.includes("fairway");
+    let totalStrokes = 0, completedPar = 0, completedCount = 0;
+    let fwScoreA = 0, fwScoreB = 0, fwTies = 0;
+
+    const updatedGates = item.gates.map((g, idx) => {
+      const newStA = Math.max(0, parseInt(document.getElementById(`editStA-${idx}`).value) || 0);
+      if (isFw) {
+        const newStB = Math.max(0, parseInt(document.getElementById(`editStB-${idx}`).value) || 0);
+        const newWin = document.getElementById(`editWin-${idx}`).value || null;
+        if (newWin) completedCount++;
+        if (newWin === "A") fwScoreA++;
+        else if (newWin === "B") fwScoreB++;
+        else if (newWin === "T") fwTies++;
+        return {
+          ...g,
+          stA: newStA,
+          stB: newStB,
+          doneA: newStA > 0,
+          doneB: newStB > 0,
+          winner: newWin
+        };
+      } else {
+        const isDone = document.getElementById(`editDone-${idx}`).value === "1";
+        if (isDone) {
+          completedCount++;
+          totalStrokes += newStA;
+          completedPar += g.par;
+        }
+        return {
+          ...g,
+          stA: newStA,
+          doneA: isDone
+        };
+      }
+    });
+
+    const newSummary = {
+      ...(item.summary || {}),
+      totalStrokes,
+      completedPar,
+      toPar: totalStrokes - completedPar,
+      completedCount,
+      totalGates: updatedGates.length,
+      fwScoreA,
+      fwScoreB,
+      fwTies
+    };
+
+    try {
+      await db.ref(`events/${activeBoardEventId}/participants/${selectedTileKey}`).update({
+        gates: updatedGates,
+        summary: newSummary,
+        adminEditedAt: Date.now(),
+        updatedAt: Date.now()
+      });
+      alert("✅ 後台成績已更新，即時排名榜已同步重算！");
+      openTileDetail(selectedTileKey);
+    } catch (err) {
+      alert("❌ 儲存失敗：" + err.message);
+    }
   }
 
   function closeTileDetailModal() {
@@ -2835,7 +3230,12 @@
 
   async function adminUnlockParticipant() {
     if (!activeBoardEventId || !selectedTileKey || !db) return;
-    if (!confirm("確定要解鎖此組的已提交成績，讓球員重新修改並提交嗎？")) return;
+    const keyInput = prompt("🔑 請輸入「賽會開通密碼」以解鎖此組成績：");
+    if (keyInput === null) return;
+    if (keyInput.trim() !== MASTER_ADMIN_KEY) {
+      alert("❌ 賽會開通密碼錯誤！");
+      return;
+    }
 
     try {
       await db.ref(`events/${activeBoardEventId}/participants/${selectedTileKey}/status`).set("live");
@@ -2843,6 +3243,41 @@
       closeTileDetailModal();
     } catch (err) {
       alert("解鎖失敗：" + err.message);
+    }
+  }
+
+  async function adminDeleteWholeEvent() {
+    if (!activeBoardEventId || !db) return;
+    const keyInput = prompt(`⚠️ 警告：此操作將永久刪除賽事【${activeBoardEventId}】在雲端的所有成績與設定！\n\n請輸入「賽會開通密碼」確認刪除：`);
+    if (keyInput === null) return;
+    if (keyInput.trim() !== MASTER_ADMIN_KEY) {
+      alert("❌ 賽會開通密碼錯誤，無法刪除！");
+      return;
+    }
+
+    try {
+      if (activeBoardRef) {
+        activeBoardRef.off();
+        activeBoardRef = null;
+      }
+      await db.ref(`events/${activeBoardEventId}`).remove();
+      localStorage.removeItem(`woodball_save_${activeBoardEventId}`);
+      alert(`🗑️ 已成功清除賽事【${activeBoardEventId}】的所有雲端數據！`);
+
+      if (liveSession.eventId === activeBoardEventId) {
+        liveSession.isLiveEvent = false;
+        liveSession.eventId = null;
+        liveSession.lockedEventMode = null;
+        liveSession.participantKey = null;
+        applyEventModeLockUI();
+        document.getElementById("liveEventBanner").classList.add("hidden");
+      }
+      activeBoardEventId = null;
+      document.getElementById("lbContentArea").classList.add("hidden");
+      document.getElementById("lbLoginBox").classList.remove("hidden");
+      backToHome();
+    } catch (err) {
+      alert("刪除失敗：" + err.message);
     }
   }
 
@@ -2882,6 +3317,7 @@
     if (liveSession.isFinalLocked) {
       if (!confirm("你剛才的成績已鎖定提交，確定要開一場全新的比賽記錄嗎？")) return;
     }
+    localStorage.removeItem(getLocalStorageKey());
     liveSession.isFinalLocked = false;
     liveSession.participantKey = null;
     backToHome();
