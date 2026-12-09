@@ -125,6 +125,7 @@
     .subj-grid-6 button { padding: 10px 4px; font-size: 12px; }
     .admin-edit-input { width: 54px !important; padding: 5px 4px !important; margin-bottom: 0 !important; text-align: center; font-size: 13px !important; font-weight: 700; }
     .org-item-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .trivia-formula { background: var(--card); border: 1px dashed var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--primary); font-weight: 700; margin: 6px 0 8px; }
   </style>
 </head>
 <body>
@@ -251,10 +252,61 @@
         <button class="btn btn-ghost" style="font-size: 13px;" onclick="showAdmin()">⚙️ 建場設定</button>
         <button class="btn btn-accent" style="font-size: 13px;" onclick="openLiveBoardModal()">🏆 實時看板</button>
       </div>
-      <div class="two-col-actions">
+      <div class="two-col-actions" style="margin-bottom: 8px;">
         <button class="btn btn-ghost" style="font-size: 12.5px; border-color: var(--purple); color: var(--purple);" onclick="openOrgRegisterModal()">📝 申請賽會帳號</button>
         <button class="btn btn-ghost" style="font-size: 12.5px; border-color: var(--warning); color: var(--warning);" onclick="openSuperAdminModal()">👑 總管理員審批</button>
       </div>
+      <button class="btn btn-ghost" style="font-size: 13px; border-color: var(--primary); color: var(--primary);" onclick="showTriviaPage()">💡 數據冷知識與公式</button>
+    </div>
+  </div>
+
+  <!-- 1b. 數據冷知識與公式獨立頁 -->
+  <div id="view-trivia" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+        <div>
+          <h2>💡 數據冷知識與公式</h2>
+          <p style="font-size: 12px; color: var(--muted);">一睇明戰報數字點計、計邊啲唔計邊啲</p>
+        </div>
+        <button class="btn btn-ghost" style="width:auto; padding: 7px 12px; font-size: 12px;" onclick="backToHome()">⬅️ 返回首頁</button>
+      </div>
+
+      <div class="sub-panel">
+        <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 4px;">1. OA% — Opening Accuracy %（開波直球率）</h3>
+        <div class="trivia-formula">公式：開波揀「直線 (S)」兼冇 OB 嘅門數 ÷ 有開波紀錄嘅總門數 × 100%</div>
+        <p style="font-size: 12.5px; line-height: 1.55; color: var(--text);">
+          • <strong>計邊啲：</strong>淨係睇每條球道嘅<strong>第 1 桿（開波）</strong>，一定要同時係「直線」而且「冇 OB」先計中 1 次。<br>
+          • <strong>唔計邊啲：</strong>推進、Set Ball、攻門、3 米罰球，或者完全未開波嘅球道。如果彎道刻意借左／借右走位，呢項扣分好正常，唔使太上心。
+        </p>
+      </div>
+
+      <div class="sub-panel">
+        <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 4px;">2. GIR% — Gate in Regulation %（標準桿攻門率）</h3>
+        <div class="trivia-formula">公式：喺「Par - 1」或以內入到攻門區（或直接過門）嘅門數 ÷ 有揮桿紀錄嘅門數 × 100%</div>
+        <p style="font-size: 12.5px; line-height: 1.55; color: var(--text);">
+          • <strong>計邊啲：</strong>例如 Par 4 球道，只要你用 <strong>3 桿或以內</strong> 行到攻門區（或者 4 桿或以內直接遠射過門）就算達標；中途有 OB 罰桿都會計入去。<br>
+          • <strong>唔計邊啲：</strong>去到攻門區之後推咗幾多桿先過門，唔計入 GIR%（嗰啲交俾下面 AGS 計）。
+        </p>
+      </div>
+
+      <div class="sub-panel">
+        <h3 style="font-size: 15px; color: var(--primary); margin-bottom: 4px;">3. AGS — Average of Gating Strokes（平均攻門桿數）</h3>
+        <div class="trivia-formula">公式：攻門階段 (GT) 總桿數 ÷ 有進入攻門階段嘅門數</div>
+        <p style="font-size: 12.5px; line-height: 1.55; color: var(--text);">
+          • <strong>計邊啲：</strong>專門計你入到攻門區之後嘅攻門桿數（包括「過門成功」、「攻門唔入／撞柱」、「攻門撞柱兼 OB」，同埋直接射入過門計 1 桿）。<br>
+          • <strong>唔計邊啲：</strong>開波、遠距離推進、<strong>Set Ball 調位桿數</strong>（Set Ball 歸落推進階段 AP，唔當正式攻門），同埋 <strong>3 米定點攻門罰球</strong>（3 米罰球會計入攻門偏向 bar，但唔會溝亂常規 AGS）。
+        </p>
+      </div>
+
+      <div class="sub-panel" style="margin-bottom: 14px;">
+        <h3 style="font-size: 15px; color: var(--warning); margin-bottom: 4px;">4. OB 次數同「左／直／右」偏向條點計？</h3>
+        <p style="font-size: 12.5px; line-height: 1.55; color: var(--text);">
+          • <strong>OB 總罰桿數：</strong>只要結果揀咗 OB（開波 OB、推進 OB、攻門撞柱兼 OB、Set Ball OB），每次計 <strong>1 次 OB</strong>。<br>
+          • <strong>偏向分佈條：</strong>分開「開波 (OS)」、「推進 / Set Ball (AP)」、「攻門 (GT)」三條獨立統計，你每桿撳邊個方向就計落邊條；唯獨 <strong>3 米罰球</strong> 嘅偏向會一併計入「攻門 (GT)」偏向條。
+        </p>
+      </div>
+
+      <button class="btn btn-primary" onclick="backToHome()">⬅️ 返回首頁</button>
     </div>
   </div>
 
@@ -720,6 +772,12 @@
     btn.innerText = inp.type === "password" ? "👁️" : "🙈";
   }
 
+  function showTriviaPage() {
+    hideAllMainViews();
+    document.getElementById("view-trivia").classList.remove("hidden");
+    updateTopBadge();
+  }
+
   // 驗證賽會或總管理員權限（建立賽事用）
   async function verifyOrganizerForCreation(orgIdRaw, pwdRaw) {
     const pwd = (pwdRaw || "").trim();
@@ -741,7 +799,6 @@
     if (org.status === "suspended") return { ok: false, msg: `⛔ 帳號【${orgId}】已被總管理員停用，如有疑問請聯絡總管理員。` };
     if (org.password !== pwd) return { ok: false, msg: `❌ 賽會帳號【${orgId}】的管理密碼錯誤！` };
 
-    // 檢查該賽會帳號目前同時保留的實時賽事數量上限
     const evSnap = await db.ref("events").once("value");
     const allEvents = evSnap.val() || {};
     let activeCount = 0;
@@ -800,7 +857,7 @@
     const agreed = document.getElementById("regAgreeRules").checked;
 
     if (!orgName || !contactName || !contactInfo) { alert("請填寫完整的主辦單位名稱、負責人姓名及聯絡方法！"); return; }
-    if (!orgId || orgId.length < 3 || orgId === "MASTER" || orgId === "SUPERADMIN") { alert("請輸入至少 3 個英文字母或數字作為「賽會帳號 ID」！") ; return; }
+    if (!orgId || orgId.length < 3 || orgId === "MASTER" || orgId === "SUPERADMIN") { alert("請輸入至少 3 個英文字母或數字作為「賽會帳號 ID」！"); return; }
     if (!pwd || pwd.length < 4) { alert("請設定至少 4 位數的自訂管理密碼！"); return; }
     if (!agreed) { alert("請先勾選同意《賽會管理員帳號申請與使用規則》！"); return; }
 
@@ -812,13 +869,7 @@
       }
 
       await db.ref(`organizers/${orgId}`).set({
-        orgId,
-        orgName,
-        contactName,
-        contactInfo,
-        password: pwd,
-        status: "pending",
-        createdAt: Date.now()
+        orgId, orgName, contactName, contactInfo, password: pwd, status: "pending", createdAt: Date.now()
       });
 
       alert(`✅ 賽會帳號申請已送出！\n\n• 申請帳號 ID：${orgId}\n• 主辦單位：${orgName}\n• 目前狀態：待審批 (Pending)\n\n請聯絡系統總管理員並提供你的帳號 ID【${orgId}】以完成審批開通。`);
@@ -844,10 +895,7 @@
 
   function unlockSuperAdminPanel() {
     const key = document.getElementById("superAdminKeyInput").value.trim();
-    if (key !== MASTER_ADMIN_KEY) {
-      alert("❌ 系統總管理員最高密碼錯誤！");
-      return;
-    }
+    if (key !== MASTER_ADMIN_KEY) { alert("❌ 系統總管理員最高密碼錯誤！"); return; }
     if (!db) { alert("❌ 雲端資料庫未連線"); return; }
 
     document.getElementById("superAdminLoginBox").classList.add("hidden");
@@ -871,7 +919,6 @@
       return;
     }
 
-    // 待審批排最前
     const sorted = keys.map(k => orgsObj[k]).sort((a, b) => {
       const rank = s => (s === "pending" ? 0 : s === "active" ? 1 : 2);
       return rank(a.status) - rank(b.status) || (b.createdAt || 0) - (a.createdAt || 0);
@@ -1279,16 +1326,8 @@
       try {
         if ((await db.ref(`events/${eventId}/meta`).once("value")).exists()) { alert(`❌ 賽事代碼【${eventId}】已存在，請改用新代碼！`); return; }
         const metaPayload = {
-          name: courseConfig.name,
-          pars: courseConfig.pars,
-          password: viewPwd,
-          eventMode: chosenEventMode,
-          ownerOrg: authRes.orgId,
-          ownerName: authRes.orgName,
-          fwRules,
-          rrTeams,
-          rrFixtures,
-          createdAt: Date.now()
+          name: courseConfig.name, pars: courseConfig.pars, password: viewPwd, eventMode: chosenEventMode,
+          ownerOrg: authRes.orgId, ownerName: authRes.orgName, fwRules, rrTeams, rrFixtures, createdAt: Date.now()
         };
         await db.ref(`events/${eventId}/meta`).set(metaPayload);
 
@@ -1311,7 +1350,7 @@
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => alert(msg)).catch(() => prompt("請複製連結：", text));
     else prompt("請複製連結：", text);
   }
-  function hideAllMainViews() { ["view-home", "view-admin", "view-play", "view-stats", "view-liveboard"].forEach(id => document.getElementById(id).classList.add("hidden")); }
+  function hideAllMainViews() { ["view-home", "view-trivia", "view-admin", "view-play", "view-stats", "view-liveboard"].forEach(id => document.getElementById(id).classList.add("hidden")); }
   function backToHome() { hideAllMainViews(); document.getElementById("view-home").classList.remove("hidden"); updateTopBadge(); }
 
   async function startMatch() {
