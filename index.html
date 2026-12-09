@@ -1932,7 +1932,7 @@
     document.getElementById("statOADetail").innerText = `${oaSuccess}/${oaDenom} 次開波直線無OB`;
     document.getElementById("statGIR").innerText = `${girDenom > 0 ? Math.round((girSuccess / girDenom) * 100) : 0}%`;
     document.getElementById("statGIRDetail").innerText = `${girSuccess}/${girDenom} 門準時進攻門區`;
-    document.getElementById("statGSH").innerText = `${gatingGateDenom > 0 ? (totalGatingStrokes / gatingGateDenom).toFixed(2) : "0.00"} 桿`;
+    document.getElementById("statAGS").innerText = `${gatingGateDenom > 0 ? (totalGatingStrokes / gatingGateDenom).toFixed(2) : "0.00"} 桿`;
     document.getElementById("statOneGate").innerText = `一桿過門率: ${gatingGateDenom > 0 ? Math.round((oneGateCount / gatingGateDenom) * 100) : 0}%`;
     document.getElementById("statOBCount").innerText = `${obPenalties} 次`;
     document.getElementById("statWhatIf").innerText = fwMode ? `${subj.side}方總桿數: ${totalStrokes}桿` : `無OB模擬成績: ${totalStrokes - obPenalties} 桿`;
