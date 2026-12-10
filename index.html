@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Woodball Caddie & Stats</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
-  // ====== 帳號中心（名下 6 個實時賽事管理）＋ 個人過往打波紀錄與綜合分析 ======
+  // ====== 帳號中心（名下 6 個實時賽事管理）＋ 個人過往打波紀錄與綜合分析（無帳號上限5筆・有帳號上限50筆） ======
+  const MAX_GUEST_HISTORY = 5;
+  const MAX_ACCOUNT_HISTORY = 50;
   let currentAccountOrg = null; // { orgId, orgName, password }
   let currentHistoryFilter = "all";
   let cachedCareerRecords = [];
@@ -19,7 +21,8 @@
   }
 
   function saveLocalHistoryList(list) {
-    try { localStorage.setItem("woodball_career_history_v1", JSON.stringify(list.slice(0, 200))); } catch (e) {}
+    const cap = currentAccountOrg ? MAX_ACCOUNT_HISTORY : MAX_GUEST_HISTORY;
+    try { localStorage.setItem("woodball_career_history_v1", JSON.stringify(list.slice(0, cap))); } catch (e) {}
   }
 
   function archiveCurrentRoundToCareer() {
@@ -45,12 +48,31 @@
 
     const list = getLocalHistoryList();
     const existIdx = list.findIndex(x => x.recordId === recordId);
-    if (existIdx >= 0) list[existIdx] = entry;
-    else list.unshift(entry);
-    saveLocalHistoryList(list);
+    const maxCap = currentAccountOrg ? MAX_ACCOUNT_HISTORY : MAX_GUEST_HISTORY;
+
+    if (existIdx >= 0) {
+      list[existIdx] = entry;
+      saveLocalHistoryList(list);
+    } else {
+      if (!currentAccountOrg && list.length >= MAX_GUEST_HISTORY) {
+        alert(`⚠️ 無帳號本機紀錄已達上限（最多儲存最近 ${MAX_GUEST_HISTORY} 筆）！\n\n系統將自動覆蓋最舊的一筆紀錄。建議先按「📄 匯出 PDF 戰報」或登入帳號（上限 ${MAX_ACCOUNT_HISTORY} 筆）保存完整紀錄！`);
+      } else if (currentAccountOrg && cachedCareerRecords.length >= MAX_ACCOUNT_HISTORY) {
+        alert(`⚠️ 帳號打波紀錄已達上限（最多 ${MAX_ACCOUNT_HISTORY} 筆）！\n\n系統將自動覆蓋最舊的一筆紀錄。建議先前往「📂 帳號中心」匯出 PDF 或 Excel 綜合報告備份！`);
+      }
+      list.unshift(entry);
+      saveLocalHistoryList(list.slice(0, maxCap));
+    }
 
     if (currentAccountOrg && db) {
-      db.ref(`organizerHistory/${currentAccountOrg.orgId}/${recordId}`).set(entry).catch(() => {});
+      db.ref(`organizerHistory/${currentAccountOrg.orgId}`).once("value").then(snap => {
+        const obj = snap.val() || {};
+        const arr = Object.values(obj).filter(x => x && x.recordId !== recordId).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        arr.unshift(entry);
+        const trimmed = arr.slice(0, MAX_ACCOUNT_HISTORY);
+        const newMap = {};
+        trimmed.forEach(item => { newMap[item.recordId] = item; });
+        db.ref(`organizerHistory/${currentAccountOrg.orgId}`).set(newMap).catch(() => {});
+      }).catch(() => {});
     }
   }
 
@@ -65,16 +87,10 @@
     } else {
       document.getElementById("accLoginBox").classList.remove("hidden");
       document.getElementById("accLoggedHeader").classList.add("hidden");
-      cachedCareerRecords = getLocalHistoryList();
+      cachedCareerRecords = getLocalHistoryList().slice(0, MAX_GUEST_HISTORY);
       switchAccountTab("history");
       renderCareerAnalytics();
     }
-  }
-
-  function openAccountOfflineHistoryOnly() {
-    cachedCareerRecords = getLocalHistoryList();
-    switchAccountTab("history");
-    renderCareerAnalytics();
   }
 
   async function loginAccountPortal() {
@@ -103,7 +119,7 @@
     document.getElementById("accLoginBox").classList.remove("hidden");
     document.getElementById("accLoggedHeader").classList.add("hidden");
     document.getElementById("accInputPwd").value = "";
-    cachedCareerRecords = getLocalHistoryList();
+    cachedCareerRecords = getLocalHistoryList().slice(0, MAX_GUEST_HISTORY);
     renderCareerAnalytics();
     renderAccountEventsList([]);
   }
@@ -119,7 +135,7 @@
   async function loadAccountData() {
     const localList = getLocalHistoryList();
     if (!currentAccountOrg || !db) {
-      cachedCareerRecords = localList;
+      cachedCareerRecords = localList.slice(0, MAX_GUEST_HISTORY);
       renderCareerAnalytics();
       renderAccountEventsList([]);
       return;
@@ -139,13 +155,33 @@
     document.getElementById("accQuotaLabel").innerText = `名下實時賽事：${myEvents.length} / ${MAX_EVENTS_PER_ORG} 個`;
     renderAccountEventsList(myEvents);
 
-    // 2. 合併雲端歷史紀錄與本機紀錄
+    // 2. 合併雲端歷史紀錄與本機紀錄（上限 50 筆）
     const cloudSnap = await db.ref(`organizerHistory/${currentAccountOrg.orgId}`).once("value");
     const cloudObj = cloudSnap.val() || {};
     const mergedMap = {};
-    localList.forEach(item => { mergedMap[item.recordId] = item; });
+    localList.forEach(item => { if (item && item.recordId) mergedMap[item.recordId] = item; });
     Object.values(cloudObj).forEach(item => { if (item && item.recordId) mergedMap[item.recordId] = item; });
-    cachedCareerRecords = Object.values(mergedMap).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    const sorted = Object.values(mergedMap).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, MAX_ACCOUNT_HISTORY);
+    cachedCareerRecords = sorted;
+
+    // 同步合併後的清單回雲端與本機
+    const syncMap = {};
+    sorted.forEach(item => { syncMap[item.recordId] = item; });
+    db.ref(`organizerHistory/${currentAccountOrg.orgId}`).set(syncMap).catch(() => {});
+    saveLocalHistoryList(sorted);
+
+    renderCareerAnalytics();
+  }
+
+  async function deleteCareerRecord(recordId) {
+    if (!confirm("確定要刪除這筆打波紀錄嗎？（刪除後無法復原）")) return;
+    const localUpdated = getLocalHistoryList().filter(x => x.recordId !== recordId);
+    saveLocalHistoryList(localUpdated);
+    cachedCareerRecords = cachedCareerRecords.filter(x => x.recordId !== recordId);
+
+    if (currentAccountOrg && db) {
+      try { await db.ref(`organizerHistory/${currentAccountOrg.orgId}/${recordId}`).remove(); } catch (e) {}
+    }
     renderCareerAnalytics();
   }
 
@@ -206,6 +242,23 @@
   }
 
   function renderCareerAnalytics() {
+    const maxCap = currentAccountOrg ? MAX_ACCOUNT_HISTORY : MAX_GUEST_HISTORY;
+    const totalStored = cachedCareerRecords.length;
+    const quotaBanner = document.getElementById("histQuotaBanner");
+    const quotaText = document.getElementById("histQuotaStatusText");
+
+    if (totalStored >= maxCap) {
+      quotaBanner.style.borderLeftColor = "var(--danger)";
+      quotaBanner.style.background = "var(--danger-soft)";
+      quotaText.innerHTML = `<strong style="color:var(--danger);">已達儲存上限（${totalStored} / ${maxCap} 筆）！</strong> 再儲存新場次將會覆蓋最舊紀錄，建議立即按下方「📄 匯出 PDF」或「📊 匯出 Excel」備份，或刪除無用舊紀錄。`;
+    } else {
+      quotaBanner.style.borderLeftColor = "var(--accent)";
+      quotaBanner.style.background = "var(--accent-soft)";
+      quotaText.innerText = currentAccountOrg
+        ? `已登入帳號儲存：${totalStored} / ${MAX_ACCOUNT_HISTORY} 筆（達上限前建議匯出 PDF 留底）`
+        : `未登入本機儲存：${totalStored} / ${MAX_GUEST_HISTORY} 筆（登入帳號可擴充至 ${MAX_ACCOUNT_HISTORY} 筆）`;
+    }
+
     const filtered = cachedCareerRecords.filter(r => {
       if (currentHistoryFilter === "live") return !!r.isLive;
       if (currentHistoryFilter === "offline") return !r.isLive;
@@ -213,7 +266,8 @@
     });
 
     const roundCount = filtered.length;
-    let totalGates = 0, strokeRounds = 0, sumStrokes = 0, sumToPar = 0, sumOA = 0, sumGIR = 0, sumAGS = 0, agsCount = 0, sumOB = 0;
+    let totalGates = 0, strokeRounds = 0, sumStrokes = 0, sumToPar = 0, sumOA = 0, sumGIR = 0, sumAGS = 0, agsCount = 0;
+    let sumOB = 0, sumOBLeft = 0, sumOBStraight = 0, sumOBRight = 0;
 
     filtered.forEach(r => {
       const s = r.summary || {};
@@ -221,6 +275,9 @@
       sumOA += (s.oaPct || 0);
       sumGIR += (s.girPct || 0);
       sumOB += (s.obCount || 0);
+      sumOBLeft += (s.obLeft || 0);
+      sumOBStraight += (s.obStraight || 0);
+      sumOBRight += (s.obRight || 0);
       const agsNum = parseFloat(s.ags);
       if (!isNaN(agsNum) && agsNum > 0) { sumAGS += agsNum; agsCount++; }
       if (!r.mode?.includes("fairway") && (s.completedCount || 0) > 0) {
@@ -250,19 +307,25 @@
     document.getElementById("histAvgOA").innerText = `${avgOA}%`;
     document.getElementById("histAvgGIR").innerText = `綜合 GIR%: ${avgGIR}%`;
     document.getElementById("histAvgAGS").innerText = avgAGS;
-    document.getElementById("histTotalOB").innerText = `累積 OB: ${sumOB} 次`;
+    document.getElementById("histTotalOB").innerText = `總 OB ${sumOB} 次（左 ${sumOBLeft} / 直 ${sumOBStraight} / 右 ${sumOBRight}）`;
 
     const adviceEl = document.getElementById("histCoachAdvice");
     if (roundCount === 0) {
       adviceEl.innerHTML = `<strong>💡 綜合訓練建議：</strong><br>暫時未有打波紀錄。每完成一場練波或比賽（按「賽後戰報」），系統會自動將數據歸檔到此處為你分析強弱項！`;
     } else {
       const tips = [];
-      if (avgOA < 65) tips.push(`• <strong>開波穩定度（OA% ${avgOA}%）：</strong>開波直線率仍有提升空間，建議下次練波先集中練習瞄準線與收桿軌跡，減少開波偏離與 OB。`);
+      if (avgOA < 65) tips.push(`• <strong>開波穩定度（OA% ${avgOA}%）：</strong>開波直線率仍有提升空間，建議下次練波先集中練習瞄準線與收桿軌跡。`);
       else tips.push(`• <strong>開波表現穩健（OA% ${avgOA}%）：</strong>開波直球率理想，能為第二桿創造良好攻門角度。`);
+
+      if (sumOB > 0) {
+        let obSideHint = "";
+        if (sumOBLeft > sumOBRight && sumOBLeft > sumOBStraight) obSideHint = `（左 OB 佔 ${sumOBLeft} 次較多，建議留意揮桿過度向左拉 Pull）`;
+        else if (sumOBRight > sumOBLeft && sumOBRight > sumOBStraight) obSideHint = `（右 OB 佔 ${sumOBRight} 次較多，建議留意揮桿向右推 Push）`;
+        tips.push(`• <strong>OB 失誤分布（總共 ${sumOB} 次：左 OB ${sumOBLeft} / 直 OB ${sumOBStraight} / 右 OB ${sumOBRight}）：</strong>${obSideHint || '建議窄球道優先保安全落點。'}`);
+      }
 
       if (avgGIR < 55) tips.push(`• <strong>中距離推進與上攻門區（GIR% ${avgGIR}%）：</strong>上攻門區效率偏低，建議加強 15–30 米中距離控力與 Set Ball 落點精準度。`);
       if (parseFloat(avgAGS) > 1.75) tips.push(`• <strong>攻門終結能力（AGS ${avgAGS} 桿）：</strong>平均攻門桿數偏高，下次練波建議撥出更多時間專練 3 米內定點推桿過門。`);
-      if (sumOB / roundCount >= 1.5) tips.push(`• <strong>失誤控制（場均 ${(sumOB / roundCount).toFixed(1)} 次 OB）：</strong>OB 罰桿消耗較多桿數，窄球道或長球道建議優先保安全落點。`);
       if (tips.length === 1) tips.push(`• <strong>整體狀態均衡：</strong>各項指標均處於良好水平，可模擬比賽壓力進行 12 門連貫計分訓練。`);
       adviceEl.innerHTML = `<strong>💡 綜合數據分析與下一步練習方向：</strong><br>${tips.join("<br>")}`;
     }
@@ -276,16 +339,20 @@
       const s = r.summary || {};
       const isFw = r.mode?.includes("fairway");
       const scoreBadge = isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : `${s.totalStrokes || 0} 桿 (${s.toPar === 0 ? 'E' : (s.toPar > 0 ? '+' + s.toPar : s.toPar)})`;
+      const obDetail = `OB:${s.obCount || 0}(左${s.obLeft || 0}/直${s.obStraight || 0}/右${s.obRight || 0})`;
       return `
         <div class="org-item-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
             <strong style="font-size:13.5px;">${r.courseName}</strong>
-            <span class="status-pill ${r.isLive ? 'status-final' : 'status-pending'}">${r.isLive ? '🏆 賽事' : '🟢 練波'}</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="status-pill ${r.isLive ? 'status-final' : 'status-pending'}">${r.isLive ? '🏆 賽事' : '🟢 練波'}</span>
+              <button type="button" class="mini-toggle-btn hist-del-btn" style="color:var(--danger); border-color:var(--danger); padding:2px 7px; font-size:11px;" onclick="deleteCareerRecord('${r.recordId}')">🗑️ 刪除</button>
+            </div>
           </div>
           <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">${r.dateStr} ｜ ${r.title}</div>
-          <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
             <span style="font-size:13px; font-weight:800; color:var(--primary);">${scoreBadge}</span>
-            <span style="font-size:11.5px; color:var(--muted);">OA ${s.oaPct || 0}% ｜ GIR ${s.girPct || 0}% ｜ AGS ${s.ags || '0.00'}</span>
+            <span style="font-size:11px; color:var(--muted);">OA ${s.oaPct || 0}% ｜ GIR ${s.girPct || 0}% ｜ AGS ${s.ags || '0.00'} ｜ ${obDetail}</span>
           </div>
         </div>
       `;
@@ -300,7 +367,7 @@
       ["WOODBALL CADDIE & STATS — 個人生涯與訓練綜合數據總表"],
       [`匯出時間：${new Date().toLocaleString("zh-HK")} ｜ 總場次：${cachedCareerRecords.length} 場`],
       [],
-      ["日期時間", "類型", "賽事/場地名稱", "參賽名稱", "賽制", "完成門數", "總桿 / 比數", "To Par / 勝方", "OA%", "GIR%", "AGS", "OB次數"]
+      ["日期時間", "類型", "賽事/場地名稱", "參賽名稱", "賽制", "完成門數", "總桿 / 比數", "To Par / 勝方", "OA%", "GIR%", "AGS", "總OB", "左OB", "直OB", "右OB"]
     ];
     cachedCareerRecords.forEach(r => {
       const s = r.summary || {}, isFw = r.mode?.includes("fairway");
@@ -309,13 +376,20 @@
         s.completedCount || r.gatesCount || 0,
         isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : (s.totalStrokes || 0),
         isFw ? (s.fwWinnerSide || "-") : (s.toPar === 0 ? "E" : (s.toPar > 0 ? `+${s.toPar}` : s.toPar)),
-        `${s.oaPct || 0}%`, `${s.girPct || 0}%`, s.ags || "0.00", s.obCount || 0
+        `${s.oaPct || 0}%`, `${s.girPct || 0}%`, s.ags || "0.00",
+        s.obCount || 0, s.obLeft || 0, s.obStraight || 0, s.obRight || 0
       ]);
     });
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws["!cols"] = [{wch:18},{wch:16},{wch:22},{wch:18},{wch:15},{wch:10},{wch:14},{wch:14},{wch:9},{wch:9},{wch:9},{wch:10}];
+    ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 14 } }];
+    ws["!cols"] = [{wch:18},{wch:16},{wch:22},{wch:18},{wch:15},{wch:10},{wch:14},{wch:14},{wch:9},{wch:9},{wch:9},{wch:8},{wch:8},{wch:8},{wch:8}];
     XLSX.utils.book_append_sheet(wb, ws, "過往打波綜合分析");
     XLSX.writeFile(wb, `Woodball_Career_Stats_${Date.now()}.xlsx`);
+  }
+
+  function exportCareerPDF() {
+    updatePrintDates();
+    window.print();
   }
 
   function updatePrintDates() {
@@ -1108,7 +1182,7 @@
     @media print {
       @page { size: A4 portrait; margin: 12mm 14mm; }
       body { background: #ffffff !important; color: #0f172a !important; max-width: 100% !important; padding: 0 !important; font-size: 12pt !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      .header, .modal-overlay, #view-home, #view-trivia, #view-admin, #view-play, #view-account { display: none !important; }
+      .header, .modal-overlay, #view-home, #view-trivia, #view-admin, #view-play, #accLoginBox, #accTabHistoryBtn, #accTabEventsBtn, .hist-del-btn { display: none !important; }
       .btn, #liveSubmitBox, #statsSubjectTabs, #lbLoginBox { display: none !important; }
       .print-only-banner { display: flex !important; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #064e3b 0%, #047857 100%) !important; color: #ffffff !important; padding: 14px 18px; border-radius: 10px; margin-bottom: 14px; }
       .print-only-banner * { color: #ffffff !important; }
@@ -1894,6 +1968,7 @@
 
   <!-- 11. 帳號中心：名下實時賽事管理 (上限6個) ＋ 過往打波紀錄與綜合技術分析 -->
   <div id="view-account" class="hidden">
+    <div class="print-only-banner"><div><div style="font-size:11px;opacity:0.85;letter-spacing:1px;">WOODBALL CADDIE & STATS • CAREER ANALYTICS</div><div style="font-size:18px;font-weight:900;margin-top:2px;">個人打波紀錄與綜合技術分析報告</div></div><div style="text-align:right;font-size:11px;">匯出日期：<span class="print-date-span"></span></div></div>
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
         <div>
@@ -1919,10 +1994,7 @@
             </div>
           </div>
         </div>
-        <div class="two-col-actions">
-          <button class="btn btn-primary" style="font-size:13px;" onclick="loginAccountPortal()">🔓 登入帳號</button>
-          <button class="btn btn-ghost" style="font-size:13px;" onclick="openAccountOfflineHistoryOnly()">📊 免登入睇本機紀錄</button>
-        </div>
+        <button class="btn btn-primary" style="font-size:13.5px;" onclick="loginAccountPortal()">🔓 登入帳號</button>
       </div>
 
       <!-- 已登入帳號資訊列 -->
@@ -1942,6 +2014,10 @@
 
       <!-- 分頁 A：過往打波紀錄與綜合技術分析 -->
       <div id="accPanelHistory">
+        <div id="histQuotaBanner" class="info-callout" style="margin-bottom:12px; font-size:12px;">
+          📦 <strong>紀錄儲存配額：</strong><span id="histQuotaStatusText">本機模式 0 / 5 筆（登入已批核帳號可儲存最多 50 筆）</span>
+        </div>
+
         <div class="sub-panel" style="margin-bottom:12px;">
           <label>篩選場次類型：</label>
           <div class="three-col-inputs">
@@ -1955,14 +2031,17 @@
           <div class="stat-box"><div class="stat-label">累積場次 / 總門數</div><div class="stat-val" id="histTotalRounds">0 場</div><div class="stat-label" id="histTotalGates">共 0 門</div></div>
           <div class="stat-box"><div class="stat-label">平均每門桿數 / To Par</div><div class="stat-val" id="histAvgPerGate">-</div><div class="stat-label" id="histAvgToPar">-</div></div>
           <div class="stat-box"><div class="stat-label">綜合開波直球率 (OA%)</div><div class="stat-val" id="histAvgOA">0%</div><div class="stat-label" id="histAvgGIR">GIR%: 0%</div></div>
-          <div class="stat-box"><div class="stat-label">綜合平均攻門 (AGS)</div><div class="stat-val" id="histAvgAGS">0.00</div><div class="stat-label" id="histTotalOB">累積 OB: 0 次</div></div>
+          <div class="stat-box"><div class="stat-label">綜合平均攻門 (AGS)</div><div class="stat-val" id="histAvgAGS">0.00</div><div class="stat-label" id="histTotalOB">總 OB: 0 次 (左0 / 直0 / 右0)</div></div>
         </div>
 
         <div class="coach-tip" id="histCoachAdvice" style="margin-bottom: 14px;"></div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
           <h3 style="font-size:15px;">📋 歷史打波紀錄明細</h3>
-          <button class="btn btn-accent" style="width:auto; padding:6px 10px; font-size:12px;" onclick="exportCareerExcel()">📊 匯出綜合 Excel</button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-accent" style="width:auto; padding:6px 10px; font-size:12px;" onclick="exportCareerExcel()">📊 匯出 Excel</button>
+            <button class="btn btn-purple" style="width:auto; padding:6px 10px; font-size:12px;" onclick="exportCareerPDF()">📄 匯出 PDF</button>
+          </div>
         </div>
         <div id="histRecordsList"></div>
       </div>
@@ -3726,7 +3805,8 @@
 
   function computeMetricsSummary() {
     const fwMode = isFairwayMode();
-    let totalStrokes = 0, completedPar = 0, completedCount = 0, oaSuccess = 0, oaDenom = 0, girSuccess = 0, girDenom = 0, totalGatingStrokes = 0, gatingGateDenom = 0, obCount = 0;
+    let totalStrokes = 0, completedPar = 0, completedCount = 0, oaSuccess = 0, oaDenom = 0, girSuccess = 0, girDenom = 0, totalGatingStrokes = 0, gatingGateDenom = 0;
+    let obCount = 0, obLeft = 0, obStraight = 0, obRight = 0;
     matchState.gates.forEach(g => {
       const stA = getGateNetStrokes(g.shotsA);
       if (fwMode) { if (g.winner !== null) completedCount++; }
@@ -3741,7 +3821,12 @@
         if (!isQuick) {
           let sb = 0, rg = false, di = false, gc = 0;
           g.shotsA.forEach(s => {
-            if (s.result.includes("ob")) obCount++;
+            if (s.result.includes("ob")) {
+              obCount++;
+              if (s.dir === "L") obLeft++;
+              else if (s.dir === "R") obRight++;
+              else if (s.dir === "S") obStraight++;
+            }
             if (["hole_in_one", "chip_in", "goal_5m"].includes(s.result)) { di = true; rg = true; gc++; }
             else if (s.phase === "GT") { rg = true; gc++; }
             else if (!rg) { sb += (s.strokesAdded || 0); if (s.result === "to_gating") rg = true; }
@@ -3756,7 +3841,8 @@
       totalStrokes, completedPar, toPar: totalStrokes - completedPar, completedCount, totalGates: matchState.gates.length,
       fwScoreA: fw.scoreA || 0, fwScoreB: fw.scoreB || 0, fwTies: fw.ties || 0, fwWinnerSide: fw.winnerSide || null, fwWinMethod: fw.winMethod || "",
       oaPct: oaDenom > 0 ? Math.round((oaSuccess / oaDenom) * 100) : 0, girPct: girDenom > 0 ? Math.round((girSuccess / girDenom) * 100) : 0,
-      ags: gatingGateDenom > 0 ? (totalGatingStrokes / gatingGateDenom).toFixed(2) : "0.00", obCount
+      ags: gatingGateDenom > 0 ? (totalGatingStrokes / gatingGateDenom).toFixed(2) : "0.00",
+      obCount, obLeft, obStraight, obRight
     };
   }
 
@@ -3847,7 +3933,8 @@
       document.getElementById("reportCourseInfo").innerText = `${courseConfig.name}（第 ${matchState.startGateNum} 門開賽）`;
     }
 
-    let totalStrokes = 0, totalPar = 0, oaSuccess = 0, oaDenom = 0, girSuccess = 0, girDenom = 0, totalGatingStrokes = 0, gatingGateDenom = 0, oneGateCount = 0, obPenalties = 0;
+    let totalStrokes = 0, totalPar = 0, oaSuccess = 0, oaDenom = 0, girSuccess = 0, girDenom = 0, totalGatingStrokes = 0, gatingGateDenom = 0, oneGateCount = 0;
+    let obPenalties = 0, obLeft = 0, obStraight = 0, obRight = 0;
     const dirStats = { OS: { L:0, S:0, R:0, total:0 }, AP: { L:0, S:0, R:0, total:0 }, GT: { L:0, S:0, R:0, total:0 } };
 
     playedGates.forEach(g => {
@@ -3858,7 +3945,12 @@
 
       rel.forEach(s => {
         if (s.dir && dirStats[s.phase]) { dirStats[s.phase][s.dir]++; dirStats[s.phase].total++; }
-        if (s.result.includes("ob")) obPenalties++;
+        if (s.result.includes("ob")) {
+          obPenalties++;
+          if (s.dir === "L") obLeft++;
+          else if (s.dir === "R") obRight++;
+          else if (s.dir === "S") obStraight++;
+        }
       });
 
       if (!isQuick && sideShots[0] && sideShots[0].dir && (!subj.playerFilter || sideShots[0].shooter === subj.playerFilter)) {
@@ -3892,7 +3984,8 @@
     document.getElementById("statAGS").innerText = gatingGateDenom > 0 ? `${(totalGatingStrokes / gatingGateDenom).toFixed(2)} 桿` : "N/A";
     document.getElementById("statOneGate").innerText = gatingGateDenom > 0 ? `一桿過門率: ${Math.round((oneGateCount / gatingGateDenom) * 100)}%` : "-";
     document.getElementById("statOBCount").innerText = `${obPenalties} 次`;
-    document.getElementById("statWhatIf").innerText = fwMode ? `${subj.side}方總桿數: ${totalStrokes}桿` : `無OB模擬成績: ${Math.max(0, totalStrokes - obPenalties)} 桿`;
+    const obDirBreakdown = `左OB ${obLeft} ｜ 直OB ${obStraight} ｜ 右OB ${obRight}`;
+    document.getElementById("statWhatIf").innerText = fwMode ? `${obDirBreakdown}` : `${obDirBreakdown}（無OB模擬: ${Math.max(0, totalStrokes - obPenalties)}桿）`;
 
     renderDirBar("os", dirStats.OS); renderDirBar("ap", dirStats.AP); renderDirBar("gt", dirStats.GT);
     const half = Math.ceil(playedGates.length / 2), front = playedGates.slice(0, half), back = playedGates.slice(half);
@@ -3953,7 +4046,7 @@
         rows.push(["3 米定點攻門罰球驟死賽", "-", "-", "-", `${matchState.penaltyWinner} 方勝出`]);
       }
     } else {
-      rows.push(["總桿數", summary.totalStrokes, "To Par", summary.toPar === 0 ? "E" : (summary.toPar > 0 ? `+${summary.toPar}` : summary.toPar), "OB 次數", summary.obCount]);
+      rows.push(["總桿數", summary.totalStrokes, "To Par", summary.toPar === 0 ? "E" : (summary.toPar > 0 ? `+${summary.toPar}` : summary.toPar), "OB 統計", `總${summary.obCount}次 (左${summary.obLeft||0}/直${summary.obStraight||0}/右${summary.obRight||0})`]);
       rows.push(["OA% (開波直球率)", `${summary.oaPct}%`, "GIR% (標準桿攻門率)", `${summary.girPct}%`, "AGS (平均攻門桿數)", summary.ags]);
       rows.push([]);
       rows.push(["門數", "標準桿 (Par)", "總桿數", "差值 (To Par)", "備註"]);
