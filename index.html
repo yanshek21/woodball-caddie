@@ -382,6 +382,13 @@
     .bracket-slot.is-tbd { color: var(--muted); font-style: italic; }
     .bracket-slot-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
     .bracket-slot-score { font-weight: 900; font-variant-numeric: tabular-nums; flex-shrink: 0; min-width: 18px; text-align: right; }
+    /* Account Perks Showcase & Roster Library */
+    .account-perks-box { background: linear-gradient(155deg, rgba(200,138,69,0.14), rgba(43,182,115,0.09)); border: 1.5px solid var(--wood); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .perk-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 10px; }
+    .perk-item { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; line-height: 1.4; color: var(--text); }
+    .perk-item strong { color: var(--wood); }
+    .perk-item.highlight { background: rgba(200,138,69,0.12); border: 1px solid rgba(200,138,69,0.35); border-radius: 8px; padding: 6px 8px; }
+    .lib-pull-bar { background: rgba(200,138,69,0.09); border: 1px dashed var(--wood); border-radius: 10px; padding: 8px 9px; margin-bottom: 9px; }
     .sig-pad-wrap { position: relative; background: #ffffff; border: 1.5px dashed #94a3b8; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
     .sig-canvas { width: 100%; height: 115px; display: block; touch-action: none; cursor: crosshair; }
     .sig-watermark { position: absolute; left: 10px; bottom: 6px; font-size: 10.5px; color: #94a3b8; pointer-events: none; font-weight: 700; }
@@ -653,10 +660,47 @@
     </div>
 
     <div class="card">
-      <h3 style="margin-bottom: 6px;">場地設定與賽事中心</h3>
-      <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 12px; line-height: 1.5;">
-        平時練波唔使登入就用得；要搞比賽或者上雲端留 50 個紀錄先要開戶口。
-      </p>
+      <h3 style="margin-bottom: 8px;">場地設定與賽事中心</h3>
+
+      <!-- 未登入顯示：帳戶解鎖功能一覽（登入後自動收埋） -->
+      <div id="homeAccountPerksBanner" class="account-perks-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <strong style="font-size:13.5px; color:var(--wood);">🔑 免費開帳戶，解鎖全部正式賽事功能</strong>
+          <span class="wood-pill">訪客練波免費</span>
+        </div>
+        <div class="perk-list">
+          <div class="perk-item highlight">
+            <span>🏆</span>
+            <span><strong>Team Fairway 團體球道賽</strong>：自訂單／雙打點數、單／雙淘汰晉級鬼線圖、唔夠人支援「單打雙 (1打2)」同棄權判負</span>
+          </div>
+          <div class="perk-item">
+            <span>🏅</span>
+            <span><strong>Team Stroke 隊際總分榜</strong>：自訂院校／隊伍、每隊最佳 N 人自動計分＋一鍵 Excel</span>
+          </div>
+          <div class="perk-item">
+            <span>📚</span>
+            <span><strong>雲端名單資料庫</strong>：預先入定院校同球員名＋舊／新人標記，開新比賽隨時一撳抽人免重打</span>
+          </div>
+          <div class="perk-item">
+            <span>📋</span>
+            <span><strong>分組表 (Flight Sheet) ＋ 單機鎖定</strong>：一鍵「舊人帶新人＋拆隊」混編、同紙防多機互撞</span>
+          </div>
+          <div class="perk-item">
+            <span>📡</span>
+            <span><strong>同時管 6 個實時賽事 ＋ 50 筆雲端戰績</strong>：免密碼雙 QR 看板、大雨一鍵停賽／全場廣播＋已讀追蹤</span>
+          </div>
+        </div>
+        <div class="two-col-actions">
+          <button type="button" class="btn btn-primary" style="padding:9px; font-size:12.5px;" onclick="openAccountPortalModal()">🔑 登入帳戶</button>
+          <button type="button" class="btn btn-ghost" style="padding:9px; font-size:12.5px; border-color:var(--wood); color:var(--wood);" onclick="openOrgRegisterModal()">📝 申請免費帳號</button>
+        </div>
+      </div>
+
+      <!-- 已登入顯示：精簡歡迎條（唔霸位） -->
+      <div id="homeLoggedWelcomeBar" class="coach-tip hidden" style="margin-bottom:12px; padding:9px 11px; font-size:12.5px;">
+        👋 已登入：<strong id="homeLoggedWelcomeName">-</strong> ｜ 已解鎖 Team Fairway、實時賽事、50 筆雲端紀錄與下方「名單資料庫」
+      </div>
+
       <div class="home-tile-grid">
         <button type="button" class="home-tile-btn" onclick="showAdmin()">
           <span class="ht-icon">⚙️</span>
@@ -683,6 +727,29 @@
         <button type="button" class="home-subtle-link" onclick="openOrgRegisterModal()">📝 申請賽事帳號</button>
         <span style="color:var(--border);">|</span>
         <button type="button" class="home-subtle-link" onclick="openSuperAdminModal()">👑 總管理員審批</button>
+      </div>
+    </div>
+
+    <!-- 已登入專用：主頁底部「名單資料庫」（預設收摺，撳開即可預先入定院校同球員名） -->
+    <div id="homeRosterLibraryCard" class="card hidden" style="border-color: var(--wood);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer;" onclick="toggleHomeRosterLibrary()">
+        <div style="min-width:0;">
+          <div style="font-size:15px; font-weight:900; color:var(--wood);">📚 名單資料庫</div>
+          <div id="homeRosterLibrarySummary" style="font-size:12px; color:var(--muted); margin-top:2px;">預先入定院校同球員名，開賽隨時抽人（雲端同步）</div>
+        </div>
+        <button type="button" id="homeRosterLibraryToggleBtn" class="mini-toggle-btn" style="border-color:var(--wood); color:var(--wood); flex-shrink:0;" onclick="event.stopPropagation();toggleHomeRosterLibrary()">✏️ 展開編輯</button>
+      </div>
+
+      <div id="homeRosterLibraryBody" class="hidden" style="margin-top:12px; padding-top:12px; border-top:1px dashed var(--border);">
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px; line-height:1.45;">
+          喺度先入定常用學校／球會同球員名（按 <kbd>Enter</kbd> 即加），之後喺任何賽制編輯隊伍、單打或雙打都可以直接抽人用（亦可以抽落唔同臨時隊名）。
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <input type="text" id="libNewSchoolInput" placeholder="輸入院校／分組名，例如：HKBU / CUHK" style="margin-bottom:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();libAddSchool();}" />
+          <button type="button" class="btn btn-primary" style="width:auto; padding:0 14px; font-size:13px; flex-shrink:0;" onclick="libAddSchool()">+ 新增院校</button>
+        </div>
+        <div id="homeRosterLibraryList"></div>
+        <div id="libSyncStatusText" style="font-size:11.5px; color:var(--primary); margin-top:6px; text-align:right;"></div>
       </div>
     </div>
   </div>
@@ -2733,6 +2800,7 @@
         const hBtn = document.getElementById("headerLoginBtn");
         if (hBtn) hBtn.innerText = "👑 總管理員";
         updateManualSaveButtonLabel();
+        await syncHomeAccountAndLibraryUI(true);
         return;
       }
       if (!db) {
@@ -2740,6 +2808,7 @@
         const hBtn = document.getElementById("headerLoginBtn");
         if (hBtn) hBtn.innerText = `👤 ${saved.orgId}`;
         updateManualSaveButtonLabel();
+        await syncHomeAccountAndLibraryUI(true);
         return;
       }
       const snap = await db.ref(`organizers/${saved.orgId}`).once("value");
@@ -2749,8 +2818,10 @@
         const hBtn = document.getElementById("headerLoginBtn");
         if (hBtn) hBtn.innerText = `👤 ${saved.orgId}`;
         updateManualSaveButtonLabel();
+        await syncHomeAccountAndLibraryUI(true);
       } else {
         localStorage.removeItem(ACCOUNT_SESSION_KEY);
+        await syncHomeAccountAndLibraryUI(false);
       }
     } catch (e) {}
   }
@@ -6814,6 +6885,7 @@
       document.getElementById("accActiveOrgLabel").innerText = "👑 系統總管理員（全站權限）";
       const hBtn = document.getElementById("headerLoginBtn"); if (hBtn) hBtn.innerText = "👑 總管理員";
       await loadAccountData();
+      await syncHomeAccountAndLibraryUI(true);
       return;
     }
 
@@ -6833,6 +6905,7 @@
       document.getElementById("accActiveOrgLabel").innerText = `${currentAccountOrg.orgName} (${orgId})`;
       const hBtn = document.getElementById("headerLoginBtn"); if (hBtn) hBtn.innerText = `👤 ${orgId}`;
       await loadAccountData();
+      await syncHomeAccountAndLibraryUI(true);
     } catch (err) {
       alert("⚠️ 網絡或連線異常，已切換為本機紀錄模式（上限 5 個）：" + err.message);
       cachedCareerRecords = getLocalHistoryList().slice(0, MAX_GUEST_HISTORY);
@@ -6851,6 +6924,7 @@
     updateManualSaveButtonLabel();
     renderCareerAnalytics();
     renderAccountEventsList([]);
+    syncHomeAccountAndLibraryUI(false);
   }
 
   function switchAccountTab(tab) {
@@ -8229,19 +8303,34 @@
     const box = document.getElementById("rosterTeamsContainer");
     const m = rosterEditorCtx.eventMode;
 
-    // Case A: Double Stroke or Double Fairway -> Pairs Manager (隊員 A & 隊員 B 各自獨立舊人／新人標記)
+    const libFlat = getAccountRosterLibraryFlatMembers();
+    const libHasData = accountRosterLibrary.length > 0;
+
+    // Case A: Double Stroke or Double Fairway -> Pairs Manager (獨立舊人／新人 ＋ 從名單資料庫快揀隊員 A/B ＋ Enter即加)
     if (m === "double_stroke" || m === "double_fairway") {
-      inputBar.innerHTML = `<div class="org-item-card" style="margin-bottom:0;">
+      const pairPickOpts = (slotLbl) => `<option value="">（📥 從名單資料庫快揀${slotLbl}）</option>` + libFlat.map((u, idx) => {
+        const rl = u.role === "old" ? "·舊" : (u.role === "new" ? "·新" : "");
+        return `<option value="${idx}">[${escapeHtml(u.school)}${rl}] ${escapeHtml(u.name)}</option>`;
+      }).join("");
+      const libQuickRow = libFlat.length > 0 ? `<div class="lib-pull-bar" style="margin-bottom:8px;">
+        <div style="font-size:11px; font-weight:800; color:var(--wood); margin-bottom:5px;">📚 從「名單資料庫」快揀隊員（自動帶入姓名、舊／新人同院校）</div>
+        <div class="two-col-inputs">
+          <select onchange="rosterFillPairSlotFromLib(1, this.value); this.value='';" style="margin-bottom:0; padding:5px 6px; font-size:11.5px;">${pairPickOpts("隊員 A")}</select>
+          <select onchange="rosterFillPairSlotFromLib(2, this.value); this.value='';" style="margin-bottom:0; padding:5px 6px; font-size:11.5px;">${pairPickOpts("隊員 B")}</select>
+        </div>
+      </div>` : "";
+
+      inputBar.innerHTML = `${libQuickRow}<div class="org-item-card" style="margin-bottom:0;">
         <div style="display:flex; gap:5px; margin-bottom:6px;">
-          <input type="text" id="newPairP1" placeholder="隊員 A 姓名" style="margin-bottom:0; padding:7px 9px; font-size:13px;" />
+          <input type="text" id="newPairP1" placeholder="隊員 A 姓名" style="margin-bottom:0; padding:7px 9px; font-size:13px;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddPair();}" />
           <select id="newPairRole1" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:72px; flex-shrink:0;"><option value="old">舊人</option><option value="new">新人</option><option value="">無標</option></select>
         </div>
         <div style="display:flex; gap:5px; margin-bottom:6px;">
-          <input type="text" id="newPairP2" placeholder="隊員 B 姓名" style="margin-bottom:0; padding:7px 9px; font-size:13px;" />
+          <input type="text" id="newPairP2" placeholder="隊員 B 姓名" style="margin-bottom:0; padding:7px 9px; font-size:13px;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddPair();}" />
           <select id="newPairRole2" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:72px; flex-shrink:0;"><option value="new">新人</option><option value="old">舊人</option><option value="">無標</option></select>
         </div>
         <div style="display:flex; gap:5px;">
-          <input type="text" id="newPairTeam" placeholder="所屬院校／隊伍（選填）" style="margin-bottom:0; padding:7px 9px; font-size:12.5px;" />
+          <input type="text" id="newPairTeam" placeholder="所屬院校／隊伍（選填・按 Enter 即加）" style="margin-bottom:0; padding:7px 9px; font-size:12.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddPair();}" />
           <button type="button" class="btn btn-primary" style="width:auto; padding:0 14px; font-size:12.5px; flex-shrink:0;" onclick="rosterAddPair()">+ 加組合</button>
         </div>
       </div>`;
@@ -8269,10 +8358,28 @@
       return;
     }
 
-    // Case B: Single Fairway -> Simple Players List
+    // Case B: Single Fairway -> Simple Players List (+ 名單資料庫按校／單人抽入)
     if (m === "single_fairway") {
-      inputBar.innerHTML = `<div style="display:flex; gap:6px;">
-        <input type="text" id="newSfPlayerInput" placeholder="輸入參賽選手姓名（逗號可一次加多位）" style="margin-bottom:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddSingleFwPlayer();}" />
+      const existingSet = new Set((rosterEditorCtx.data.singlePlayers || []).map(x => x.trim().toLowerCase()));
+      const libBarSf = libHasData ? `<div class="lib-pull-bar">
+        <div style="font-size:11px; font-weight:800; color:var(--wood); margin-bottom:5px;">📚 從「名單資料庫」抽入單打選手</div>
+        <div style="display:flex; gap:5px; margin-bottom:5px;">
+          <select id="libPullSfSchoolSel" style="margin-bottom:0; padding:5px 7px; font-size:12px;">
+            <option value="">（按院校一次過匯入全部隊員）</option>
+            ${accountRosterLibrary.map((sc, i) => `<option value="${i}">${escapeHtml(sc.name)}（${(sc.members || []).length} 人）</option>`).join("")}
+          </select>
+          <button type="button" class="mini-toggle-btn" style="border-color:var(--wood); color:var(--wood); flex-shrink:0;" onclick="rosterPullSchoolToSingleFw()">+ 整校匯入</button>
+        </div>
+        ${libFlat.length > 0 ? `<select onchange="rosterPullOnePlayerToSingleFw(this.value); this.value='';" style="margin-bottom:0; padding:5px 7px; font-size:12px;">
+          <option value="">（或單獨抽入一位球員…）</option>
+          ${libFlat.map((u, i) => {
+            const added = existingSet.has(u.name.trim().toLowerCase());
+            return `<option value="${i}" ${added ? 'disabled' : ''}>[${escapeHtml(u.school)}] ${escapeHtml(u.name)}${added ? '（已加入）' : ''}</option>`;
+          }).join("")}
+        </select>` : ""}
+      </div>` : "";
+      inputBar.innerHTML = `${libBarSf}<div style="display:flex; gap:6px;">
+        <input type="text" id="newSfPlayerInput" placeholder="輸入參賽選手姓名（逗號可一次加多位，按 Enter 即加）" style="margin-bottom:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddSingleFwPlayer();}" />
         <button type="button" class="btn btn-primary" style="width:auto; padding:0 14px; font-size:13px; flex-shrink:0;" onclick="rosterAddSingleFwPlayer()">+ 加選手</button>
       </div>`;
       const sp = rosterEditorCtx.data.singlePlayers || [];
@@ -8287,18 +8394,31 @@
       return;
     }
 
-    // Case C: Single Stroke / 同Flight同紙 / Team Fairway -> Teams & Members
-    inputBar.innerHTML = `<div style="display:flex; gap:6px;">
-      <input type="text" id="newTeamNameInput" placeholder="輸入新隊名，例如：HKBU / CUHK / A隊" style="margin-bottom:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddTeam();}" />
+    // Case C: Single Stroke / 同Flight同紙 / Team Fairway -> Teams & Members (+ 名單資料庫整隊匯入 ＋ 每隊自由跨校抽人)
+    const libBarTeams = libHasData ? `<div class="lib-pull-bar">
+      <div style="font-size:11px; font-weight:800; color:var(--wood); margin-bottom:5px;">📚 從「名單資料庫」匯入（可直接按院校整隊匯入，亦可先自訂臨時隊名再逐隊抽人）</div>
+      <div style="display:flex; gap:5px;">
+        <select id="libPullTeamSchoolSel" style="margin-bottom:0; padding:5px 7px; font-size:12px;">
+          <option value="">（揀院校整隊匯入…）</option>
+          ${accountRosterLibrary.map((sc, i) => `<option value="${i}">${escapeHtml(sc.name)}（${(sc.members || []).length} 人）</option>`).join("")}
+        </select>
+        <button type="button" class="mini-toggle-btn" style="border-color:var(--wood); color:var(--wood); flex-shrink:0;" onclick="rosterPullWholeSchoolFromLib()">+ 匯入整隊</button>
+        <button type="button" class="mini-toggle-btn" style="border-color:var(--primary); color:var(--primary); flex-shrink:0;" onclick="rosterPullAllSchoolsFromLib()">📥 全匯入</button>
+      </div>
+    </div>` : "";
+    inputBar.innerHTML = `${libBarTeams}<div style="display:flex; gap:6px;">
+      <input type="text" id="newTeamNameInput" placeholder="輸入新隊名（例如：HKBU / 紅隊 / 混編A隊，按 Enter 即加）" style="margin-bottom:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddTeam();}" />
       <button type="button" class="btn btn-primary" style="width:auto; padding:0 14px; font-size:13px; flex-shrink:0;" onclick="rosterAddTeam()">+ 加隊</button>
     </div>`;
 
     const teams = rosterEditorCtx.data.teams || [];
     const showRoleHint = m !== "team_fairway";
     if (teams.length === 0) {
-      box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有隊伍。喺上面輸入隊名（例如 HKBU、CUHK）再撳「+ 加隊」，就可以逐隊加隊員${showRoleHint ? '並隨時撳「舊人 ↻ / 新人 ↻」微調，再去第 2 頁一鍵混編！' : '落去！'}</div>`;
+      box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有隊伍。喺上面輸入隊名（例如 HKBU、紅隊、A隊）按 Enter 加隊${libHasData ? '，或直接從上方「名單資料庫」匯入' : ''}，就可以逐隊加人！</div>`;
       return;
     }
+    const allPlacedMemberMap = {};
+    teams.forEach(tt => (tt.members || []).forEach(nm => { allPlacedMemberMap[nm.trim().toLowerCase()] = tt.name; }));
     box.innerHTML = teams.map((t, tIdx) => {
       const members = Array.isArray(t.members) ? t.members : [];
       const roles = Array.isArray(t.roles) ? t.roles : [];
@@ -8326,8 +8446,18 @@
               }).join("")
           }
         </div>
+        ${libFlat.length > 0 ? `<div style="margin-bottom:6px;">
+          <select onchange="rosterPullMemberFromLibToTeam(${tIdx}, this.value); this.value='';" style="margin-bottom:0; padding:5px 7px; font-size:11.5px; border-style:dashed; border-color:var(--wood);">
+            <option value="">📥 從「名單資料庫」直接抽人落【${escapeHtml(t.name)}】（可跨校混抽）…</option>
+            ${libFlat.map((u, uIdx) => {
+              const inTeam = allPlacedMemberMap[u.name.trim().toLowerCase()];
+              const rl = u.role === "old" ? "·舊" : (u.role === "new" ? "·新" : "");
+              return `<option value="${uIdx}" ${inTeam ? 'disabled' : ''}>[${escapeHtml(u.school)}${rl}] ${escapeHtml(u.name)}${inTeam ? '（已喺 ' + escapeHtml(inTeam) + '）' : ''}</option>`;
+            }).join("")}
+          </select>
+        </div>` : ""}
         <div style="display:flex; gap:5px;">
-          <input type="text" id="rosterAddMem-${tIdx}" placeholder="輸入隊員（逗號可一次加多位）" style="margin-bottom:0; padding:7px 8px; font-size:12.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddMember(${tIdx});}" />
+          <input type="text" id="rosterAddMem-${tIdx}" placeholder="手打隊員（逗號可一次加多位，按 Enter 即加）" style="margin-bottom:0; padding:7px 8px; font-size:12.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddMember(${tIdx});}" />
           ${showRoleHint ? `<select id="rosterAddMemRole-${tIdx}" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:64px; flex-shrink:0;"><option value="old">舊人</option><option value="new">新人</option><option value="">無標</option></select>` : `<input type="hidden" id="rosterAddMemRole-${tIdx}" value="" />`}
           <button type="button" class="btn btn-ghost" style="width:auto; padding:0 11px; font-size:12px; border-color:var(--primary); color:var(--primary); flex-shrink:0;" onclick="rosterAddMember(${tIdx})">+ 加人</button>
         </div>
@@ -10107,6 +10237,283 @@
     } else {
       prev.innerHTML = `未簽署（選填・可請同組記分員或對手簽名核對，印落長圖同 PDF）`;
     }
+  }
+
+  // ========== 帳戶解鎖橫幅 ＋ 主頁底部「名單資料庫」（雲端跨機保存，全 6 賽制隨時抽人） ==========
+  let accountRosterLibrary = [];
+  let homeRosterLibraryExpanded = false;
+
+  function getRosterLibraryLocalKey(orgId) {
+    return `woodball_roster_lib_${orgId || "GUEST"}`;
+  }
+
+  function getAccountRosterLibraryFlatMembers() {
+    const out = [];
+    normalizeTeamList(accountRosterLibrary || []).forEach(sc => {
+      sc.members.forEach((nm, idx) => {
+        out.push({ school: sc.name, name: nm, role: sc.roles[idx] || "" });
+      });
+    });
+    return out;
+  }
+
+  async function syncHomeAccountAndLibraryUI(isLoggedIn) {
+    const logged = !!isLoggedIn && !!currentAccountOrg;
+    document.getElementById("homeAccountPerksBanner")?.classList.toggle("hidden", logged);
+    document.getElementById("homeLoggedWelcomeBar")?.classList.toggle("hidden", !logged);
+    document.getElementById("homeRosterLibraryCard")?.classList.toggle("hidden", !logged);
+
+    if (!logged) {
+      accountRosterLibrary = [];
+      homeRosterLibraryExpanded = false;
+      document.getElementById("homeRosterLibraryBody")?.classList.add("hidden");
+      const tBtn = document.getElementById("homeRosterLibraryToggleBtn");
+      if (tBtn) tBtn.innerText = "✏️ 展開編輯";
+      return;
+    }
+
+    const nameEl = document.getElementById("homeLoggedWelcomeName");
+    if (nameEl) nameEl.innerText = currentAccountOrg.orgName || currentAccountOrg.orgId;
+    await loadAccountRosterLibrary();
+  }
+
+  async function loadAccountRosterLibrary() {
+    if (!currentAccountOrg) { accountRosterLibrary = []; return; }
+    const orgId = currentAccountOrg.orgId;
+    // 先讀本機快取令畫面秒開
+    try {
+      const localRaw = localStorage.getItem(getRosterLibraryLocalKey(orgId));
+      if (localRaw) accountRosterLibrary = normalizeTeamList(JSON.parse(localRaw));
+    } catch (e) {}
+    renderHomeRosterLibraryUI();
+
+    if (db) {
+      try {
+        const snap = await db.ref(`organizerRosterLibrary/${orgId}`).once("value");
+        const val = snap.val();
+        if (Array.isArray(val)) {
+          accountRosterLibrary = normalizeTeamList(val);
+          try { localStorage.setItem(getRosterLibraryLocalKey(orgId), JSON.stringify(accountRosterLibrary)); } catch (e) {}
+          renderHomeRosterLibraryUI();
+        }
+      } catch (e) {}
+    }
+  }
+
+  async function saveAccountRosterLibrary() {
+    if (!currentAccountOrg) return;
+    const orgId = currentAccountOrg.orgId;
+    const clean = normalizeTeamList(accountRosterLibrary);
+    accountRosterLibrary = clean;
+    try { localStorage.setItem(getRosterLibraryLocalKey(orgId), JSON.stringify(clean)); } catch (e) {}
+    renderHomeRosterLibraryUI();
+    const stEl = document.getElementById("libSyncStatusText");
+    if (db) {
+      try {
+        await db.ref(`organizerRosterLibrary/${orgId}`).set(clean);
+        if (stEl) stEl.innerText = `✅ 已同步雲端名單資料庫（${new Date().toLocaleTimeString("zh-HK", { hour: "2-digit", minute: "2-digit" })}）`;
+      } catch (e) {
+        if (stEl) stEl.innerText = "⚠️ 已存本機，雲端同步稍後重試";
+      }
+    }
+  }
+
+  function toggleHomeRosterLibrary() {
+    homeRosterLibraryExpanded = !homeRosterLibraryExpanded;
+    document.getElementById("homeRosterLibraryBody")?.classList.toggle("hidden", !homeRosterLibraryExpanded);
+    const btn = document.getElementById("homeRosterLibraryToggleBtn");
+    if (btn) btn.innerText = homeRosterLibraryExpanded ? "🔼 收起" : "✏️ 展開編輯";
+    if (homeRosterLibraryExpanded) renderHomeRosterLibraryUI();
+  }
+
+  function renderHomeRosterLibraryUI() {
+    const sumEl = document.getElementById("homeRosterLibrarySummary");
+    const listEl = document.getElementById("homeRosterLibraryList");
+    const schools = normalizeTeamList(accountRosterLibrary || []);
+    const totalPeople = schools.reduce((s, t) => s + t.members.length, 0);
+    if (sumEl) {
+      sumEl.innerText = schools.length > 0
+        ? `已存 ${schools.length} 個院校／分組・共 ${totalPeople} 人（雲端同步，建賽隨時抽人）`
+        : "暫未入資料 — 撳右邊展開預先入定院校同球員名";
+    }
+    if (!listEl) return;
+    if (schools.length === 0) {
+      listEl.innerHTML = `<div class="info-callout" style="font-size:12px; margin-bottom:0;">未有儲存院校。喺上面輸入學校／隊名（例如 HKBU、CUHK）按 Enter 新增！</div>`;
+      return;
+    }
+    listEl.innerHTML = schools.map((sc, sIdx) => {
+      const oldCnt = sc.roles.filter(r => r === "old").length;
+      const newCnt = sc.roles.filter(r => r === "new").length;
+      const roleSum = (oldCnt || newCnt) ? ` · 舊${oldCnt}/新${newCnt}` : "";
+      return `<div class="org-item-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:13.5px; color:var(--primary);">🏫 ${escapeHtml(sc.name)} <span style="font-size:11.5px; color:var(--muted); font-weight:600;">(${sc.members.length} 人${roleSum})</span></strong>
+          <button type="button" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="libRemoveSchool(${sIdx})">刪除</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
+          ${sc.members.length === 0
+            ? `<span style="font-size:11.5px; color:var(--muted);">仲未入隊員（下面打名，逗號可一次加多位，按 Enter 即加）</span>`
+            : sc.members.map((mem, mIdx) => {
+                const rl = sc.roles[mIdx] || "";
+                const rBtn = rl === "old"
+                  ? `<button type="button" class="role-tag-old" onclick="libToggleMemberRole(${sIdx},${mIdx})" title="撳一下轉做新人">舊人 ↻</button>`
+                  : (rl === "new"
+                    ? `<button type="button" class="role-tag-new" onclick="libToggleMemberRole(${sIdx},${mIdx})" title="撳一下轉做無標">新人 ↻</button>`
+                    : `<button type="button" class="role-tag-none" onclick="libToggleMemberRole(${sIdx},${mIdx})" title="撳一下標做舊人">+舊/新</button>`);
+                return `<span class="swap-chip" style="padding:4px 8px; font-size:11.5px; cursor:default;">${escapeHtml(mem)} ${rBtn} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="libRemoveMember(${sIdx},${mIdx})">×</button></span>`;
+              }).join("")
+          }
+        </div>
+        <div style="display:flex; gap:5px;">
+          <input type="text" id="libAddMem-${sIdx}" placeholder="輸入球員（逗號可一次加多位，按 Enter 即加）" style="margin-bottom:0; padding:7px 8px; font-size:12.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();libAddMembers(${sIdx});}" />
+          <select id="libAddMemRole-${sIdx}" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:64px; flex-shrink:0;"><option value="old">舊人</option><option value="new">新人</option><option value="">無標</option></select>
+          <button type="button" class="btn btn-ghost" style="width:auto; padding:0 11px; font-size:12px; border-color:var(--primary); color:var(--primary); flex-shrink:0;" onclick="libAddMembers(${sIdx})">+ 加人</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function libAddSchool() {
+    const inp = document.getElementById("libNewSchoolInput");
+    const nm = (inp?.value || "").trim();
+    if (!nm) return;
+    if (accountRosterLibrary.some(s => s.name.toLowerCase() === nm.toLowerCase())) {
+      alert(`【${nm}】已經喺名單資料庫入面！`); return;
+    }
+    accountRosterLibrary.push({ name: nm, members: [], roles: [] });
+    inp.value = "";
+    saveAccountRosterLibrary();
+  }
+
+  function libRemoveSchool(sIdx) {
+    const sc = accountRosterLibrary[sIdx];
+    if (!sc || !confirm(`確定從名單資料庫刪除【${sc.name}】及其全部成員？`)) return;
+    accountRosterLibrary.splice(sIdx, 1);
+    saveAccountRosterLibrary();
+  }
+
+  function libAddMembers(sIdx) {
+    const sc = accountRosterLibrary[sIdx];
+    const inp = document.getElementById(`libAddMem-${sIdx}`);
+    const roleVal = document.getElementById(`libAddMemRole-${sIdx}`)?.value || "";
+    const raw = (inp?.value || "").trim();
+    if (!sc || !raw) return;
+    const names = raw.split(/[,，、\n]/).map(s => s.trim()).filter(Boolean);
+    if (!Array.isArray(sc.members)) sc.members = [];
+    if (!Array.isArray(sc.roles)) sc.roles = [];
+    names.forEach(n => {
+      if (!sc.members.some(x => x.toLowerCase() === n.toLowerCase())) {
+        sc.members.push(n);
+        sc.roles.push(roleVal);
+      }
+    });
+    inp.value = "";
+    saveAccountRosterLibrary();
+  }
+
+  function libToggleMemberRole(sIdx, mIdx) {
+    const sc = accountRosterLibrary[sIdx];
+    if (!sc) return;
+    if (!Array.isArray(sc.roles)) sc.roles = sc.members.map(() => "");
+    const cur = sc.roles[mIdx] || "";
+    sc.roles[mIdx] = cur === "old" ? "new" : (cur === "new" ? "" : "old");
+    saveAccountRosterLibrary();
+  }
+
+  function libRemoveMember(sIdx, mIdx) {
+    const sc = accountRosterLibrary[sIdx];
+    if (!sc) return;
+    sc.members?.splice(mIdx, 1);
+    sc.roles?.splice(mIdx, 1);
+    saveAccountRosterLibrary();
+  }
+
+  // Roster Editor Pull Helpers (跨 6 種賽制從「名單資料庫」抽隊／抽人)
+  function rosterPullWholeSchoolFromLib() {
+    const idxStr = document.getElementById("libPullTeamSchoolSel")?.value;
+    if (idxStr === "" || idxStr === undefined) return;
+    const sc = normalizeTeamList(accountRosterLibrary)[parseInt(idxStr)];
+    if (!sc) return;
+    const existing = rosterEditorCtx.data.teams.find(t => t.name.toLowerCase() === sc.name.toLowerCase());
+    if (existing) {
+      sc.members.forEach((nm, i) => {
+        if (!existing.members.some(x => x.toLowerCase() === nm.toLowerCase())) {
+          existing.members.push(nm);
+          existing.roles.push(sc.roles[i] || "");
+        }
+      });
+    } else {
+      rosterEditorCtx.data.teams.push({ name: sc.name, members: [...sc.members], roles: [...sc.roles] });
+    }
+    renderRosterTab1Pane();
+  }
+
+  function rosterPullAllSchoolsFromLib() {
+    const list = normalizeTeamList(accountRosterLibrary);
+    if (list.length === 0) return;
+    list.forEach(sc => {
+      const existing = rosterEditorCtx.data.teams.find(t => t.name.toLowerCase() === sc.name.toLowerCase());
+      if (existing) {
+        sc.members.forEach((nm, i) => {
+          if (!existing.members.some(x => x.toLowerCase() === nm.toLowerCase())) {
+            existing.members.push(nm);
+            existing.roles.push(sc.roles[i] || "");
+          }
+        });
+      } else {
+        rosterEditorCtx.data.teams.push({ name: sc.name, members: [...sc.members], roles: [...sc.roles] });
+      }
+    });
+    renderRosterTab1Pane();
+  }
+
+  function rosterPullMemberFromLibToTeam(tIdx, flatIdxStr) {
+    if (flatIdxStr === "" || flatIdxStr === undefined) return;
+    const team = rosterEditorCtx.data.teams[tIdx];
+    const u = getAccountRosterLibraryFlatMembers()[parseInt(flatIdxStr)];
+    if (!team || !u) return;
+    if (!Array.isArray(team.members)) team.members = [];
+    if (!Array.isArray(team.roles)) team.roles = [];
+    if (!team.members.some(x => x.toLowerCase() === u.name.toLowerCase())) {
+      team.members.push(u.name);
+      team.roles.push(u.role || "");
+    }
+    renderRosterTab1Pane();
+  }
+
+  function rosterPullSchoolToSingleFw() {
+    const idxStr = document.getElementById("libPullSfSchoolSel")?.value;
+    if (idxStr === "" || idxStr === undefined) return;
+    const sc = normalizeTeamList(accountRosterLibrary)[parseInt(idxStr)];
+    if (!sc) return;
+    sc.members.forEach(nm => {
+      if (!rosterEditorCtx.data.singlePlayers.some(x => x.toLowerCase() === nm.toLowerCase())) {
+        rosterEditorCtx.data.singlePlayers.push(nm);
+      }
+    });
+    renderRosterTab1Pane();
+  }
+
+  function rosterPullOnePlayerToSingleFw(flatIdxStr) {
+    if (flatIdxStr === "" || flatIdxStr === undefined) return;
+    const u = getAccountRosterLibraryFlatMembers()[parseInt(flatIdxStr)];
+    if (!u) return;
+    if (!rosterEditorCtx.data.singlePlayers.some(x => x.toLowerCase() === u.name.toLowerCase())) {
+      rosterEditorCtx.data.singlePlayers.push(u.name);
+    }
+    renderRosterTab1Pane();
+  }
+
+  function rosterFillPairSlotFromLib(which, flatIdxStr) {
+    if (flatIdxStr === "" || flatIdxStr === undefined) return;
+    const u = getAccountRosterLibraryFlatMembers()[parseInt(flatIdxStr)];
+    if (!u) return;
+    const pInp = document.getElementById(which === 2 ? "newPairP2" : "newPairP1");
+    const rSel = document.getElementById(which === 2 ? "newPairRole2" : "newPairRole1");
+    const tInp = document.getElementById("newPairTeam");
+    if (pInp) pInp.value = u.name;
+    if (rSel && (u.role === "old" || u.role === "new" || u.role === "")) rSel.value = u.role;
+    if (tInp && !tInp.value.trim() && u.school) tInp.value = u.school;
   }
 
   // ========== 同Flight同紙：全組 2–8 人完整分紙長圖分享（方向 D） ==========
