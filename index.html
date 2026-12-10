@@ -177,13 +177,71 @@
       tr:nth-child(even) td { background: #f8fafc !important; }
       .live-tile { border: 1px solid #94a3b8 !important; background: #f8fafc !important; break-inside: avoid; }
     }
+
+    /* App Splash Screen */
+    #appSplashScreen {
+      position: fixed; inset: 0; z-index: 2000;
+      background: radial-gradient(circle at 50% 38%, #16332b 0%, #0d131f 68%, #080c14 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; cursor: pointer;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    #appSplashScreen.fade-out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+    .splash-glow-ring {
+      width: 96px; height: 96px; border-radius: 28px;
+      background: linear-gradient(145deg, rgba(34,197,139,0.22), rgba(59,130,246,0.14));
+      border: 1.5px solid rgba(34,197,139,0.55);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 46px; margin-bottom: 18px;
+      box-shadow: 0 0 36px rgba(34,197,139,0.28);
+      animation: splashPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes splashPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 28px rgba(34,197,139,0.25); }
+      50% { transform: scale(1.06); box-shadow: 0 0 46px rgba(34,197,139,0.48); }
+    }
+    .splash-title {
+      font-size: 24px; font-weight: 900; letter-spacing: 1.8px;
+      background: linear-gradient(90deg, #ffffff 0%, #34d399 50%, #60a5fa 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+    .splash-sub {
+      font-size: 14.5px; font-weight: 800; letter-spacing: 2.5px;
+      color: #94a3b8; text-transform: uppercase;
+    }
+    .splash-loader-bar {
+      width: 140px; height: 3.5px; background: rgba(255,255,255,0.12);
+      border-radius: 4px; overflow: hidden; margin-top: 24px;
+    }
+    .splash-loader-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #22c58b, #3b82f6);
+      animation: splashBarFill 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes splashBarFill { to { width: 100%; } }
+    /* Stamp toolbar on Scorecard */
+    .stamp-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; }
+    .stamp-btn { flex: 1 1 56px; padding: 8px 4px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); font-size: 12.5px; font-weight: 800; cursor: pointer; text-align: center; }
+    .stamp-btn.active { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+    .stamp-btn.erase-mode.active { border-color: var(--warning); background: var(--warning-soft); color: var(--warning); }
+
   </style>
 </head>
 <body>
+  <!-- App 開機特效畫面 -->
+  <div id="appSplashScreen" onclick="dismissSplashScreen()">
+    <div class="splash-glow-ring">🪵</div>
+    <div class="splash-title">WOODBALL CADDIE</div>
+    <div class="splash-sub">Every Shot Count</div>
+    <div class="splash-loader-bar"><div class="splash-loader-fill"></div></div>
+    <div style="font-size:11px; color:#64748b; margin-top:14px;">點擊畫面立即進入</div>
+  </div>
+
 
   <div class="header">
     <div class="logo" onclick="handleLogoClick()">🪵 WOODBALL CADDIE</div>
     <div class="header-right">
+      <button class="theme-btn" id="headerLoginBtn" onclick="openAccountPortalModal()">🔑 登入帳戶</button>
       <button class="theme-btn" id="themeToggleBtn" onclick="toggleTheme()">☀️ 戶外亮色</button>
       <div class="badge" id="topStatus">練波模式</div>
     </div>
@@ -223,7 +281,7 @@
     </div>
 
     <div class="card">
-      <h2 style="margin-bottom: 6px;">選擇賽制與開賽設定</h2>
+      <h2 style="margin-bottom: 6px;">練習模式-選擇賽制與開賽設定</h2>
       <p style="font-size: 13px; color: var(--muted); margin-bottom: 12px;">如連線至實時賽事，已入賽球員可直接查看實時看板 leaderboard。</p>
       <div id="loadedCourseBanner" class="coach-tip" style="margin-bottom: 14px;">目前場地：<strong id="courseTitleDisplay">預設 12 門練習場 (Par 48)</strong></div>
 
@@ -440,7 +498,7 @@
           <option value="double_stroke">👥 Double Stroke（雙打桿數賽）</option>
           <option value="single_fairway">⚔️ Single Fairway（單打球道賽 A:B）</option>
           <option value="double_fairway">🛡️ Double Fairway（雙打球道賽 A:B）</option>
-          <option value="multi_stroke">📋 Flight 多人同紙（2–8 人一張分紙）</option>
+          <option value="multi_stroke">📋 同Flight同紙（2–8 人一張分紙）</option>
         </select>
 
         <div id="adminStrokeLimitBox" style="border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 4px;">
@@ -630,6 +688,22 @@
           <button class="btn btn-primary" style="padding: 10px; font-size: 14px;" id="gateClinchedConfirmBtn" onclick="handleClinchedNoticeAction()"></button>
         </div>
 
+        <!-- 本門記桿卡畫記（置頂＋4個快速蓋印鍵：斜線、圓形、三角形、V） -->
+        <div class="sub-panel" style="margin-bottom: 12px; padding: 10px; border-color: var(--primary);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <span style="font-size:12px; font-weight:800; color:var(--primary);">✏️ 本門記桿卡（先揀符號，再直接篤格仔畫記）</span>
+          </div>
+          <div class="stamp-toolbar" id="stampToolbar">
+            <button type="button" class="stamp-btn active" id="stampBtn-slash" onclick="toggleStampTool('slash')">／ 斜線</button>
+            <button type="button" class="stamp-btn" id="stampBtn-circle" onclick="toggleStampTool('circle')">◯ 圓形</button>
+            <button type="button" class="stamp-btn" id="stampBtn-triangle" onclick="toggleStampTool('triangle')">◤ 三角</button>
+            <button type="button" class="stamp-btn" id="stampBtn-v" onclick="toggleStampTool('v')">V 罰桿</button>
+            <button type="button" class="stamp-btn erase-mode" id="stampBtn-erase" onclick="toggleStampTool('erase')">🧽 擦格</button>
+          </div>
+          <div id="playGateMarkSheet" class="scorecard-sheet-wrap" style="margin-top:6px;"></div>
+          <div class="shot-history" id="currentGateLog"></div>
+        </div>
+
         <div id="turnSwitcherBox" class="turn-switcher hidden">
           <div class="turn-hint">📏 遠啲打先 — 請點選目前距離球門較遠嘅一方擊球</div>
           <div class="turn-btns">
@@ -701,12 +775,7 @@
           </div>
         </div>
 
-        <!-- 本門記桿卡畫記 -->
-        <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
-          <div style="font-size:12px; font-weight:800; color:var(--muted); margin-bottom:4px;">✏️ 本門記桿卡畫記（斜線 / 記桿・5m外入波上格圈＋左上三角・罰桿格畫 V）</div>
-          <div id="playGateMarkSheet" class="scorecard-sheet-wrap"></div>
-          <div class="shot-history" id="currentGateLog"></div>
-        </div>
+
       </div>
 
       <div style="display: flex; gap: 8px; margin-top: 14px;">
@@ -764,7 +833,7 @@
       <div id="scorecardTable" style="font-size: 13px; overflow-x: auto;"></div>
 
       <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 18px;">
-        <button class="btn btn-ghost" id="manualSaveArchiveBtn" style="border-color: var(--accent); color: var(--accent);" onclick="manualSaveCurrentRound()">💾 儲存此場至過往紀錄</button>
+        <button class="btn btn-ghost" id="manualSaveArchiveBtn" style="border-color: var(--accent); color: var(--accent);" onclick="manualSaveCurrentRound()">💾 儲存此場至過往紀錄（5 / 50 筆）</button>
         <div class="two-col-actions">
           <button class="btn btn-accent" style="font-size: 13.5px;" onclick="exportPersonalExcel()">📊 匯出 Excel (.xlsx)</button>
           <button class="btn btn-purple" style="font-size: 13.5px;" onclick="exportPersonalPDF()">📄 匯出 PDF 戰報</button>
@@ -1653,6 +1722,15 @@
     return `A隊(${ms.teamAPlayers.join("/")}) vs B隊(${ms.teamBPlayers.join("/")})`;
   }
 
+
+  function dismissSplashScreen() {
+    const el = document.getElementById("appSplashScreen");
+    if (!el || el.classList.contains("fade-out")) return;
+    el.classList.add("fade-out");
+    setTimeout(() => { el.style.display = "none"; }, 480);
+  }
+  setTimeout(dismissSplashScreen, 1250);
+
   window.onload = async function() {
     setupBackNavigationGuard();
     buildQuickSettleButtons();
@@ -2117,15 +2195,156 @@
     }
   }
 
-  function buildOfficialMarkSVG(shots, isFairwayGrid) {
-    const occupiedCells = (shots || []).reduce((sum, s) => {
-      if (s.result === "hole_in_one" && s.strokesAdded === 0) return sum + 1;
-      if (s.result === "goal_5m") return sum + 1;
-      return sum + Math.max(1, s.strokesAdded || 1);
-    }, 0);
+  let activeStampSet = { slash: true, circle: false, triangle: false, v: false };
+  let activeEraseStamp = false;
+
+  function toggleStampTool(tool) {
+    if (tool === "erase") {
+      activeEraseStamp = !activeEraseStamp;
+      if (activeEraseStamp) activeStampSet = { slash: false, circle: false, triangle: false, v: false };
+      else activeStampSet.slash = true;
+    } else {
+      activeEraseStamp = false;
+      if (tool === "v") {
+        activeStampSet = { slash: false, circle: false, triangle: false, v: !activeStampSet.v };
+      } else {
+        activeStampSet.v = false;
+        activeStampSet[tool] = !activeStampSet[tool];
+      }
+      if (!activeStampSet.slash && !activeStampSet.circle && !activeStampSet.triangle && !activeStampSet.v) {
+        activeStampSet.slash = true;
+      }
+    }
+    ["slash", "circle", "triangle", "v"].forEach(k => {
+      document.getElementById(`stampBtn-${k}`)?.classList.toggle("active", !!activeStampSet[k]);
+    });
+    document.getElementById("stampBtn-erase")?.classList.toggle("active", activeEraseStamp);
+  }
+
+  function shotsToCellMarksMap(shots) {
+    const map = {};
+    let cursor = 0;
+    (shots || []).forEach((s, sIdx) => {
+      if (s.manualCellMarks) {
+        Object.keys(s.manualCellMarks).forEach(k => { map[k] = { ...s.manualCellMarks[k] }; });
+        return;
+      }
+      const res = s.result || "";
+      const is5mGoal = (res === "goal_5m") || (res === "hole_in_one" && s.strokesAdded === 0);
+      const isZeroStrokeOpenGoal = (res === "hole_in_one" && s.strokesAdded === 0 && sIdx === 0 && cursor === 0);
+      const isNormalGoal = ["gate_in", "chip_in"].includes(res) || (res === "hole_in_one" && s.strokesAdded > 0);
+      let penaltyCount = 0;
+      if (res === "ob_short_30") penaltyCount = 2;
+      else if (res.includes("ob") || res === "short_30") penaltyCount = 1;
+
+      const cellNum = cursor + 1;
+      map[cellNum] = { slash: true, circle: isNormalGoal, triangle: is5mGoal, v: false };
+      if (is5mGoal && !isZeroStrokeOpenGoal && cellNum - 1 >= 1) {
+        map[cellNum - 1] = { ...(map[cellNum - 1] || { slash: true }), circle: true };
+      }
+      for (let p = 1; p <= penaltyCount; p++) {
+        map[cellNum + p] = { slash: false, circle: false, triangle: false, v: true };
+      }
+      cursor += 1 + penaltyCount;
+    });
+    return map;
+  }
+
+  function stampScorecardCell(targetId, cellNum) {
+    if (liveSession.isFinalLocked) return;
+    const idx = matchState.currentGateIndex, gate = matchState.gates[idx];
+    const fwMode = isFairwayMode(), mpMode = isMultiMode();
+    let targetShots, shooterName;
+    if (mpMode) {
+      const pIdx = parseInt(targetId) || 0;
+      matchState.activeMultiIdx = pIdx;
+      targetShots = getActiveGateShots(gate, pIdx);
+      shooterName = getCurrentShooterName(idx, pIdx);
+    } else if (fwMode && targetId === "B") {
+      matchState.activeSide = "B";
+      targetShots = gate.shotsB;
+      shooterName = getCurrentShooterName(idx, "B");
+    } else {
+      if (fwMode) matchState.activeSide = "A";
+      targetShots = gate.shotsA;
+      shooterName = getCurrentShooterName(idx, "A");
+    }
+
+    const cellMap = shotsToCellMarksMap(targetShots);
+    if (activeEraseStamp) {
+      delete cellMap[cellNum];
+    } else {
+      const existing = cellMap[cellNum] || { slash: false, circle: false, triangle: false, v: false };
+      if (activeStampSet.v) {
+        cellMap[cellNum] = { slash: false, circle: false, triangle: false, v: true };
+      } else {
+        cellMap[cellNum] = {
+          slash: existing.slash || activeStampSet.slash,
+          circle: existing.circle || activeStampSet.circle,
+          triangle: existing.triangle || activeStampSet.triangle,
+          v: false
+        };
+      }
+    }
+
+    // Reconstruct shots array from cellMap
+    const sortedCells = Object.keys(cellMap).map(Number).sort((a, b) => a - b);
+    const rebuiltShots = [];
+    let isGateFinished = false;
+    sortedCells.forEach(cNum => {
+      const m = cellMap[cNum];
+      if (!m || (!m.slash && !m.circle && !m.triangle && !m.v)) return;
+      let res = m.v ? "ob_pen" : "normal";
+      let added = 1;
+      if (m.triangle) {
+        res = cNum === 1 ? "hole_in_one" : "goal_5m";
+        added = 0;
+        isGateFinished = true;
+      } else if (m.circle) {
+        res = "gate_in";
+        isGateFinished = true;
+      }
+      const singleMap = {};
+      singleMap[cNum] = { ...m };
+      rebuiltShots.push({
+        phase: cNum === 1 ? "OS" : (isGateFinished ? "GT" : "AP"),
+        dir: null,
+        result: res,
+        strokesAdded: added,
+        shooter: shooterName,
+        isQuickSettled: true,
+        manualCellMarks: singleMap,
+        timestamp: Date.now() + cNum
+      });
+    });
+
+    if (mpMode) {
+      const pIdx = parseInt(targetId) || 0;
+      gate.multiShots[pIdx] = rebuiltShots;
+      gate.multiCompleted[pIdx] = isGateFinished;
+    } else if (fwMode && targetId === "B") {
+      gate.shotsB = rebuiltShots;
+      gate.completedB = isGateFinished;
+      if (gate.completedA && gate.completedB) {
+        const stA = getGateNetStrokes(gate.shotsA), stB = getGateNetStrokes(gate.shotsB);
+        gate.winner = stA < stB ? "A" : (stB < stA ? "B" : "T");
+      } else gate.winner = null;
+    } else {
+      gate.shotsA = rebuiltShots;
+      gate.completedA = isGateFinished;
+    }
+
+    saveSessionToLocal();
+    syncProgressToFirebase(false);
+    renderPlayView();
+  }
+
+  function buildOfficialMarkSVG(shots, isFairwayGrid, interactiveTargetId = null) {
+    const cellMap = shotsToCellMarksMap(shots);
+    const maxCell = Object.keys(cellMap).map(Number).reduce((mx, n) => Math.max(mx, n), 0);
 
     const cols = isFairwayGrid ? 3 : 4;
-    const rows = isFairwayGrid ? 3 : (occupiedCells > 8 ? 3 : 2);
+    const rows = isFairwayGrid ? 3 : (maxCell > 8 ? 3 : 2);
     const cellW = 24, cellH = 16, padX = 2, padY = 2;
     const width = padX * 2 + cols * cellW;
     const height = padY * 2 + rows * cellH;
@@ -2146,63 +2365,34 @@
       const idx0 = n - 1;
       const r = Math.floor(idx0 / cols);
       const c = idx0 % cols;
-      const cx = padX + c * cellW + cellW / 2;
-      const cy = padY + r * cellH + cellH / 2 + 3.5;
-      svg += `<text x="${cx}" y="${cy}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748b">${n}</text>`;
-    }
+      const cellLeft = padX + c * cellW;
+      const cellTop = padY + r * cellH;
+      const cx = cellLeft + cellW / 2;
+      const cy = cellTop + cellH / 2;
+      const clickAttr = interactiveTargetId !== null ? `style="cursor:pointer;" onclick="stampScorecardCell('${interactiveTargetId}', ${n})"` : "";
 
-    let cursor = 0;
-    (shots || []).forEach((s, sIdx) => {
-      const res = s.result || "";
-      const is5mGoal = (res === "goal_5m") || (res === "hole_in_one" && s.strokesAdded === 0);
-      const isZeroStrokeOpenGoal = (res === "hole_in_one" && s.strokesAdded === 0 && sIdx === 0 && cursor === 0);
-      const isNormalGoal = ["gate_in", "chip_in"].includes(res) || (res === "hole_in_one" && s.strokesAdded > 0);
+      svg += `<rect x="${cellLeft}" y="${cellTop}" width="${cellW}" height="${cellH}" fill="transparent" ${clickAttr} />`;
+      svg += `<text x="${cx}" y="${cy + 3.5}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#64748b" pointer-events="none">${n}</text>`;
 
-      let penaltyCount = 0;
-      if (res === "ob_short_30") penaltyCount = 2;
-      else if (res.includes("ob") || res === "short_30") penaltyCount = 1;
-
-      const strokeCellNum = cursor + 1;
-      if (strokeCellNum <= cols * rows) {
-        const i0 = strokeCellNum - 1;
-        const cellLeft = padX + (i0 % cols) * cellW;
-        const cellTop = padY + Math.floor(i0 / cols) * cellH;
-        const cx = cellLeft + cellW / 2;
-        const cy = cellTop + cellH / 2;
-
-        svg += `<line x1="${cx - 5.5}" y1="${cy + 4.8}" x2="${cx + 5.5}" y2="${cy - 4.8}" stroke="#dc2626" stroke-width="1.7" stroke-linecap="round" />`;
-
-        if (isNormalGoal) {
-          svg += `<ellipse cx="${cx}" cy="${cy}" rx="8.8" ry="6.2" fill="none" stroke="#dc2626" stroke-width="1.5" />`;
+      const m = cellMap[n];
+      if (m) {
+        if (m.slash) {
+          svg += `<line x1="${cx - 5.5}" y1="${cy + 4.8}" x2="${cx + 5.5}" y2="${cy - 4.8}" stroke="#dc2626" stroke-width="1.7" stroke-linecap="round" pointer-events="none" />`;
         }
-
-        if (is5mGoal) {
+        if (m.circle) {
+          svg += `<ellipse cx="${cx}" cy="${cy}" rx="8.8" ry="6.2" fill="none" stroke="#dc2626" stroke-width="1.5" pointer-events="none" />`;
+        }
+        if (m.triangle) {
           const tx1 = cellLeft + 1.5, ty1 = cellTop + 1.5;
           const tx2 = cellLeft + 5.2, ty2 = cellTop + 1.5;
           const tx3 = cellLeft + 1.5, ty3 = cellTop + 5.2;
-          svg += `<polygon points="${tx1},${ty1} ${tx2},${ty2} ${tx3},${ty3}" fill="#dc2626" />`;
-
-          if (!isZeroStrokeOpenGoal && strokeCellNum - 1 >= 1) {
-            const prevIdx0 = strokeCellNum - 2;
-            const prevCx = padX + (prevIdx0 % cols) * cellW + cellW / 2;
-            const prevCy = padY + Math.floor(prevIdx0 / cols) * cellH + cellH / 2;
-            svg += `<ellipse cx="${prevCx}" cy="${prevCy}" rx="8.8" ry="6.2" fill="none" stroke="#dc2626" stroke-width="1.5" />`;
-          }
+          svg += `<polygon points="${tx1},${ty1} ${tx2},${ty2} ${tx3},${ty3}" fill="#dc2626" pointer-events="none" />`;
+        }
+        if (m.v) {
+          svg += `<polyline points="${cx - 5.5},${cy - 4.5} ${cx},${cy + 5} ${cx + 5.5},${cy - 4.5}" fill="none" stroke="#dc2626" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" pointer-events="none" />`;
         }
       }
-
-      for (let p = 1; p <= penaltyCount; p++) {
-        const penCellNum = strokeCellNum + p;
-        if (penCellNum <= cols * rows) {
-          const pIdx = penCellNum - 1;
-          const pcx = padX + (pIdx % cols) * cellW + cellW / 2;
-          const pcy = padY + Math.floor(pIdx / cols) * cellH + cellH / 2;
-          svg += `<polyline points="${pcx - 5.5},${pcy - 4.5} ${pcx},${pcy + 5} ${pcx + 5.5},${pcy - 4.5}" fill="none" stroke="#dc2626" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />`;
-        }
-      }
-
-      cursor += 1 + penaltyCount;
-    });
+    }
 
     svg += `</svg>`;
     return svg;
@@ -2217,19 +2407,19 @@
       wrap.innerHTML = players.map((pName, pIdx) => {
         const pShots = getActiveGateShots(gate, pIdx);
         const st = getGateNetStrokes(pShots);
-        return `<div class="sheet-cell-card"><div class="sheet-cell-header"><span>${pName} (${st}桿)</span><span>${gate.multiCompleted?.[pIdx] ? '完' : '打中'}</span></div>${buildOfficialMarkSVG(pShots, false)}</div>`;
+        return `<div class="sheet-cell-card"><div class="sheet-cell-header"><span>${pName} (${st}桿)</span><span>${gate.multiCompleted?.[pIdx] ? '完' : '打中'}</span></div>${buildOfficialMarkSVG(pShots, false, String(pIdx))}</div>`;
       }).join("");
       return;
     }
     if (!fwMode) {
       const stA = getGateNetStrokes(gate.shotsA);
-      wrap.innerHTML = `<div class="sheet-cell-card"><div class="sheet-cell-header"><span>${gate.isPK ? 'PK#' + gate.pkNum : '第' + gate.gateNum + '門'} (P${gate.par})</span><span>${stA}桿</span></div>${buildOfficialMarkSVG(gate.shotsA, false)}</div>`;
+      wrap.innerHTML = `<div class="sheet-cell-card"><div class="sheet-cell-header"><span>${gate.isPK ? 'PK#' + gate.pkNum : '第' + gate.gateNum + '門'} (P${gate.par})</span><span>${stA}桿</span></div>${buildOfficialMarkSVG(gate.shotsA, false, "A")}</div>`;
     } else {
       const stA = getGateNetStrokes(gate.shotsA);
       const stB = getGateNetStrokes(gate.shotsB);
       wrap.innerHTML = `
-        <div class="sheet-cell-card"><div class="sheet-cell-header"><span>A方 (${stA}桿)</span><span>${gate.completedA ? '完' : '打中'}</span></div>${buildOfficialMarkSVG(gate.shotsA, true)}</div>
-        <div class="sheet-cell-card"><div class="sheet-cell-header"><span>B方 (${stB}桿)</span><span>${gate.completedB ? '完' : '打中'}</span></div>${buildOfficialMarkSVG(gate.shotsB, true)}</div>
+        <div class="sheet-cell-card"><div class="sheet-cell-header"><span>A方 (${stA}桿)</span><span>${gate.completedA ? '完' : '打中'}</span></div>${buildOfficialMarkSVG(gate.shotsA, true, "A")}</div>
+        <div class="sheet-cell-card"><div class="sheet-cell-header"><span>B方 (${stB}桿)</span><span>${gate.completedB ? '完' : '打中'}</span></div>${buildOfficialMarkSVG(gate.shotsB, true, "B")}</div>
       `;
     }
   }
@@ -3754,7 +3944,7 @@
       currentAccountOrg = { orgId, orgName: org.orgName || orgId, password: pwd };
       document.getElementById("accLoginBox").classList.add("hidden");
       document.getElementById("accLoggedHeader").classList.remove("hidden");
-      document.getElementById("accActiveOrgLabel").innerText = `${currentAccountOrg.orgName} (${orgId})`;
+      document.getElementById("accActiveOrgLabel").innerText = `${currentAccountOrg.orgName} (${orgId})`; const hBtn = document.getElementById("headerLoginBtn"); if (hBtn) hBtn.innerText = `👤 ${orgId}`;
       await loadAccountData();
     } catch (err) {
       alert("⚠️ 網絡或連線異常，已切換為本機紀錄模式（上限 5 筆）：" + err.message);
@@ -3767,7 +3957,7 @@
     currentAccountOrg = null;
     document.getElementById("accLoginBox").classList.remove("hidden");
     document.getElementById("accLoggedHeader").classList.add("hidden");
-    document.getElementById("accInputPwd").value = "";
+    document.getElementById("accInputPwd").value = ""; const hBtn = document.getElementById("headerLoginBtn"); if (hBtn) hBtn.innerText = "🔑 登入帳戶";
     cachedCareerRecords = getLocalHistoryList().slice(0, MAX_GUEST_HISTORY);
     renderCareerAnalytics();
     renderAccountEventsList([]);
