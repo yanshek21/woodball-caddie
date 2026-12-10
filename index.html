@@ -1017,19 +1017,15 @@
     let activeCount = 0;
     Object.values(allEvents).forEach(ev => { if (ev?.meta?.ownerOrg === orgId) activeCount++; });
     if (activeCount >= MAX_EVENTS_PER_ORG) {
-      return { ok: false, msg: `⚠️ 帳號【${orgId}】目前已達上限（最多同時保留 ${MAX_EVENTS_PER_ORG} 個實時賽事）。
-
-請先進入舊賽事的「🏆 實時看板 leaderboard」最底部刪除舊賽事或測試資料，再建立新賽事。` };
+      return { ok: false, msg: `⚠️ 帳號【${orgId}】目前已達上限（最多同時保留 ${MAX_EVENTS_PER_ORG} 個實時賽事）。\n\n請先進入舊賽事的「🏆 實時看板 leaderboard」最底部刪除舊賽事或測試資料，再建立新賽事。` };
     }
     return { ok: true, isSuperAdmin: false, orgId, orgName: org.orgName || orgId };
   }
 
   async function verifyEventAdminPermission(actionLabel) {
     const promptTitle = activeBoardMeta?.ownerOrg && activeBoardMeta.ownerOrg !== "MASTER"
-      ? `🔑 權限驗證（${actionLabel}）：
-請輸入此賽事主辦方【${activeBoardMeta.ownerOrg}】的管理密碼（或系統總管理員密碼）：`
-      : `🔑 權限驗證（${actionLabel}）：
-請輸入賽會管理密碼：`;
+      ? `🔑 權限驗證（${actionLabel}）：\n請輸入此賽事主辦方【${activeBoardMeta.ownerOrg}】的管理密碼（或系統總管理員密碼）：`
+      : `🔑 權限驗證（${actionLabel}）：\n請輸入賽會管理密碼：`;
     const keyInput = prompt(promptTitle);
     if (keyInput === null) return false;
     const pwd = keyInput.trim();
@@ -1066,13 +1062,7 @@
     try {
       if ((await db.ref(`organizers/${orgId}`).once("value")).exists()) { alert(`❌ 賽會帳號 ID【${orgId}】已被註冊使用，請改用其他 ID！`); return; }
       await db.ref(`organizers/${orgId}`).set({ orgId, orgName, contactName, contactInfo, password: pwd, status: "pending", createdAt: Date.now() });
-      alert(`✅ 賽會帳號申請已送出！
-
-• 申請帳號 ID：${orgId}
-• 主辦單位：${orgName}
-• 目前狀態：待審批 (Pending)
-
-請聯絡系統總管理員並提供你的帳號 ID【${orgId}】以完成審批開通。`);
+      alert(`✅ 賽會帳號申請已送出！\n\n• 申請帳號 ID：${orgId}\n• 主辦單位：${orgName}\n• 目前狀態：待審批 (Pending)\n\n請聯絡系統總管理員並提供你的帳號 ID【${orgId}】以完成審批開通。`);
       closeOrgRegisterModal();
       document.getElementById("adminOrgId").value = orgId;
     } catch (err) { alert("❌ 提交申請失敗：" + err.message); }
@@ -1788,8 +1778,7 @@
           ptsLoss: has3mPenalty ? 0 : (parseInt(document.getElementById("adminPtsLoss").value) || 0)
         };
         if (structure !== "single_match") {
-          rrTeams = [...new Set(document.getElementById("adminRRTeamsInput").value.split("
-").map(s => s.trim()).filter(Boolean))];
+          rrTeams = [...new Set(document.getElementById("adminRRTeamsInput").value.split("\n").map(s => s.trim()).filter(Boolean))];
           if (rrTeams.length < 3) { alert("❌ 循環賽至少需輸入 3 支不同隊伍！"); return; }
           rrFixtures = generateRoundRobinFixtures(rrTeams, structure === "double_rr");
         }
@@ -1816,10 +1805,7 @@
         document.getElementById("lbInputEventId").value = eventId;
 
         const liveUrl = `${window.location.origin}${window.location.pathname}?e=${eventId}`;
-        copyToClipboardWithFallback(liveUrl, `📡 實時賽事【${courseConfig.name}】已建立！
-• 主辦帳號：${authRes.orgId}
-• 球員連結已複製
-• 賽事代碼：${eventId}`);
+        copyToClipboardWithFallback(liveUrl, `📡 實時賽事【${courseConfig.name}】已建立！\n• 主辦帳號：${authRes.orgId}\n• 球員連結已複製\n• 賽事代碼：${eventId}`);
         updateHomeCourseBanner(); populateStartGateDropdown(); updateTopBadge(); backToHome();
       } catch (err) { alert("❌ 建立失敗：" + err.message); }
     }
@@ -2919,7 +2905,7 @@
 
     const ws = XLSX.utils.aoa_to_sheet(rows);
     XLSX.utils.book_append_sheet(wb, ws, "成績明細");
-    XLSX.writeFile(wb, `Woodball_${title.replace(/[\/:*?"<>|]/g, "_")}.xlsx`);
+    XLSX.writeFile(wb, `Woodball_${title.replace(/[\\/:*?"<>|]/g, "_")}.xlsx`);
   }
 
   function exportPersonalPDF() { window.print(); }
@@ -3225,15 +3211,7 @@
   }
 
   function copyTextReport() {
-    const text = `🪵【Woodball Caddie 賽後戰報】
-👤 ${document.getElementById("reportPlayerName").innerText}
-📊 ${document.getElementById("reportCourseInfo").innerText}
-🏆 成績：${document.getElementById("statMainHeadline").innerText}（${document.getElementById("statSubHeadline").innerText}）
-━━━━━━━━━━━━━━
-• OA%：${document.getElementById("statOA").innerText} | GIR%：${document.getElementById("statGIR").innerText} | AGS：${document.getElementById("statAGS").innerText}
-• 開波：${document.getElementById("osText").innerText}
-• 推進：${document.getElementById("apText").innerText}
-• 攻門：${document.getElementById("gtText").innerText}`;
+    const text = `🪵【Woodball Caddie 賽後戰報】\n👤 ${document.getElementById("reportPlayerName").innerText}\n📊 ${document.getElementById("reportCourseInfo").innerText}\n🏆 成績：${document.getElementById("statMainHeadline").innerText}（${document.getElementById("statSubHeadline").innerText}）\n━━━━━━━━━━━━━━\n• OA%：${document.getElementById("statOA").innerText} | GIR%：${document.getElementById("statGIR").innerText} | AGS：${document.getElementById("statAGS").innerText}\n• 開波：${document.getElementById("osText").innerText}\n• 推進：${document.getElementById("apText").innerText}\n• 攻門：${document.getElementById("gtText").innerText}`;
     copyToClipboardWithFallback(text, "✅ 戰報文字已複製！");
   }
   function resetAll() {
