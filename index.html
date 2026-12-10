@@ -5701,7 +5701,7 @@
       const hBtn = document.getElementById("headerLoginBtn"); if (hBtn) hBtn.innerText = `👤 ${orgId}`;
       await loadAccountData();
     } catch (err) {
-      alert("⚠️ 網絡或連線異常，已切換為本機紀錄模式（上限 5 筆）：" + err.message);
+      alert("⚠️ 網絡或連線異常，已切換為本機紀錄模式（上限 5 個）：" + err.message);
       cachedCareerRecords = getLocalHistoryList().slice(0, MAX_GUEST_HISTORY);
       renderCareerAnalytics();
     }
