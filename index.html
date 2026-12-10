@@ -1066,30 +1066,30 @@
           </div>
           <div id="resultActionsWrapper">
             <div class="action-stack" id="actions-opening">
-              <button class="btn btn-primary" onclick="recordShot('OS', 'to_gating')">🎯 直達攻門範圍（+1桿）</button>
-              <button class="btn btn-soft-accent" onclick="recordShot('OS', 'normal')">📍 正常落點（未入攻門區 +1桿）</button>
-              <button class="btn btn-soft-purple" id="btnOsHoleInOne" onclick="recordShot('OS', 'hole_in_one')">🏆 一桿過門！(Gate-in-One +1桿)</button>
-              <button class="btn btn-soft-amber hidden" id="btnOsShort30" onclick="recordShot('OS', 'short_30')">📏 未過 30m 線（+1桿 + 1罰桿 = +2桿）</button>
-              <button class="btn btn-danger" id="btnOsObNormal" onclick="recordShot('OS', 'ob')">⚠️ OB 出界（計1桿 + 1罰桿 = +2桿）</button>
-              <button class="btn btn-danger hidden" id="btnOsObShort30" onclick="recordShot('OS', 'ob_short_30')">⚠️ OB 兼未過 30m（+3桿・畫雙V，下桿第4桿）</button>
+              <button class="btn btn-primary" onclick="recordShot('OS', 'to_gating')">🎯 開波直達攻門範圍</button>
+              <button class="btn btn-soft-accent" onclick="recordShot('OS', 'normal')">📍 正常開波（未入攻門區）</button>
+              <button class="btn btn-soft-purple" id="btnOsHoleInOne" onclick="recordShot('OS', 'hole_in_one')">🏆 一桿過門！</button>
+              <button class="btn btn-soft-amber hidden" id="btnOsShort30" onclick="recordShot('OS', 'short_30')">📏 未過 30m 線</button>
+              <button class="btn btn-danger" id="btnOsObNormal" onclick="recordShot('OS', 'ob')">⚠️ OB 出界</button>
+              <button class="btn btn-danger hidden" id="btnOsObShort30" onclick="recordShot('OS', 'ob_short_30')">⚠️ OB 兼未過 30m</button>
             </div>
 
             <!-- 第 2 桿起（未入攻門區狀態） -->
             <div class="action-stack hidden" id="actions-approach">
-              <button class="btn btn-primary" onclick="recordShot('AP', 'to_gating')">🎯 推進直達攻門區（+1桿）</button>
-              <button class="btn btn-soft-accent" onclick="recordShot('AP', 'normal')">📍 推進（未到攻門區 +1桿）</button>
-              <button class="btn btn-soft-purple" onclick="recordShot('GT', 'chip_in')">🏆 遠射直接過門！（+1桿）</button>
-              <button class="btn btn-soft-amber hidden" id="btnAppGoal5m" onclick="recordShot('AP', 'goal_5m')">🎯 5m 線外直接過門！（-1桿）</button>
-              <button class="btn btn-danger" onclick="recordShot('AP', 'ap_ob')">⚠️ 推進 OB 出界（+2桿）</button>
+              <button class="btn btn-primary" onclick="recordShot('AP', 'to_gating')">🎯 set ball（直達攻門區）</button>
+              <button class="btn btn-soft-accent" onclick="recordShot('AP', 'normal')">📍 set ball（未到攻門區）</button>
+              <button class="btn btn-soft-purple" onclick="recordShot('GT', 'chip_in')">🏆 遠射直接過門！</button>
+              <button class="btn btn-soft-amber hidden" id="btnAppGoal5m" onclick="recordShot('AP', 'goal_5m')">🎯 5m 線外直接過門！</button>
+              <button class="btn btn-danger" onclick="recordShot('AP', 'ap_ob')">⚠️ set ball & OB 出界 </button>
             </div>
 
             <!-- 第 2 桿起（已入攻門區狀態） -->
             <div class="action-stack hidden" id="actions-gating">
-              <button class="btn btn-primary" onclick="recordShot('GT', 'gate_in')">🏆 過門成功！（+1桿）</button>
-              <button class="btn btn-soft-accent" onclick="recordShot('AP', 'set_ball')">🔧 平門 / Set Ball 調位（+1桿・唔計 AGS）</button>
-              <button class="btn btn-soft-amber" onclick="recordShot('GT', 'gate_miss')">💥 攻門唔入 / 撞柱（+1桿，計攻門次數）</button>
-              <button class="btn btn-soft-purple hidden" id="btnSubGoal5m" onclick="recordShot('AP', 'goal_5m')">🎯 5m 線外直接過門！（-1桿）</button>
-              <button class="btn btn-danger" onclick="recordShot('GT', 'gt_ob')">⚠️ 攻門 OB 出界（+2桿）</button>
+              <button class="btn btn-primary" onclick="recordShot('GT', 'gate_in')">🏆 過門成功！</button>
+              <button class="btn btn-soft-accent" onclick="recordShot('AP', 'set_ball')">🔧 平門 / Set Ball（唔計 AGS）</button>
+              <button class="btn btn-soft-amber" onclick="recordShot('GT', 'gate_miss')">💥 攻門唔入 / 撞柱（計攻門次數）</button>
+              <button class="btn btn-soft-purple hidden" id="btnSubGoal5m" onclick="recordShot('AP', 'goal_5m')">🎯 5m 線外直接過門！</button>
+              <button class="btn btn-danger" onclick="recordShot('GT', 'gt_ob')">⚠️ 攻門 OB 出界</button>
             </div>
           </div>
 
