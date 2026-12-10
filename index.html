@@ -360,8 +360,9 @@
     .wood-pill { display: inline-block; background: var(--wood-soft); color: var(--wood); border: 1px solid var(--wood); font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; }
     .swap-chip { display: inline-flex; align-items: center; gap: 5px; background: var(--card); border: 1.5px solid var(--border); color: var(--text); border-radius: 9px; padding: 6px 9px; font-size: 12px; font-weight: 700; cursor: pointer; }
     .swap-chip.swap-selected { border-color: var(--wood); background: var(--wood-soft); color: var(--wood); }
-    .role-tag-old { font-size: 10px; background: var(--primary-soft); color: var(--primary); padding: 1px 5px; border-radius: 5px; font-weight: 800; }
-    .role-tag-new { font-size: 10px; background: var(--accent-soft); color: var(--accent); padding: 1px 5px; border-radius: 5px; font-weight: 800; }
+    .role-tag-old { font-size: 10.5px; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary); padding: 2px 6px; border-radius: 6px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; }
+    .role-tag-new { font-size: 10.5px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); padding: 2px 6px; border-radius: 6px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; }
+    .role-tag-none { font-size: 10px; background: var(--card-inner); color: var(--muted); border: 1px dashed var(--border); padding: 2px 5px; border-radius: 6px; font-weight: 700; cursor: pointer; }
     .sig-pad-wrap { position: relative; background: #ffffff; border: 1.5px dashed #94a3b8; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
     .sig-canvas { width: 100%; height: 115px; display: block; touch-action: none; cursor: crosshair; }
     .sig-watermark { position: absolute; left: 10px; bottom: 6px; font-size: 10.5px; color: #94a3b8; pointer-events: none; font-weight: 700; }
@@ -515,8 +516,8 @@
       </div>
       <div class="mode-btn" id="modeBtn-multi_stroke" style="margin-bottom:14px;" onclick="selectGameMode('multi_stroke')">📋 同Flight同紙（2–8 人一張分紙）<br><span style="font-size:11px;font-weight:400;">適合同組多人畫分紙記桿</span></div>
 
-      <div id="rrMatchPickerBox" class="sub-panel hidden" style="border-color: var(--purple);">
-        <label style="color: var(--purple);">📅 選擇循環賽對賽場次（自動帶入對賽隊伍）</label>
+      <div id="rrMatchPickerBox" class="sub-panel hidden" style="border-color: var(--wood);">
+        <label style="color: var(--wood);" id="fwBracketPickerLabel">⚔️ 選擇球道賽對賽場次（自動帶入官方對陣名單）</label>
         <select id="rrMatchSelect" onchange="onSelectRRMatch()" style="margin-bottom: 4px;"></select>
         <div id="rrMatchStatusHint" style="font-size: 12px; color: var(--muted);"></div>
       </div>
@@ -933,36 +934,12 @@
         </div>
 
         <div id="adminFairwayFormatBox" class="hidden" style="border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 4px;">
-          <label>📅 球道賽賽制結構</label>
-          <select id="adminFwStructure" onchange="onAdminFwStructureChange()">
-            <option value="single_match">單場對決 (Single Match)</option>
-            <option value="single_elim">單淘汰賽 (Single Elimination)</option>
-            <option value="double_elim">雙淘汰賽 (Double Elimination・最少4隊)</option>
-            <option value="single_rr">單循環賽 (Single Round-Robin)</option>
-            <option value="double_rr">雙循環賽 (Double Round-Robin)</option>
-          </select>
-
-          <div id="adminRRTeamsBox" class="hidden">
-            <label>👥 參賽隊伍 / 球員名單（每行一隊，至少 3 隊）</label>
-            <textarea id="adminRRTeamsInput" rows="4" placeholder="例如：&#10;浸大A&#10;浸大B&#10;中大&#10;城大" style="font-size: 14px;"></textarea>
-          </div>
-
           <div class="two-col-inputs">
             <div><label>⏱️ 打和加時 PK 上限條數</label><input type="number" id="adminPkLimit" min="0" max="24" value="6" /></div>
             <div><label>🎯 PK 滿額後 3 米罰球時間？</label><select id="adminHas3mPenalty" onchange="onAdminPenaltyChange()"><option value="yes">有 (輪流3m射炒即完)</option><option value="no">無 (打足上限計打和)</option></select></div>
           </div>
-
           <div id="adminPenaltyYesNote" class="info-callout" style="margin-bottom: 4px; font-size: 12px;">
-            ✅ <strong>必分勝負制：</strong>打足 PK 上限仍平手時，進入<strong>3 米定點攻門罰球驟死賽</strong>直至射炒分出勝負；循環賽只計算 <strong>勝場數（每場 1 勝）</strong> 排名。
-          </div>
-
-          <div id="adminCustomPointsBox" class="hidden" style="margin-top: 6px;">
-            <label>📊 循環賽積分制度（無 3m 罰球・允許打和）</label>
-            <div class="three-col-inputs">
-              <div><span style="font-size:11px; color:var(--muted);">勝場積分</span><input type="number" id="adminPtsWin" value="2" style="margin-bottom:0;" /></div>
-              <div><span style="font-size:11px; color:var(--muted);">打和積分</span><input type="number" id="adminPtsTie" value="1" style="margin-bottom:0;" /></div>
-              <div><span style="font-size:11px; color:var(--muted);">負場積分</span><input type="number" id="adminPtsLoss" value="0" style="margin-bottom:0;" /></div>
-            </div>
+            ✅ <strong>球道賽淘汰規則：</strong>打足 PK 上限仍平手時，進入<strong>3 米定點攻門罰球驟死賽</strong>分勝負。對賽表（單淘汰／雙淘汰）請喺上面「📋 網頁編輯」設定！
           </div>
         </div>
       </div>
@@ -1780,12 +1757,9 @@
         <button type="button" class="qr-seg-btn" id="rosterTab-flights" onclick="switchRosterEditorTab('flights')">📋 2. 分組表 / 排陣</button>
       </div>
 
-      <!-- Tab 1: Teams & Members -->
+      <!-- Tab 1: Teams & Members / Double Pairs / Single Fairway Players -->
       <div id="rosterPane-teams">
-        <div style="display:flex; gap:6px; margin-bottom:10px;">
-          <input type="text" id="newTeamNameInput" placeholder="輸入新隊名，例如：HKBU / CUHK / A隊" style="margin-bottom:0;" />
-          <button type="button" class="btn btn-primary" style="width:auto; padding:0 14px; font-size:13px; flex-shrink:0;" onclick="rosterAddTeam()">+ 加隊</button>
-        </div>
+        <div id="rosterTab1InputBar" style="margin-bottom:10px;"></div>
         <div id="rosterTeamsContainer"></div>
       </div>
 
@@ -2608,7 +2582,7 @@
       if (updateUrl && window.history?.replaceState) window.history.replaceState({}, document.title, `${window.location.pathname}?e=${eventId}`);
 
       applyEventModeLockUI();
-      setupRRMatchPickerIfNeeded();
+      await setupRRMatchPickerIfNeeded();
       setupFlightAndTeamPickers();
       await setupTeamFairwayPickerIfNeeded();
       startListeningEventControl(eventId);
@@ -2647,11 +2621,13 @@
     document.getElementById("flightSheetPickerBox")?.classList.add("hidden");
     document.getElementById("tfMatchPickerBox")?.classList.add("hidden");
     document.getElementById("ss_teamBox")?.classList.add("hidden");
+    resolvedHomeFwMatches = [];
     setFairwayNameInputsDisabled(false);
     ["sf_playerA", "sf_playerB", "df_a1", "df_a2", "df_b1", "df_b2"].forEach(id => {
       const el = document.getElementById(id);
       if (el && el.value === "（待賽會排陣）") el.value = "";
     });
+    setupFlightAndTeamPickers();
     renderMultiPlayerInputs();
 
     applyEventModeLockUI(); selectGameMode("single_stroke"); populateStartGateDropdown(); updateHomeCourseBanner(); updateTopBadge(); checkAndOfferResumeSession();
@@ -2837,11 +2813,21 @@
     }
   }
 
+  let resolvedHomeFwMatches = [];
+
   async function setupRRMatchPickerIfNeeded() {
     const box = document.getElementById("rrMatchPickerBox"), meta = liveSession.eventMeta;
-    if (!liveSession.isLiveEvent || !meta || meta.eventMode === "team_fairway" || !meta.fwRules || meta.fwRules.structure === "single_match" || !Array.isArray(meta.rrFixtures) || meta.rrFixtures.length === 0) {
+    if (!liveSession.isLiveEvent || !meta || meta.eventMode === "team_fairway" || !meta.eventMode?.includes("fairway")) {
       box.classList.add("hidden"); return;
     }
+    const hasNewBracket = Array.isArray(meta.fwBracket?.matches) && meta.fwBracket.matches.length > 0;
+    const hasLegacyRR = Array.isArray(meta.rrFixtures) && meta.rrFixtures.length > 0 && meta.fwRules?.structure !== "single_match";
+    if (!hasNewBracket && !hasLegacyRR) {
+      box.classList.add("hidden");
+      setFairwayNameInputsDisabled(false);
+      return;
+    }
+
     box.classList.remove("hidden");
     const sel = document.getElementById("rrMatchSelect");
     sel.innerHTML = "";
@@ -2849,21 +2835,61 @@
     if (db) {
       try { existingParticipants = (await db.ref(`events/${liveSession.eventId}/participants`).once("value")).val() || {}; } catch (e) {}
     }
-    meta.rrFixtures.forEach(fx => {
-      const opt = document.createElement("option");
-      opt.value = fx.matchId;
-      const existing = existingParticipants[fx.matchId];
-      const tag = existing ? (existing.status === "final" ? " [🔒已完賽]" : " [📡進行中]") : "";
-      opt.innerText = `第${fx.cycle}循環 R${fx.round}：${fx.teamA} vs ${fx.teamB}${tag}`;
-      sel.appendChild(opt);
-    });
+
+    if (hasNewBracket) {
+      document.getElementById("fwBracketPickerLabel").innerText = meta.eventMode === "double_fairway"
+        ? "🛡️ 選擇雙打球道賽對賽場次（自動帶入官方對陣組合）"
+        : "⚔️ 選擇單打球道賽對賽場次（自動帶入官方對陣選手）";
+      resolvedHomeFwMatches = computeResolvedFwBracketMatches(meta.fwBracket.matches, existingParticipants);
+      resolvedHomeFwMatches.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m.matchId;
+        const existing = existingParticipants[m.matchId];
+        const tag = existing ? (existing.status === "final" ? " [🔒已完賽]" : " [📡進行中]") : "";
+        opt.innerText = `[${m.roundName}] ${m.labelA} vs ${m.labelB}${tag}`;
+        sel.appendChild(opt);
+      });
+    } else {
+      resolvedHomeFwMatches = [];
+      meta.rrFixtures.forEach(fx => {
+        const opt = document.createElement("option");
+        opt.value = fx.matchId;
+        const existing = existingParticipants[fx.matchId];
+        const tag = existing ? (existing.status === "final" ? " [🔒已完賽]" : " [📡進行中]") : "";
+        opt.innerText = `第${fx.cycle}循環 R${fx.round}：${fx.teamA} vs ${fx.teamB}${tag}`;
+        sel.appendChild(opt);
+      });
+    }
     onSelectRRMatch();
   }
 
   function onSelectRRMatch() {
     const meta = liveSession.eventMeta;
-    if (!meta || !Array.isArray(meta.rrFixtures)) return;
-    const fx = meta.rrFixtures.find(x => x.matchId === document.getElementById("rrMatchSelect").value);
+    const chosenId = document.getElementById("rrMatchSelect")?.value;
+    if (!meta || !chosenId) return;
+
+    if (resolvedHomeFwMatches.length > 0) {
+      const m = resolvedHomeFwMatches.find(x => x.matchId === chosenId);
+      if (!m) return;
+      setFairwayNameInputsDisabled(true);
+      if (meta.eventMode === "single_fairway") {
+        document.getElementById("sf_playerA").value = m.playersA?.[0] || m.labelA;
+        document.getElementById("sf_playerB").value = m.playersB?.[0] || m.labelB;
+      } else if (meta.eventMode === "double_fairway") {
+        document.getElementById("df_a1").value = m.playersA?.[0] || `${m.labelA} 1`;
+        document.getElementById("df_a2").value = m.playersA?.[1] || `${m.labelA} 2`;
+        document.getElementById("df_b1").value = m.playersB?.[0] || `${m.labelB} 1`;
+        document.getElementById("df_b2").value = m.playersB?.[1] || `${m.labelB} 2`;
+      }
+      const ready = !m.labelA.startsWith("待定 (") && !m.labelB.startsWith("待定 (");
+      document.getElementById("rrMatchStatusHint").innerHTML = ready
+        ? `✅ 已帶入【<strong>${escapeHtml(m.roundName)}：${escapeHtml(m.labelA)} vs ${escapeHtml(m.labelB)}</strong>】，揀好第 1 門邊個開波先就落得場！`
+        : `<span style="color:var(--warning); font-weight:800;">⏳ 上一輪尚未完賽，晉級對手待定中。</span>`;
+      return;
+    }
+
+    if (!Array.isArray(meta.rrFixtures)) return;
+    const fx = meta.rrFixtures.find(x => x.matchId === chosenId);
     if (!fx) return;
     if (meta.eventMode === "single_fairway") {
       document.getElementById("sf_playerA").value = fx.teamA;
@@ -2921,6 +2947,14 @@
       document.getElementById(`setup-${m}`)?.classList.toggle("hidden", m !== mode);
     });
     document.getElementById("startGateWrapper").classList.toggle("hidden", !isStrokeMode());
+    const directPickerActive = liveSession.isLiveEvent && (mode === "single_stroke" || mode === "double_stroke")
+      && !ssManualOverrideActive
+      && !document.getElementById("flightSheetPickerBox")?.classList.contains("hidden")
+      && !document.getElementById("ssDirectPlayerPickerBox")?.classList.contains("hidden");
+    if (directPickerActive) {
+      document.getElementById(`setup-${mode}`)?.classList.add("hidden");
+      document.getElementById("startGateWrapper")?.classList.add("hidden");
+    }
   }
 
   function updateGroupPositionOptions(prefix) {
@@ -2960,24 +2994,23 @@
   function onAdminEventModeChange() {
     const evMode = document.getElementById("adminEventMode").value;
     const isFw = evMode.includes("fairway");
-    const isTf = evMode === "team_fairway";
     const canTeamStroke = evMode === "single_stroke" || evMode === "multi_stroke";
     document.getElementById("adminStrokeLimitBox").classList.toggle("hidden", isFw);
     document.getElementById("adminTeamStrokeBox")?.classList.toggle("hidden", !canTeamStroke);
     document.getElementById("adminFairwayFormatBox").classList.toggle("hidden", !isFw);
-    const fwSel = document.getElementById("adminFwStructure");
-    if (fwSel) {
-      [...fwSel.options].forEach(opt => {
-        if (opt.value === "single_elim" || opt.value === "double_elim") {
-          opt.disabled = !isTf;
-          opt.hidden = !isTf;
-        }
-      });
-      if (!isTf && (fwSel.value === "single_elim" || fwSel.value === "double_elim")) {
-        fwSel.value = "single_match";
-      }
+    const trigBtn = document.querySelector("#adminRosterTriggerBox button");
+    if (trigBtn) {
+      const btnLabels = {
+        single_stroke: "📋 網頁編輯隊伍與分組表 (Single Stroke Flight)",
+        double_stroke: "👥 網頁編輯雙打組合與分組表 (Double Stroke Flight)",
+        multi_stroke: "📋 網頁編輯隊伍與同組分紙 (同Flight同紙)",
+        single_fairway: "⚔️ 網頁編輯單打球道賽名單與淘汰對賽表",
+        double_fairway: "🛡️ 網頁編輯雙打球道賽組合與淘汰對賽表",
+        team_fairway: "🏆 網頁編輯 Team Fairway 隊伍與淘汰排陣"
+      };
+      trigBtn.innerText = btnLabels[evMode] || "📋 網頁編輯隊伍、分組表 (Flight) 或排陣";
     }
-    if (isFw) { onAdminFwStructureChange(); onAdminPenaltyChange(); }
+    if (isFw) onAdminPenaltyChange();
     updateAdminRosterSummaryText();
   }
   function onAdminTeamStrokeToggle() {
@@ -2989,15 +3022,15 @@
     const isAll = document.getElementById("adminTsCountMode")?.value === "all";
     document.getElementById("adminTsBestNWrap")?.classList.toggle("hidden", isAll);
   }
-  function onAdminFwStructureChange() {
-    const evMode = document.getElementById("adminEventMode").value;
-    const isRR = document.getElementById("adminFwStructure").value !== "single_match";
-    document.getElementById("adminRRTeamsBox").classList.toggle("hidden", !isRR || evMode === "team_fairway");
-  }
+  function onAdminFwStructureChange() {}
   function onAdminPenaltyChange() {
-    const hasPen = document.getElementById("adminHas3mPenalty").value === "yes";
-    document.getElementById("adminPenaltyYesNote").classList.toggle("hidden", !hasPen);
-    document.getElementById("adminCustomPointsBox").classList.toggle("hidden", hasPen);
+    const hasPen = document.getElementById("adminHas3mPenalty")?.value === "yes";
+    const note = document.getElementById("adminPenaltyYesNote");
+    if (note) {
+      note.innerHTML = hasPen
+        ? "✅ <strong>必分勝負制：</strong>打足 PK 上限仍平手時，進入<strong>3 米定點攻門罰球驟死賽</strong>分勝負。對賽表（單淘汰／雙淘汰）請喺上面「網頁編輯」設定！"
+        : "ℹ️ <strong>無 3m 罰球制：</strong>打足 PK 上限仍平手時將計打和。對賽表請喺上面「網頁編輯」設定！";
+    }
   }
 
   function generateRoundRobinFixtures(teams, isDouble) {
@@ -3085,30 +3118,39 @@
       if (!eventId || eventId.length < 3 || !db) { alert("請填妥賽事代碼（至少 3 個英文字母或數字）！"); return; }
 
       let fwRules = null, rrTeams = [], rrFixtures = [], strokeLimit = "none";
-      let teamStroke = null, flights = [], teamFairway = null;
+      let teamStroke = null, flights = [], teamFairway = null, fwBracket = null;
+      const savedPairs = normalizePairsList(draftEventRoster.pairs || []);
+      const savedSinglePlayers = normalizeSimplePlayersList(draftEventRoster.singlePlayers || []);
 
       if (chosenEventMode.includes("fairway")) {
-        const structure = document.getElementById("adminFwStructure").value;
         const pkLimit = Math.max(0, parseInt(document.getElementById("adminPkLimit").value) || 0);
         const has3mPenalty = document.getElementById("adminHas3mPenalty").value === "yes";
+        const draftStruct = draftEventRoster.structure || (chosenEventMode === "team_fairway" ? "single_elim" : "single_match");
         fwRules = {
-          structure, pkLimit, has3mPenalty,
-          ptsWin: has3mPenalty ? 1 : (parseInt(document.getElementById("adminPtsWin").value) || 2),
-          ptsTie: has3mPenalty ? 0 : (parseInt(document.getElementById("adminPtsTie").value) || 1),
-          ptsLoss: has3mPenalty ? 0 : (parseInt(document.getElementById("adminPtsLoss").value) || 0)
+          structure: draftStruct, pkLimit, has3mPenalty,
+          ptsWin: 1, ptsTie: 0, ptsLoss: 0
         };
         if (chosenEventMode === "team_fairway") {
           const teamsCopy = normalizeTeamList(draftEventRoster.teams || []);
           let tiesCopy = normalizeTfTies(draftEventRoster.tfTies || []);
+          const tfStruct = (draftStruct === "double_elim" && teamsCopy.length >= 4) ? "double_elim" : "single_elim";
           if (tiesCopy.length === 0 && teamsCopy.length >= 2) {
-            const safeStruct = (structure === "double_elim" && teamsCopy.length < 4) ? "single_elim" : structure;
-            tiesCopy = generateTeamFairwayTies(teamsCopy, safeStruct, 2, 1, true);
+            tiesCopy = generateTeamFairwayTies(teamsCopy, tfStruct, 2, 1, true);
           }
-          teamFairway = { structure, teams: teamsCopy, ties: tiesCopy };
-        } else if (structure !== "single_match") {
-          rrTeams = [...new Set(document.getElementById("adminRRTeamsInput").value.split("\n").map(s => s.trim()).filter(Boolean))];
-          if (rrTeams.length < 3) { alert("❌ 循環賽至少需輸入 3 支不同隊伍！"); return; }
-          rrFixtures = generateRoundRobinFixtures(rrTeams, structure === "double_rr");
+          teamFairway = { structure: tfStruct, teams: teamsCopy, ties: tiesCopy };
+          fwRules.structure = tfStruct;
+        } else {
+          // single_fairway / double_fairway 淘汰賽／單場對決表（無循環賽）
+          const entrants = chosenEventMode === "double_fairway" ? savedPairs : savedSinglePlayers;
+          let matchesCopy = normalizeFwMatches(draftEventRoster.fwMatches || []);
+          let fwStruct = (draftStruct === "double_elim" && entrants.length >= 4) ? "double_elim" : (draftStruct === "single_elim" ? "single_elim" : "single_match");
+          if (matchesCopy.length === 0 && entrants.length < 2) {
+            fwStruct = "single_match";
+          } else if (matchesCopy.length === 0 && entrants.length >= 2 && fwStruct !== "single_match") {
+            matchesCopy = generateFairwayBracketMatches(entrants, chosenEventMode, fwStruct, true);
+          }
+          fwBracket = { structure: fwStruct, matches: matchesCopy };
+          fwRules.structure = fwStruct;
         }
       } else {
         strokeLimit = document.getElementById("adminStrokeLimit").value || "none";
@@ -3132,7 +3174,8 @@
         const metaPayload = {
           name: courseConfig.name, pars: courseConfig.pars, line30s: courseConfig.line30s,
           hasRouteMap: !!mapData, password: "", eventMode: chosenEventMode,
-          strokeLimit, teamStroke, rosterTeams, flights, teamFairway,
+          strokeLimit, teamStroke, rosterTeams, rosterPairs: savedPairs, rosterSinglePlayers: savedSinglePlayers,
+          flights, teamFairway, fwBracket,
           ownerOrg: authRes.orgId, ownerName: authRes.orgName, fwRules, rrTeams, rrFixtures, createdAt: Date.now()
         };
         await db.ref(`events/${eventId}/meta`).set(metaPayload);
@@ -3781,7 +3824,9 @@
     liveSession.isFinalLocked = false;
 
     if (mode === "single_stroke") {
-      const ssDirectVisible = !document.getElementById("ssDirectPlayerPickerBox")?.classList.contains("hidden") && !ssManualOverrideActive;
+      const ssDirectVisible = !document.getElementById("flightSheetPickerBox")?.classList.contains("hidden")
+        && !document.getElementById("ssDirectPlayerPickerBox")?.classList.contains("hidden")
+        && !ssManualOverrideActive;
       if (ssDirectVisible && !document.getElementById("ssFlightDirectSelect")?.value) {
         alert("請先喺上面分組表名單揀選你自己個名（或按「臨時補位手動填寫」）！"); return;
       }
@@ -3792,6 +3837,12 @@
       matchState.flightOurGroup = Math.min(matchState.flightTotalGroups, Math.max(1, parseInt(document.getElementById("ss_ourGroup").value) || 1));
       matchState.activeSide = "A";
     } else if (mode === "double_stroke") {
+      const dsDirectVisible = !document.getElementById("flightSheetPickerBox")?.classList.contains("hidden")
+        && !document.getElementById("ssDirectPlayerPickerBox")?.classList.contains("hidden")
+        && !ssManualOverrideActive;
+      if (dsDirectVisible && !document.getElementById("ssFlightDirectSelect")?.value) {
+        alert("請先喺上面分組表名單揀選你哋嗰對雙打組合（或按「臨時補位手動填寫」）！"); return;
+      }
       matchState.p1Name = document.getElementById("ds_p1").value.trim() || "隊員 A";
       matchState.p2Name = document.getElementById("ds_p2").value.trim() || "隊員 B";
       matchState.flightTotalGroups = Math.max(1, parseInt(document.getElementById("ds_totalGroups").value) || 3);
@@ -3823,12 +3874,19 @@
         if (exist?.status === "final") { alert("❌ 呢一點已經打完兼鎖定！要改分請搵賽會後台。"); return; }
         if (exist && !confirm("⚠️ 呢一點已經有記分員記緊，確定接手覆蓋？")) return;
       }
-    } else if (isFairwayMode() && matchState.fwRules.structure !== "single_match") {
-      matchState.rrMatchId = document.getElementById("rrMatchSelect").value;
-      if (liveSession.isLiveEvent && db) {
-        const exist = (await db.ref(`events/${liveSession.eventId}/participants/${matchState.rrMatchId}`).once("value")).val();
-        if (exist?.status === "final") { alert("❌ 此場次已完賽並鎖定！如需修改請聯絡賽會後台。"); return; }
-        if (exist && !confirm("⚠️ 偵測到此場次已有記分員記錄中，確定接手覆蓋嗎？")) return;
+    } else if (isFairwayMode() && !document.getElementById("rrMatchPickerBox")?.classList.contains("hidden")) {
+      const pickedMatchId = document.getElementById("rrMatchSelect")?.value;
+      if (pickedMatchId) {
+        const bm = resolvedHomeFwMatches.find(x => x.matchId === pickedMatchId);
+        if (bm && (bm.labelA.startsWith("待定 (") || bm.labelB.startsWith("待定 ("))) {
+          alert("⏳ 呢一場對賽仲未決定晒晉級對手，請等上一輪完賽先開波！"); return;
+        }
+        matchState.rrMatchId = pickedMatchId;
+        if (liveSession.isLiveEvent && db) {
+          const exist = (await db.ref(`events/${liveSession.eventId}/participants/${matchState.rrMatchId}`).once("value")).val();
+          if (exist?.status === "final") { alert("❌ 此場次已完賽並鎖定！如需修改請聯絡賽會後台。"); return; }
+          if (exist && !confirm("⚠️ 偵測到此場次已有記分員記錄中，確定接手覆蓋嗎？")) return;
+        }
       }
     }
 
@@ -5328,7 +5386,10 @@
     const meta = activeBoardMeta;
     const participantsObj = latestBoardParticipants || {};
     const fwRules = meta.fwRules || {};
-    const isRR = meta.eventMode !== "team_fairway" && meta.eventMode?.includes("fairway") && fwRules.structure && fwRules.structure !== "single_match";
+    const hasFwBracket = Array.isArray(meta.fwBracket?.matches) && meta.fwBracket.matches.length > 0;
+    const isRR = meta.eventMode !== "team_fairway" && !hasFwBracket && meta.eventMode?.includes("fairway")
+      && (fwRules.structure === "single_rr" || fwRules.structure === "double_rr")
+      && Array.isArray(meta.rrFixtures) && meta.rrFixtures.length > 0;
     const wb = XLSX.utils.book_new();
 
     if (isRR && Array.isArray(meta.rrTeams)) {
@@ -5422,6 +5483,31 @@
       wsTs["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
       wsTs["!cols"] = [{ wch: 10 }, { wch: 18 }, { wch: 14 }, { wch: 10 }, { wch: 12 }, { wch: 10 }, { wch: 36 }];
       XLSX.utils.book_append_sheet(wb, wsTs, "TeamStroke團體榜");
+    }
+
+    // 附加單打／雙打球道賽淘汰賽程明細分頁
+    if ((meta.eventMode === "single_fairway" || meta.eventMode === "double_fairway") && Array.isArray(meta.fwBracket?.matches) && meta.fwBracket.matches.length > 0) {
+      const resolvedMatches = computeResolvedFwBracketMatches(meta.fwBracket.matches, participantsObj);
+      const fwRows = [[`${meta.name} (${activeBoardEventId}) — 球道賽淘汰賽程明細`], [], ["場次編號", "輪次", "A 方選手／組合", "B 方選手／組合", "A 勝門", "B 勝門", "晉級勝方", "決勝方式", "狀態"]];
+      resolvedMatches.forEach(m => {
+        const p = participantsObj[m.matchId];
+        const s = p?.summary || {};
+        fwRows.push([
+          m.matchId,
+          m.roundName || "-",
+          m.labelA,
+          m.labelB,
+          p ? (s.fwScoreA || 0) : "-",
+          p ? (s.fwScoreB || 0) : "-",
+          p?.status === "final" ? (s.fwWinnerSide === "A" ? m.labelA : s.fwWinnerSide === "B" ? m.labelB : "打和") : "-",
+          s.fwWinMethod || "-",
+          p?.status === "final" ? "已鎖定" : (p ? "進行中" : "未開賽")
+        ]);
+      });
+      const wsFw = XLSX.utils.aoa_to_sheet(fwRows);
+      wsFw["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }];
+      wsFw["!cols"] = [{ wch: 12 }, { wch: 14 }, { wch: 22 }, { wch: 22 }, { wch: 10 }, { wch: 10 }, { wch: 20 }, { wch: 12 }, { wch: 10 }];
+      XLSX.utils.book_append_sheet(wb, wsFw, "淘汰賽程明細");
     }
 
     // 附加 Team Fairway 大比數與各點明細分頁
@@ -5791,12 +5877,19 @@
   function renderLiveBoardData(participantsObj) {
     const meta = activeBoardMeta || {}, fwRules = meta.fwRules || {};
     const isTf = meta.eventMode === "team_fairway";
-    const isRR = !isTf && meta.eventMode?.includes("fairway") && fwRules.structure && fwRules.structure !== "single_match";
+    const hasFwBracket = !isTf && meta.eventMode?.includes("fairway") && Array.isArray(meta.fwBracket?.matches) && meta.fwBracket.matches.length > 0;
+    const isRR = !isTf && !hasFwBracket && meta.eventMode?.includes("fairway")
+      && (fwRules.structure === "single_rr" || fwRules.structure === "double_rr")
+      && Array.isArray(meta.rrFixtures) && meta.rrFixtures.length > 0;
 
-    // 1. Team Fairway section
+    // 1. Team Fairway OR Single/Double Fairway Elimination Bracket section
     const tfSec = document.getElementById("lbTeamFairwaySection");
     if (isTf) renderTeamFairwayBoardSection(meta, participantsObj);
-    else tfSec?.classList.add("hidden");
+    else if (hasFwBracket) {
+      renderSimpleFwBracketBoardSection(meta, participantsObj);
+    } else {
+      tfSec?.classList.add("hidden");
+    }
 
     // 2. Team Stroke section
     const tsSec = document.getElementById("lbTeamStrokeSection");
@@ -5827,7 +5920,7 @@
     // 3. Round-Robin section
     const rrSection = document.getElementById("lbRRStandingsSection");
     if (isRR && Array.isArray(meta.rrTeams)) { rrSection.classList.remove("hidden"); renderRoundRobinStandings(meta, participantsObj); document.getElementById("lbRankSectionTitle").innerText = "📋 循環賽全部對賽場次列表"; }
-    else { rrSection.classList.add("hidden"); document.getElementById("lbRankSectionTitle").innerText = isTf ? "📋 所有已上傳單點紀錄" : "🥇 個人即時排名榜"; }
+    else { rrSection.classList.add("hidden"); document.getElementById("lbRankSectionTitle").innerText = isTf ? "📋 所有已上傳單點紀錄" : (hasFwBracket ? "📋 全部已上傳淘汰賽紀錄" : "🥇 個人即時排名榜"); }
 
     const keys = Object.keys(participantsObj), rankDiv = document.getElementById("lbRankingTable"), gridDiv = document.getElementById("lbMultiGrid");
     const filterBar = document.getElementById("lbFilterBar");
@@ -5878,7 +5971,7 @@
     let rHtml = `<table style="width:100%; border-collapse:collapse; text-align:center;"><tr style="background:var(--card-inner); color:var(--muted);"><th style="padding:7px 4px;">${isRR ? '場次' : '排名'}</th><th style="text-align:left; padding:7px 6px;">球員 / 隊伍</th><th>進度</th><th>比數/總桿</th><th>${isRR ? '勝方' : 'To Par'}</th><th>狀態</th></tr>`;
     list.forEach((item, idx) => {
       const s = item.summary || {}, isFw = item.mode?.includes("fairway"), totalG = s.totalGates || meta.pars?.length || 12;
-      const firstCol = isRR ? `C${item.fx.cycle}-R${item.fx.round}` : (idx < 3 ? ["🥇 1","🥈 2","🥉 3"][idx] : `${idx+1}`);
+      const firstCol = (isRR && item.fx) ? `C${item.fx.cycle}-R${item.fx.round}` : (idx < 3 ? ["🥇 1","🥈 2","🥉 3"][idx] : `${idx+1}`);
       const scoreText = item.status === "pending" ? "-" : (isFw ? `${s.fwScoreA||0} : ${s.fwScoreB||0}` : `${s.totalStrokes||0} 桿`);
       let midCol = "-";
       if (isRR && item.status === "final") midCol = s.fwWinnerSide === "A" ? "A勝" : s.fwWinnerSide === "B" ? "B勝" : "打和";
@@ -7170,15 +7263,20 @@
   }
 
 
-  // ========== 互動式隊伍、分組表 (Flight Sheet) 與 Team Fairway 排陣編輯器 ==========
-  let draftEventRoster = { teams: [], flights: [], tfTies: [] };
-  let rosterEditorCtx = { target: "admin", eventId: null, eventMode: "single_stroke", gateCount: 12, structure: "single_match", data: { teams: [], flights: [], tfTies: [] } };
+  // ========== 互動式 6 賽制名單、分組表 (Flight Sheet) 與球道淘汰賽程編輯器 ==========
+  let draftEventRoster = { teams: [], pairs: [], singlePlayers: [], flights: [], tfTies: [], fwMatches: [], structure: "single_elim" };
+  let rosterEditorCtx = {
+    target: "admin", eventId: null, eventMode: "single_stroke", gateCount: 12, structure: "single_elim",
+    data: { teams: [], pairs: [], singlePlayers: [], flights: [], tfTies: [], fwMatches: [] }
+  };
   let rosterActiveTab = "teams";
   let rosterSwapSelection = null; // { fIdx, pIdx }
   let flightAutoGenOpen = false;
   let flightAutoGenCfg = { targetSize: 4, gateMode: "spread", selectedGates: [] };
   let tfAutoGenOpen = false;
   let tfAutoGenCfg = { structure: "single_elim", includeThird: true, singles: 2, doubles: 1 };
+  let fwAutoGenOpen = false;
+  let fwAutoGenCfg = { structure: "single_elim", includeThird: true };
   let ssManualOverrideActive = false;
   let ssDirectFlatList = [];
 
@@ -7194,13 +7292,33 @@
     });
   }
 
+  function normalizePairsList(rawPairs) {
+    return (Array.isArray(rawPairs) ? rawPairs : []).filter(p => p && (p.p1 || p.p2)).map((p, i) => {
+      const p1 = String(p.p1 || "").trim();
+      const p2 = String(p.p2 || "").trim();
+      return {
+        id: p.id || `PR_${i + 1}`,
+        p1, p2,
+        label: p2 ? `${p1} & ${p2}` : p1,
+        team: String(p.team || "").trim(),
+        role: (p.role === "old" || p.role === "new") ? p.role : ""
+      };
+    });
+  }
+
+  function normalizeSimplePlayersList(rawPlayers) {
+    return (Array.isArray(rawPlayers) ? rawPlayers : []).map(p => typeof p === "string" ? p.trim() : String(p?.name || "").trim()).filter(Boolean);
+  }
+
   function normalizeFlightsList(rawFlights) {
     return (Array.isArray(rawFlights) ? rawFlights : []).filter(Boolean).map((fl, i) => ({
       id: fl.id || `F_${i + 1}`,
       name: fl.name || `Flight ${i + 1}`,
       startGate: Math.max(1, parseInt(fl.startGate) || 1),
-      players: (Array.isArray(fl.players) ? fl.players : []).filter(p => p && p.name).map(p => ({
-        name: String(p.name).trim(),
+      players: (Array.isArray(fl.players) ? fl.players : []).filter(p => p && (p.name || p.p1)).map(p => ({
+        name: String(p.name || (p.p2 ? `${p.p1} & ${p.p2}` : p.p1 || "")).trim(),
+        p1: String(p.p1 || "").trim(),
+        p2: String(p.p2 || "").trim(),
         team: String(p.team || "").trim(),
         role: (p.role === "old" || p.role === "new") ? p.role : ""
       }))
@@ -7210,7 +7328,7 @@
   function normalizeTfTies(rawTies) {
     return (Array.isArray(rawTies) ? rawTies : []).filter(Boolean).map((tie, i) => ({
       tieId: tie.tieId || `TF_T${String(i + 1).padStart(2, "0")}`,
-      bracket: tie.bracket || "single_match",
+      bracket: tie.bracket || "single_elim",
       roundName: tie.roundName || `第 ${i + 1} 場`,
       cycle: tie.cycle || 1,
       round: tie.round || (i + 1),
@@ -7241,37 +7359,69 @@
     }));
   }
 
+  function normalizeFwMatches(rawMatches) {
+    return (Array.isArray(rawMatches) ? rawMatches : []).filter(Boolean).map((m, i) => ({
+      matchId: m.matchId || `FW_M${String(i + 1).padStart(2, "0")}`,
+      bracket: m.bracket || "single_elim",
+      roundName: m.roundName || `第 ${i + 1} 場`,
+      round: m.round || (i + 1),
+      labelA: String(m.labelA || ""),
+      labelB: String(m.labelB || ""),
+      playersA: Array.isArray(m.playersA) ? [...m.playersA] : [String(m.labelA || "")],
+      playersB: Array.isArray(m.playersB) ? [...m.playersB] : [String(m.labelB || "")],
+      srcA: m.srcA || null,
+      srcB: m.srcB || null
+    }));
+  }
+
   function updateAdminRosterSummaryText() {
     const el = document.getElementById("adminRosterSummary");
     if (!el) return;
     const evMode = document.getElementById("adminEventMode")?.value || "single_stroke";
     const tCnt = (draftEventRoster.teams || []).length;
     const memCnt = (draftEventRoster.teams || []).reduce((s, t) => s + ((t.members || []).length), 0);
+    const pCnt = (draftEventRoster.pairs || []).length;
+    const spCnt = (draftEventRoster.singlePlayers || []).length;
     const fCnt = (draftEventRoster.flights || []).length;
     const tieCnt = (draftEventRoster.tfTies || []).length;
+    const fwMCnt = (draftEventRoster.fwMatches || []).length;
+
     if (evMode === "team_fairway") {
       el.innerText = (tCnt || tieCnt)
-        ? `目前草稿：${tCnt} 支隊伍（共 ${memCnt} 人）｜ ${tieCnt} 場隊際對決（建賽後仍可隨時修改排陣）`
-        : "目前：未設定隊伍或對賽（撳上面掣用網頁卡片排陣，或建賽後隨時再設）";
+        ? `目前草稿：${tCnt} 支隊伍（共 ${memCnt} 人）｜ ${tieCnt} 場淘汰對決（建賽後仍可隨時改排陣）`
+        : "目前：未設定隊伍或淘汰對賽（撳上面掣用網頁卡片排陣，或建賽後隨時再設）";
+    } else if (evMode === "double_stroke") {
+      el.innerText = (pCnt || fCnt)
+        ? `目前草稿：${pCnt} 對雙打組合 ｜ ${fCnt} 組 Flight（建賽後仍可隨時微調）`
+        : "目前：未設定雙打組合或分組表（亦可以建賽後隨時再編輯）";
+    } else if (evMode === "single_fairway") {
+      el.innerText = (spCnt || fwMCnt)
+        ? `目前草稿：${spCnt} 位單打選手 ｜ ${fwMCnt} 場對賽（建賽後隨時可微調）`
+        : "目前：未設定選手名單或淘汰對賽（可留空即場開打，或撳上面排單／雙淘汰表）";
+    } else if (evMode === "double_fairway") {
+      el.innerText = (pCnt || fwMCnt)
+        ? `目前草稿：${pCnt} 對雙打組合 ｜ ${fwMCnt} 場對賽（建賽後隨時可微調）`
+        : "目前：未設定雙打組合或淘汰對賽（可留空即場開打，或撳上面排單／雙淘汰表）";
     } else {
       el.innerText = (tCnt || fCnt)
-        ? `目前草稿：${tCnt} 支隊伍（共 ${memCnt} 人）｜ ${fCnt} 組 Flight（建賽後仍可隨時修改分組表）`
+        ? `目前草稿：${tCnt} 支隊伍（共 ${memCnt} 人）｜ ${fCnt} 組 Flight（建賽後仍可隨時改分組表）`
         : "目前：未設定隊伍或分組表（亦可以開咗賽事之後，隨時喺帳號中心／賽會指揮台再編輯）";
     }
   }
 
-  // ========== Team Fairway 賽程生成器（單淘汰 / 雙淘汰 / 單循環 / 雙循環 / 單場） ==========
+  // ========== 淘汰賽程生成器（共用單淘汰＋雙淘汰引擎：支援 Team Fairway 與 Single/Double Fairway） ==========
   function makeDefaultRubbersForTie(tieId, singlesCnt, doublesCnt) {
     const sN = Math.max(0, Math.min(9, parseInt(singlesCnt) || 0));
     const dN = Math.max(0, Math.min(9, parseInt(doublesCnt) || 0));
-    const total = (sN + dN) > 0 ? (sN + dN) : 3;
+    const useS = (sN + dN > 0) ? sN : 2;
+    const useD = (sN + dN > 0) ? dN : 1;
     const rubbers = [];
     let idx = 1;
-    for (let i = 0; i < (sN + dN > 0 ? sN : 2); i++) {
+    for (let i = 0; i < useS; i++) {
       rubbers.push({ rubberId: `${tieId}_R${idx}`, label: `第 ${idx} 點`, type: "single_fairway", startGate: 1, playersA: [""], playersB: [""] });
       idx++;
     }
-    for (let i = 0; i < (sN + dN > 0 ? dN : 1); i++) {
+    for (let i = 0; i < useD; i++) {
       rubbers.push({ rubberId: `${tieId}_R${idx}`, label: `第 ${idx} 點`, type: "double_fairway", startGate: 1, playersA: ["", ""], playersB: ["", ""] });
       idx++;
     }
@@ -7282,12 +7432,10 @@
     const n = Math.max(0, parseInt(teamCount) || 0);
     if (n < 2) return 0;
     if (structure === "single_match") return 1;
-    if (structure === "single_rr") return (n * (n - 1)) / 2;
-    if (structure === "double_rr") return n * (n - 1);
     if (structure === "single_elim") return (n - 1) + (includeThird && n >= 4 ? 1 : 0);
     if (structure === "double_elim") {
       if (n < 4) return 0;
-      return 2 * n - 2; // 勝部 (n-1) + 敗部 (n-2) + 總決賽 (1)，不含可選重置決賽
+      return 2 * n - 2;
     }
     return 0;
   }
@@ -7299,7 +7447,6 @@
     while (B < n) B *= 2;
     const totalRounds = Math.round(Math.log2(B));
 
-    // Standard bracket seeding so BYEs go to top seeds and never collide
     let seedOrder = [0, 1];
     for (let size = 4; size <= B; size *= 2) {
       const next = [];
@@ -7309,28 +7456,23 @@
 
     const ties = [];
     let matchCounter = 0;
-    const makeRoundLabel = (rIdx, countInRound) => {
+    const makeRoundLabel = rIdx => {
       if (rIdx === totalRounds - 1) return "🏆 決賽";
       if (rIdx === totalRounds - 2) return "四強";
       if (rIdx === totalRounds - 3) return "八強";
       return `初賽 R${rIdx + 1}`;
     };
 
-    // Represent each slot at current round as { team: "HKBU" } OR { fromTieId: "TF_E01", take: "winner", label: "勝方(M1)" }
     let prevSlots = seedOrder.map(sIdx => sIdx < n ? { team: teamNames[sIdx] } : { bye: true });
     let semiTieIds = [];
 
     for (let r = 0; r < totalRounds; r++) {
       const pairs = prevSlots.length / 2;
-      const rLabel = makeRoundLabel(r, pairs);
+      const rLabel = makeRoundLabel(r);
       const nextSlots = [];
       for (let i = 0; i < pairs; i++) {
-        const a = prevSlots[i * 2];
-        const b = prevSlots[i * 2 + 1];
-        if (a.bye && b.bye) {
-          nextSlots.push({ bye: true });
-          continue;
-        }
+        const a = prevSlots[i * 2], b = prevSlots[i * 2 + 1];
+        if (a.bye && b.bye) { nextSlots.push({ bye: true }); continue; }
         if (a.bye) { nextSlots.push(b); continue; }
         if (b.bye) { nextSlots.push(a); continue; }
 
@@ -7338,13 +7480,8 @@
         const tid = `TF_E${String(matchCounter).padStart(2, "0")}`;
         const labelShort = pairs > 1 ? `${rLabel} #${i + 1}` : rLabel;
         ties.push({
-          tieId: tid,
-          bracket: "single_elim",
-          roundName: labelShort,
-          cycle: 1,
-          round: r + 1,
-          teamA: a.team || `待定 (${a.label})`,
-          teamB: b.team || `待定 (${b.label})`,
+          tieId: tid, bracket: "single_elim", roundName: labelShort, cycle: 1, round: r + 1,
+          teamA: a.team || `待定 (${a.label})`, teamB: b.team || `待定 (${b.label})`,
           srcA: a.fromTieId ? { fromTieId: a.fromTieId, take: a.take } : null,
           srcB: b.fromTieId ? { fromTieId: b.fromTieId, take: b.take } : null,
           tieBreakWinner: null,
@@ -7357,15 +7494,10 @@
     }
 
     if (includeThird && n >= 4 && semiTieIds.length === 2) {
-      const tid3 = `TF_3RD`;
+      const tid3 = "TF_3RD";
       ties.splice(ties.length - 1, 0, {
-        tieId: tid3,
-        bracket: "single_elim",
-        roundName: "🥉 季軍戰",
-        cycle: 1,
-        round: totalRounds,
-        teamA: `待定 (負方 ${semiTieIds[0].labelShort})`,
-        teamB: `待定 (負方 ${semiTieIds[1].labelShort})`,
+        tieId: tid3, bracket: "single_elim", roundName: "🥉 季軍戰", cycle: 1, round: totalRounds,
+        teamA: `待定 (負方 ${semiTieIds[0].labelShort})`, teamB: `待定 (負方 ${semiTieIds[1].labelShort})`,
         srcA: { fromTieId: semiTieIds[0].tid, take: "loser" },
         srcB: { fromTieId: semiTieIds[1].tid, take: "loser" },
         tieBreakWinner: null,
@@ -7393,9 +7525,7 @@
     let wCount = 0, lCount = 0;
     const wbLosersByRound = [];
     let prevSlots = seedOrder.map(sIdx => sIdx < n ? { team: teamNames[sIdx] } : { bye: true });
-    let wbChampionSlot = null;
 
-    // 1. Winners Bracket
     for (let r = 0; r < wbRounds; r++) {
       const pairs = prevSlots.length / 2;
       const nextSlots = [];
@@ -7410,13 +7540,8 @@
         const tid = `TF_W${String(wCount).padStart(2, "0")}`;
         const rName = r === wbRounds - 1 ? "勝部決賽" : `勝部 R${r + 1}${pairs > 1 ? ' #' + (i + 1) : ''}`;
         ties.push({
-          tieId: tid,
-          bracket: "double_elim",
-          roundName: rName,
-          cycle: 1,
-          round: r + 1,
-          teamA: a.team || `待定 (${a.label})`,
-          teamB: b.team || `待定 (${b.label})`,
+          tieId: tid, bracket: "double_elim", roundName: rName, cycle: 1, round: r + 1,
+          teamA: a.team || `待定 (${a.label})`, teamB: b.team || `待定 (${b.label})`,
           srcA: a.fromTieId ? { fromTieId: a.fromTieId, take: a.take } : null,
           srcB: b.fromTieId ? { fromTieId: b.fromTieId, take: b.take } : null,
           tieBreakWinner: null,
@@ -7428,9 +7553,8 @@
       wbLosersByRound.push(roundLosers);
       prevSlots = nextSlots;
     }
-    wbChampionSlot = prevSlots[0];
+    const wbChampionSlot = prevSlots[0];
 
-    // 2. Losers Bracket (pair WB R1 losers, then alternate drop-down & consolidation rounds)
     const pairUp = (slotsArr, labelPrefix, roundNum) => {
       const real = slotsArr.filter(s => s && !s.bye);
       if (real.length <= 1) return real;
@@ -7442,13 +7566,8 @@
         const tid = `TF_L${String(lCount).padStart(2, "0")}`;
         const rName = real.length === 2 ? labelPrefix : `${labelPrefix} #${Math.floor(i / 2) + 1}`;
         ties.push({
-          tieId: tid,
-          bracket: "double_elim",
-          roundName: rName,
-          cycle: 2,
-          round: roundNum,
-          teamA: a.team || `待定 (${a.label})`,
-          teamB: b.team || `待定 (${b.label})`,
+          tieId: tid, bracket: "double_elim", roundName: rName, cycle: 2, round: roundNum,
+          teamA: a.team || `待定 (${a.label})`, teamB: b.team || `待定 (${b.label})`,
           srcA: a.fromTieId ? { fromTieId: a.fromTieId, take: a.take } : null,
           srcB: b.fromTieId ? { fromTieId: b.fromTieId, take: b.take } : null,
           tieBreakWinner: null,
@@ -7464,7 +7583,6 @@
     for (let r = 1; r < wbRounds; r++) {
       const drops = (wbLosersByRound[r] || []).filter(s => s && !s.bye);
       if (drops.length > 0) {
-        // Interleave LB survivors with WB drop-downs
         const merged = [];
         const maxLen = Math.max(lbAlive.length, drops.length);
         for (let i = 0; i < maxLen; i++) {
@@ -7486,15 +7604,10 @@
     }
     const lbChampionSlot = lbAlive[0];
 
-    // 3. Grand Final
     if (wbChampionSlot && lbChampionSlot) {
       const gfId = "TF_GF1";
       ties.push({
-        tieId: gfId,
-        bracket: "double_elim",
-        roundName: "🏆 總決賽",
-        cycle: 3,
-        round: 99,
+        tieId: gfId, bracket: "double_elim", roundName: "🏆 總決賽", cycle: 3, round: 99,
         teamA: wbChampionSlot.team || `待定 (${wbChampionSlot.label})`,
         teamB: lbChampionSlot.team || `待定 (${lbChampionSlot.label})`,
         srcA: wbChampionSlot.fromTieId ? { fromTieId: wbChampionSlot.fromTieId, take: wbChampionSlot.take } : null,
@@ -7509,44 +7622,85 @@
   function generateTeamFairwayTies(teams, structure, singlesCnt = 2, doublesCnt = 1, includeThird = true) {
     const names = normalizeTeamList(teams).map(t => t.name).filter(Boolean);
     if (names.length < 2) return [];
-    if (structure === "single_match") {
-      const tid = "TF_T01";
-      return [{ tieId: tid, bracket: "single_match", roundName: "單場對決", cycle: 1, round: 1, teamA: names[0], teamB: names[1], srcA: null, srcB: null, tieBreakWinner: null, rubbers: makeDefaultRubbersForTie(tid, singlesCnt, doublesCnt) }];
-    }
-    if (structure === "single_elim") return generateSingleElimTies(names, singlesCnt, doublesCnt, includeThird);
     if (structure === "double_elim") return generateDoubleElimTies(names, singlesCnt, doublesCnt);
-    // single_rr / double_rr
-    const fxs = generateRoundRobinFixtures(names, structure === "double_rr");
-    return fxs.map((fx, i) => {
-      const tid = `TF_T${String(i + 1).padStart(2, "0")}`;
+    return generateSingleElimTies(names, singlesCnt, doublesCnt, includeThird);
+  }
+
+  function autoBuildDefaultTfTies(teams, structure) {
+    return generateTeamFairwayTies(teams, structure === "double_elim" ? "double_elim" : "single_elim", 2, 1, true);
+  }
+
+  // Generate Single Fairway / Double Fairway Bracket Matches (reusing exact Single/Double Elim engine!)
+  function generateFairwayBracketMatches(entrants, eventMode, structure, includeThird = true) {
+    const isDouble = eventMode === "double_fairway";
+    const items = isDouble
+      ? normalizePairsList(entrants).map(p => ({ label: p.label, players: [p.p1, p.p2] }))
+      : normalizeSimplePlayersList(entrants).map(nm => ({ label: nm, players: [nm] }));
+    if (items.length < 2) return [];
+
+    const lookup = {};
+    items.forEach(it => { lookup[it.label] = it.players; });
+    const labels = items.map(it => it.label);
+
+    let rawTies = [];
+    if (structure === "single_match") {
+      rawTies = [{ tieId: "FW_M01", bracket: "single_match", roundName: "單場對決", round: 1, teamA: labels[0], teamB: labels[1], srcA: null, srcB: null }];
+    } else if (structure === "double_elim") {
+      rawTies = generateDoubleElimTies(labels, 1, 0);
+    } else {
+      rawTies = generateSingleElimTies(labels, 1, 0, includeThird);
+    }
+
+    return rawTies.map(t => {
+      const mId = t.tieId.replace(/^TF_/, "FW_");
+      const srcA = t.srcA ? { fromMatchId: t.srcA.fromTieId.replace(/^TF_/, "FW_"), take: t.srcA.take } : null;
+      const srcB = t.srcB ? { fromMatchId: t.srcB.fromTieId.replace(/^TF_/, "FW_"), take: t.srcB.take } : null;
       return {
-        tieId: tid,
+        matchId: mId,
         bracket: structure,
-        roundName: `第${fx.cycle}循環 R${fx.round}`,
-        cycle: fx.cycle,
-        round: fx.round,
-        teamA: fx.teamA,
-        teamB: fx.teamB,
-        srcA: null,
-        srcB: null,
-        tieBreakWinner: null,
-        rubbers: makeDefaultRubbersForTie(tid, singlesCnt, doublesCnt)
+        roundName: t.roundName,
+        round: t.round,
+        labelA: t.teamA,
+        labelB: t.teamB,
+        playersA: lookup[t.teamA] || (isDouble ? [t.teamA, ""] : [t.teamA]),
+        playersB: lookup[t.teamB] || (isDouble ? [t.teamB, ""] : [t.teamB]),
+        srcA, srcB
       };
     });
   }
 
-  function autoBuildDefaultTfTies(teams, structure) {
-    return generateTeamFairwayTies(teams, structure || "single_elim", 2, 1, true);
+  function computeResolvedFwBracketMatches(matches, participantsObj) {
+    const list = normalizeFwMatches(matches);
+    const outcome = {};
+    const isPlaceholder = s => !s || s.startsWith("待定 (");
+    for (let pass = 0; pass < 6; pass++) {
+      list.forEach(m => {
+        if (m.srcA && outcome[m.srcA.fromMatchId]) {
+          const adv = m.srcA.take === "loser" ? outcome[m.srcA.fromMatchId].loser : outcome[m.srcA.fromMatchId].winner;
+          if (adv && isPlaceholder(m.labelA)) { m.labelA = adv.label; m.playersA = adv.players; }
+        }
+        if (m.srcB && outcome[m.srcB.fromMatchId]) {
+          const adv = m.srcB.take === "loser" ? outcome[m.srcB.fromMatchId].loser : outcome[m.srcB.fromMatchId].winner;
+          if (adv && isPlaceholder(m.labelB)) { m.labelB = adv.label; m.playersB = adv.players; }
+        }
+        const p = participantsObj?.[m.matchId];
+        if (p && p.status === "final" && p.summary && (p.summary.fwWinnerSide === "A" || p.summary.fwWinnerSide === "B")) {
+          const aObj = { label: m.labelA, players: m.playersA };
+          const bObj = { label: m.labelB, players: m.playersB };
+          outcome[m.matchId] = p.summary.fwWinnerSide === "A"
+            ? { winSide: "A", winner: aObj, loser: bObj }
+            : { winSide: "B", winner: bObj, loser: aObj };
+        }
+      });
+    }
+    return list;
   }
 
-  // Compute resolved Tie outcomes + auto-fill advancing teams into downstream Elimination Ties
   function computeResolvedTfTies(ties, participantsObj) {
     const list = normalizeTfTies(ties);
     const outcomeByTieId = {};
-
     const isPlaceholderTeam = nm => !nm || nm.startsWith("待定 (");
 
-    // Multi-pass resolution so Round 1 -> Semi -> Final cascades cleanly
     for (let pass = 0; pass < 6; pass++) {
       list.forEach(tie => {
         if (tie.srcA && outcomeByTieId[tie.srcA.fromTieId]) {
@@ -7590,25 +7744,84 @@
     return list;
   }
 
-  // ========== 打開編輯器（建賽前草稿 / 建賽後即時雲端） ==========
+  // Live Board rendering for Single Fairway / Double Fairway Elimination Brackets
+  async function adminAddFwResetFinal() {
+    if (!activeBoardEventId || !activeBoardMeta?.fwBracket?.matches || !db) return;
+    if (boardAdminUnlockedEventId !== activeBoardEventId) {
+      if (!(await verifyEventAdminPermission("加開雙淘汰重置決賽 (Bracket Reset)"))) return;
+      boardAdminUnlockedEventId = activeBoardEventId;
+    }
+    const resolved = computeResolvedFwBracketMatches(activeBoardMeta.fwBracket.matches, latestBoardParticipants);
+    const gf1 = resolved.find(m => m.matchId === "FW_GF1");
+    if (!gf1 || resolved.some(m => m.matchId === "FW_GF2")) return;
+    const resetMatch = {
+      matchId: "FW_GF2", bracket: "double_elim", roundName: "🔥 重置決賽 (Bracket Reset)", round: 100,
+      labelA: gf1.labelA, labelB: gf1.labelB, playersA: gf1.playersA, playersB: gf1.playersB, srcA: null, srcB: null
+    };
+    const nextMatches = normalizeFwMatches([...activeBoardMeta.fwBracket.matches, resetMatch]);
+    await db.ref(`events/${activeBoardEventId}/meta/fwBracket/matches`).set(nextMatches);
+    activeBoardMeta.fwBracket.matches = nextMatches;
+    renderLiveBoardData(latestBoardParticipants);
+    alert("🔥 已加開雙淘汰重置決賽！");
+  }
+
+  function renderSimpleFwBracketBoardSection(meta, participantsObj) {
+    const sec = document.getElementById("lbTeamFairwaySection");
+    const standWrap = document.getElementById("lbTfStandingsWrap");
+    const tiesWrap = document.getElementById("lbTfTiesWrap");
+    standWrap.classList.add("hidden");
+    sec.classList.remove("hidden");
+
+    const structNames = { single_elim: "單淘汰賽", double_elim: "雙淘汰賽", single_match: "單場對決" };
+    const modeLbl = meta.eventMode === "double_fairway" ? "雙打球道賽" : "單打球道賽";
+    document.getElementById("lbTfTitle").innerText = `⚔️ ${modeLbl}賽程表（${structNames[meta.fwBracket?.structure] || "淘汰賽"}）`;
+
+    const matches = computeResolvedFwBracketMatches(meta.fwBracket?.matches || [], participantsObj);
+    const hasReset = matches.some(m => m.matchId === "FW_GF2");
+
+    tiesWrap.innerHTML = matches.map(m => {
+      const p = participantsObj[m.matchId];
+      const s = p?.summary || {};
+      const isFinal = p?.status === "final";
+      const scoreTxt = p ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : "未開賽";
+      const badge = isFinal
+        ? `<span class="status-pill status-final">${s.fwWinnerSide === 'A' ? 'A勝' : s.fwWinnerSide === 'B' ? 'B勝' : '和'}</span>`
+        : (p ? `<span class="status-pill status-live">打緊</span>` : `<span class="status-pill status-pending">未賽</span>`);
+      const showReset = m.matchId === "FW_GF1" && isFinal && s.fwWinnerSide === "B" && !hasReset;
+      const clickAttr = p ? `onclick="openTileDetail('${escapeJsStr(m.matchId)}')" style="cursor:pointer; border-color:var(--wood);"` : `style="border-color:var(--wood);"`;
+      return `<div class="org-item-card" ${clickAttr}>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+          <span class="wood-pill">${escapeHtml(m.roundName)}</span>
+          ${badge}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <strong style="font-size:14.5px;">${escapeHtml(m.labelA)} <span style="color:var(--primary); margin:0 5px;">${scoreTxt}</span> ${escapeHtml(m.labelB)}</strong>
+          ${showReset ? `<button type="button" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation();adminAddFwResetFinal()">🔥 + 重置決賽</button>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  // ========== 打開編輯器（按 6 種賽制自動切換對應介面） ==========
   function openRosterEditorForAdmin() {
     const evMode = document.getElementById("adminEventMode")?.value || "single_stroke";
     const gateCount = Math.max(1, parseInt(document.getElementById("adminHoleCount")?.value) || courseConfig.pars.length || 12);
-    const structure = document.getElementById("adminFwStructure")?.value || "single_elim";
     rosterEditorCtx = {
-      target: "admin",
-      eventId: null,
-      eventMode: evMode,
-      gateCount,
-      structure,
+      target: "admin", eventId: null, eventMode: evMode, gateCount,
+      structure: draftEventRoster.structure || "single_elim",
       data: {
         teams: normalizeTeamList(draftEventRoster.teams || []),
+        pairs: normalizePairsList(draftEventRoster.pairs || []),
+        singlePlayers: normalizeSimplePlayersList(draftEventRoster.singlePlayers || []),
         flights: normalizeFlightsList(draftEventRoster.flights || []),
-        tfTies: normalizeTfTies(draftEventRoster.tfTies || [])
+        tfTies: normalizeTfTies(draftEventRoster.tfTies || []),
+        fwMatches: normalizeFwMatches(draftEventRoster.fwMatches || [])
       }
     };
+    flightAutoGenCfg.targetSize = evMode === "double_stroke" ? 3 : 4;
     flightAutoGenCfg.selectedGates = Array.from({ length: gateCount }, (_, i) => i + 1);
-    tfAutoGenCfg.structure = structure === "single_match" ? "single_elim" : structure;
+    tfAutoGenCfg.structure = rosterEditorCtx.structure === "double_elim" ? "double_elim" : "single_elim";
+    fwAutoGenCfg.structure = ["single_elim", "double_elim", "single_match"].includes(rosterEditorCtx.structure) ? rosterEditorCtx.structure : "single_elim";
     openRosterEditorUI();
   }
 
@@ -7620,34 +7833,42 @@
     if (!isLoggedOwner) {
       const prevMeta = activeBoardMeta;
       activeBoardMeta = meta;
-      const ok = await verifyEventAdminPermission(`編輯賽事【${eventId}】隊伍與分組表`);
+      const ok = await verifyEventAdminPermission(`編輯賽事【${eventId}】名單與分組表`);
       activeBoardMeta = prevMeta;
       if (!ok) return;
     }
-    const isTf = meta.eventMode === "team_fairway";
+    const evMode = meta.eventMode || "single_stroke";
+    const isTf = evMode === "team_fairway";
     const rawTeams = isTf
       ? (meta.teamFairway?.teams || meta.rosterTeams || [])
       : (meta.rosterTeams || meta.teamStroke?.teams || []);
     let rawTies = meta.teamFairway?.ties || [];
-    if (isTf && rawTies.length > 0) {
+    let rawFwMatches = meta.fwBracket?.matches || [];
+    if ((isTf && rawTies.length > 0) || (evMode.includes("fairway") && !isTf && rawFwMatches.length > 0)) {
       const partSnap = (await db.ref(`events/${eventId}/participants`).once("value")).val() || {};
-      rawTies = computeResolvedTfTies(rawTies, partSnap);
+      if (isTf) rawTies = computeResolvedTfTies(rawTies, partSnap);
+      else rawFwMatches = computeResolvedFwBracketMatches(rawFwMatches, partSnap);
     }
     const gateCount = (meta.pars || []).length || 12;
+    const struct = isTf
+      ? (meta.teamFairway?.structure === "double_elim" ? "double_elim" : "single_elim")
+      : (meta.fwBracket?.structure || "single_elim");
+
     rosterEditorCtx = {
-      target: "live",
-      eventId,
-      eventMode: meta.eventMode || "single_stroke",
-      gateCount,
-      structure: meta.teamFairway?.structure || meta.fwRules?.structure || "single_elim",
+      target: "live", eventId, eventMode: evMode, gateCount, structure: struct,
       data: {
         teams: normalizeTeamList(rawTeams),
+        pairs: normalizePairsList(meta.rosterPairs || []),
+        singlePlayers: normalizeSimplePlayersList(meta.rosterSinglePlayers || []),
         flights: normalizeFlightsList(meta.flights || []),
-        tfTies: normalizeTfTies(rawTies)
+        tfTies: normalizeTfTies(rawTies),
+        fwMatches: normalizeFwMatches(rawFwMatches)
       }
     };
+    flightAutoGenCfg.targetSize = evMode === "double_stroke" ? 3 : 4;
     flightAutoGenCfg.selectedGates = Array.from({ length: gateCount }, (_, i) => i + 1);
-    tfAutoGenCfg.structure = rosterEditorCtx.structure;
+    tfAutoGenCfg.structure = struct === "double_elim" ? "double_elim" : "single_elim";
+    fwAutoGenCfg.structure = ["single_elim", "double_elim", "single_match"].includes(struct) ? struct : "single_elim";
     openRosterEditorUI();
   }
 
@@ -7655,12 +7876,23 @@
     rosterSwapSelection = null;
     flightAutoGenOpen = false;
     tfAutoGenOpen = false;
-    const isTf = rosterEditorCtx.eventMode === "team_fairway";
-    document.getElementById("rosterModalTitle").innerText = isTf ? "🏆 Team Fairway 隊伍與排陣編輯器" : "📋 隊伍與分組表 (Flight Sheet) 編輯器";
+    fwAutoGenOpen = false;
+    const m = rosterEditorCtx.eventMode;
+    const titles = {
+      single_stroke: ["📋 隊伍與分組表 (Single Stroke)", "🏅 1. 隊伍與隊員", "📋 2. 分組表 (Flight)"],
+      multi_stroke: ["📋 隊伍與同組分紙 (同Flight同紙)", "🏅 1. 隊伍與隊員", "📋 2. 分組表 (Flight)"],
+      double_stroke: ["👥 雙打組合與分組表 (Double Stroke)", "👥 1. 雙打組合", "📋 2. 雙打 Flight"],
+      single_fairway: ["⚔️ 單打球道賽名單與淘汰表", "👤 1. 參賽球員", "⚔️ 2. 淘汰對賽表"],
+      double_fairway: ["🛡️ 雙打球道賽組合與淘汰表", "👥 1. 雙打組合", "🛡️ 2. 淘汰對賽表"],
+      team_fairway: ["🏆 Team Fairway 隊伍與排陣編輯器", "🏅 1. 隊伍與隊員", "🛡️ 2. 淘汰賽與點數排陣"]
+    };
+    const [tMain, t1, t2] = titles[m] || titles.single_stroke;
+    document.getElementById("rosterModalTitle").innerText = tMain;
     document.getElementById("rosterModalSub").innerText = rosterEditorCtx.target === "live"
-      ? `編輯中賽事：${rosterEditorCtx.eventId}（儲存即同步到所有球員手機）`
-      : "先加隊伍同隊員（標舊人／新人），再一鍵自動編排或微調";
-    document.getElementById("rosterTab-flights").innerText = isTf ? "🛡️ 2. 對賽與點數排陣" : "📋 2. 分組表 (Flight)";
+      ? `編輯中賽事：${rosterEditorCtx.eventId}（儲存即同步到所有手機）`
+      : "先入好名單，再去第 2 頁一鍵生成分組／淘汰賽並自由微調";
+    document.getElementById("rosterTab-teams").innerText = t1;
+    document.getElementById("rosterTab-flights").innerText = t2;
     document.getElementById("rosterSaveBtn").innerText = rosterEditorCtx.target === "live" ? "💾 儲存並即時同步" : "💾 儲存到建賽設定";
     document.getElementById("rosterEditorModal").classList.remove("hidden");
     switchRosterEditorTab("teams");
@@ -7672,7 +7904,18 @@
   }
 
   function flushPendingRosterInputs() {
-    // 自動收納輸入欄入面未撳 + 掣嘅新隊名或隊員名，防止唔小心漏存
+    const m = rosterEditorCtx.eventMode;
+    if (m === "double_stroke" || m === "double_fairway") {
+      const p1 = (document.getElementById("newPairP1")?.value || "").trim();
+      const p2 = (document.getElementById("newPairP2")?.value || "").trim();
+      if (p1 || p2) rosterAddPair();
+      return;
+    }
+    if (m === "single_fairway") {
+      const sp = (document.getElementById("newSfPlayerInput")?.value || "").trim();
+      if (sp) rosterAddSingleFwPlayer();
+      return;
+    }
     const newTeamInp = document.getElementById("newTeamNameInput");
     if (newTeamInp && newTeamInp.value.trim()) {
       const nm = newTeamInp.value.trim();
@@ -7689,10 +7932,7 @@
         if (!Array.isArray(team.members)) team.members = [];
         if (!Array.isArray(team.roles)) team.roles = [];
         names.forEach(n => {
-          if (!team.members.includes(n)) {
-            team.members.push(n);
-            team.roles.push(defRole);
-          }
+          if (!team.members.includes(n)) { team.members.push(n); team.roles.push(defRole); }
         });
         mInp.value = "";
       }
@@ -7707,10 +7947,11 @@
     document.getElementById("rosterTab-flights")?.classList.toggle("active", tab === "flights");
     document.getElementById("rosterPane-teams")?.classList.toggle("hidden", tab !== "teams");
     document.getElementById("rosterPane-flights")?.classList.toggle("hidden", tab !== "flights");
-    if (tab === "teams") renderRosterTeamsPane();
-    else renderRosterFlightsOrTiesPane();
+    if (tab === "teams") renderRosterTab1Pane();
+    else renderRosterTab2Pane();
   }
 
+  // ========== Tab 1 Handlers (Teams / Double Pairs / Single Fairway Players) ==========
   function rosterAddTeam() {
     const inp = document.getElementById("newTeamNameInput");
     const nm = (inp?.value || "").trim();
@@ -7719,12 +7960,12 @@
       rosterEditorCtx.data.teams.push({ name: nm, members: [], roles: [] });
     }
     inp.value = "";
-    renderRosterTeamsPane();
+    renderRosterTab1Pane();
   }
 
   function rosterRemoveTeam(tIdx) {
     rosterEditorCtx.data.teams.splice(tIdx, 1);
-    renderRosterTeamsPane();
+    renderRosterTab1Pane();
   }
 
   function rosterAddMember(tIdx) {
@@ -7738,13 +7979,10 @@
     if (!Array.isArray(team.members)) team.members = [];
     if (!Array.isArray(team.roles)) team.roles = [];
     names.forEach(n => {
-      if (!team.members.includes(n)) {
-        team.members.push(n);
-        team.roles.push(defRole);
-      }
+      if (!team.members.includes(n)) { team.members.push(n); team.roles.push(defRole); }
     });
     inp.value = "";
-    renderRosterTeamsPane();
+    renderRosterTab1Pane();
   }
 
   function rosterToggleTeamMemberRole(tIdx, mIdx) {
@@ -7753,7 +7991,7 @@
     if (!Array.isArray(team.roles)) team.roles = (team.members || []).map(() => "");
     const cur = team.roles[mIdx] || "";
     team.roles[mIdx] = cur === "old" ? "new" : (cur === "new" ? "" : "old");
-    renderRosterTeamsPane();
+    renderRosterTab1Pane();
   }
 
   function rosterRemoveMember(tIdx, mIdx) {
@@ -7761,15 +7999,120 @@
     if (!team) return;
     team.members?.splice(mIdx, 1);
     team.roles?.splice(mIdx, 1);
-    renderRosterTeamsPane();
+    renderRosterTab1Pane();
   }
 
-  function renderRosterTeamsPane() {
+  // Double Stroke & Double Fairway Pairs Tab 1
+  function rosterAddPair() {
+    const p1 = (document.getElementById("newPairP1")?.value || "").trim();
+    const p2 = (document.getElementById("newPairP2")?.value || "").trim();
+    const team = (document.getElementById("newPairTeam")?.value || "").trim();
+    const role = document.getElementById("newPairRole")?.value || "";
+    if (!p1 || !p2) { alert("請填妥雙打組合嘅隊員 A 同隊員 B 姓名！"); return; }
+    const label = `${p1} & ${p2}`;
+    if (rosterEditorCtx.data.pairs.some(x => x.label === label)) { alert("呢對雙打組合已經喺名單入面！"); return; }
+    rosterEditorCtx.data.pairs.push({ id: `PR_${Date.now().toString(36)}`, p1, p2, label, team, role });
+    document.getElementById("newPairP1").value = "";
+    document.getElementById("newPairP2").value = "";
+    if (document.getElementById("newPairTeam")) document.getElementById("newPairTeam").value = "";
+    renderRosterTab1Pane();
+  }
+
+  function rosterTogglePairRole(idx) {
+    const pr = rosterEditorCtx.data.pairs[idx];
+    if (!pr) return;
+    pr.role = pr.role === "old" ? "new" : (pr.role === "new" ? "" : "old");
+    renderRosterTab1Pane();
+  }
+
+  function rosterRemovePair(idx) {
+    rosterEditorCtx.data.pairs.splice(idx, 1);
+    renderRosterTab1Pane();
+  }
+
+  // Single Fairway Players Tab 1
+  function rosterAddSingleFwPlayer() {
+    const inp = document.getElementById("newSfPlayerInput");
+    const raw = (inp?.value || "").trim();
+    if (!raw) return;
+    const names = raw.split(/[,，、\n]/).map(s => s.trim()).filter(Boolean);
+    names.forEach(nm => { if (!rosterEditorCtx.data.singlePlayers.includes(nm)) rosterEditorCtx.data.singlePlayers.push(nm); });
+    inp.value = "";
+    renderRosterTab1Pane();
+  }
+
+  function rosterRemoveSingleFwPlayer(idx) {
+    rosterEditorCtx.data.singlePlayers.splice(idx, 1);
+    renderRosterTab1Pane();
+  }
+
+  function renderRosterTab1Pane() {
+    const inputBar = document.getElementById("rosterTab1InputBar");
     const box = document.getElementById("rosterTeamsContainer");
+    const m = rosterEditorCtx.eventMode;
+
+    // Case A: Double Stroke or Double Fairway -> Pairs Manager
+    if (m === "double_stroke" || m === "double_fairway") {
+      const showRole = m === "double_stroke";
+      inputBar.innerHTML = `<div class="org-item-card" style="margin-bottom:0;">
+        <div class="two-col-inputs" style="margin-bottom:6px;">
+          <input type="text" id="newPairP1" placeholder="隊員 A 姓名" style="margin-bottom:0; padding:7px 9px; font-size:13px;" />
+          <input type="text" id="newPairP2" placeholder="隊員 B 姓名" style="margin-bottom:0; padding:7px 9px; font-size:13px;" />
+        </div>
+        <div style="display:flex; gap:5px;">
+          <input type="text" id="newPairTeam" placeholder="所屬院校／隊伍（選填）" style="margin-bottom:0; padding:7px 9px; font-size:12.5px;" />
+          ${showRole ? `<select id="newPairRole" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:68px; flex-shrink:0;"><option value="old">舊人</option><option value="new">新人</option><option value="">無標</option></select>` : `<input type="hidden" id="newPairRole" value="" />`}
+          <button type="button" class="btn btn-primary" style="width:auto; padding:0 12px; font-size:12.5px; flex-shrink:0;" onclick="rosterAddPair()">+ 加組合</button>
+        </div>
+      </div>`;
+      const pairs = rosterEditorCtx.data.pairs || [];
+      if (pairs.length === 0) {
+        box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有雙打組合。喺上面逐對加入（隊員 A & 隊員 B），再去第 2 頁自動編排${m === "double_stroke" ? "雙打 Flight" : "淘汰賽程"}！</div>`;
+        return;
+      }
+      box.innerHTML = `<div style="display:flex; flex-wrap:wrap; gap:6px;">` + pairs.map((pr, idx) => {
+        const roleBtn = showRole
+          ? (pr.role === "old" ? `<button type="button" class="role-tag-old" onclick="rosterTogglePairRole(${idx})">舊人 ↻</button>`
+            : (pr.role === "new" ? `<button type="button" class="role-tag-new" onclick="rosterTogglePairRole(${idx})">新人 ↻</button>`
+            : `<button type="button" class="role-tag-none" onclick="rosterTogglePairRole(${idx})">+舊/新</button>`))
+          : "";
+        return `<span class="swap-chip" style="padding:5px 9px; cursor:default;">
+          <strong>${escapeHtml(pr.label)}</strong>${pr.team ? ` <small style="color:var(--muted);">(${escapeHtml(pr.team)})</small>` : ""}
+          ${roleBtn}
+          <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="rosterRemovePair(${idx})">×</button>
+        </span>`;
+      }).join("") + `</div>`;
+      return;
+    }
+
+    // Case B: Single Fairway -> Simple Players List
+    if (m === "single_fairway") {
+      inputBar.innerHTML = `<div style="display:flex; gap:6px;">
+        <input type="text" id="newSfPlayerInput" placeholder="輸入參賽選手姓名（逗號可一次加多位）" style="margin-bottom:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddSingleFwPlayer();}" />
+        <button type="button" class="btn btn-primary" style="width:auto; padding:0 14px; font-size:13px; flex-shrink:0;" onclick="rosterAddSingleFwPlayer()">+ 加選手</button>
+      </div>`;
+      const sp = rosterEditorCtx.data.singlePlayers || [];
+      if (sp.length === 0) {
+        box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有選手。輸入選手姓名（逗號可一次過加多個），再去第 2 頁生成單淘汰／雙淘汰賽程！</div>`;
+        return;
+      }
+      box.innerHTML = `<div style="font-size:12px; color:var(--muted); margin-bottom:6px;">已加入 <strong>${sp.length} 位</strong>單打球道賽選手：</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">` + sp.map((nm, idx) =>
+        `<span class="swap-chip" style="padding:5px 9px; cursor:default;">${escapeHtml(nm)} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="rosterRemoveSingleFwPlayer(${idx})">×</button></span>`
+      ).join("") + `</div>`;
+      return;
+    }
+
+    // Case C: Single Stroke / 同Flight同紙 / Team Fairway -> Teams & Members
+    inputBar.innerHTML = `<div style="display:flex; gap:6px;">
+      <input type="text" id="newTeamNameInput" placeholder="輸入新隊名，例如：HKBU / CUHK / A隊" style="margin-bottom:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddTeam();}" />
+      <button type="button" class="btn btn-primary" style="width:auto; padding:0 14px; font-size:13px; flex-shrink:0;" onclick="rosterAddTeam()">+ 加隊</button>
+    </div>`;
+
     const teams = rosterEditorCtx.data.teams || [];
-    const showRoleHint = rosterEditorCtx.eventMode !== "team_fairway";
+    const showRoleHint = m !== "team_fairway";
     if (teams.length === 0) {
-      box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有隊伍。喺上面輸入隊名（例如 HKBU、CUHK）再撳「+ 加隊」，就可以逐隊加隊員${showRoleHint ? '並標明舊人／新人，之後去分組表一撳自動混合編排！' : '落去！'}</div>`;
+      box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有隊伍。喺上面輸入隊名（例如 HKBU、CUHK）再撳「+ 加隊」，就可以逐隊加隊員${showRoleHint ? '並隨時撳「舊人 ↻ / 新人 ↻」微調，再去第 2 頁一鍵混編！' : '落去！'}</div>`;
       return;
     }
     box.innerHTML = teams.map((t, tIdx) => {
@@ -7784,17 +8127,18 @@
           <strong style="font-size:14px; color:var(--primary);">🏅 ${escapeHtml(t.name)} <span style="font-size:11.5px; color:var(--muted); font-weight:600;">(${members.length} 人${roleSummary})</span></strong>
           <button type="button" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="rosterRemoveTeam(${tIdx})">刪除隊伍</button>
         </div>
+        ${showRoleHint && members.length > 0 ? `<div style="font-size:11px; color:var(--muted); margin-bottom:5px;">💡 直接撳每個名隔離嘅「舊人 ↻ / 新人 ↻」即可隨時微調</div>` : ""}
         <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
           ${members.length === 0
             ? `<span style="font-size:11.5px; color:var(--muted);">未加隊員（可用逗號一次加多人，如：陳大文, 何小宇）</span>`
-            : members.map((m, mIdx) => {
+            : members.map((mem, mIdx) => {
                 const rl = roles[mIdx] || "";
                 const roleTag = showRoleHint
-                  ? (rl === "old" ? `<span class="role-tag-old" onclick="rosterToggleTeamMemberRole(${tIdx},${mIdx})" title="撳一下切換舊人/新人">舊人</span>`
-                    : (rl === "new" ? `<span class="role-tag-new" onclick="rosterToggleTeamMemberRole(${tIdx},${mIdx})" title="撳一下切換舊人/新人">新人</span>`
-                    : `<span style="font-size:10px;color:var(--muted);cursor:pointer;" onclick="rosterToggleTeamMemberRole(${tIdx},${mIdx})" title="撳一下標做舊人/新人">+舊/新</span>`))
+                  ? (rl === "old" ? `<button type="button" class="role-tag-old" onclick="rosterToggleTeamMemberRole(${tIdx},${mIdx})" title="撳一下轉做新人">舊人 ↻</button>`
+                    : (rl === "new" ? `<button type="button" class="role-tag-new" onclick="rosterToggleTeamMemberRole(${tIdx},${mIdx})" title="撳一下轉做無標">新人 ↻</button>`
+                    : `<button type="button" class="role-tag-none" onclick="rosterToggleTeamMemberRole(${tIdx},${mIdx})" title="撳一下標做舊人">+舊/新</button>`))
                   : "";
-                return `<span class="swap-chip" style="padding:4px 8px; font-size:11.5px; cursor:default;">${escapeHtml(m)} ${roleTag} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="rosterRemoveMember(${tIdx},${mIdx})">×</button></span>`;
+                return `<span class="swap-chip" style="padding:4px 8px; font-size:11.5px; cursor:default;">${escapeHtml(mem)} ${roleTag} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="rosterRemoveMember(${tIdx},${mIdx})">×</button></span>`;
               }).join("")
           }
         </div>
@@ -7807,12 +8151,14 @@
     }).join("");
   }
 
-  function renderRosterFlightsOrTiesPane() {
-    if (rosterEditorCtx.eventMode === "team_fairway") renderRosterTfTiesPane();
+  function renderRosterTab2Pane() {
+    const m = rosterEditorCtx.eventMode;
+    if (m === "team_fairway") renderRosterTfTiesPane();
+    else if (m === "single_fairway" || m === "double_fairway") renderRosterFwMatchesPane();
     else renderRosterFlightsPane();
   }
 
-  // ========== Tab 2 (Stroke): 一鍵自動混合編排 Flight（舊人＋新人＋拆隊＋3種起始門） ==========
+  // ========== Tab 2 (Single/Multi/Double Stroke): 一鍵自動混合編排 ＋ 嚴格禁止跨組重複加人 ==========
   function toggleFlightAutoGenPanel() {
     flightAutoGenOpen = !flightAutoGenOpen;
     if (flightAutoGenOpen && (!flightAutoGenCfg.selectedGates || flightAutoGenCfg.selectedGates.length === 0)) {
@@ -7848,51 +8194,40 @@
     while (added) {
       added = false;
       for (let i = 0; i < buckets.length; i++) {
-        if (buckets[i].length > 0) {
-          out.push(buckets[i].shift());
-          added = true;
-        }
+        if (buckets[i].length > 0) { out.push(buckets[i].shift()); added = true; }
       }
     }
     return out;
   }
 
-  function buildAutoMixedFlights(teams, targetSize, gateMode, selectedGates, totalCourseGates) {
-    const allPlayers = [];
-    normalizeTeamList(teams).forEach(t => {
-      t.members.forEach((m, idx) => {
-        allPlayers.push({ name: m, team: t.name, role: t.roles[idx] || "" });
-      });
-    });
-    const P = allPlayers.length;
+  function buildAutoMixedFlights(items, targetSize, gateMode, selectedGates, totalCourseGates) {
+    const P = items.length;
     if (P === 0) return [];
     const cap = Math.max(2, Math.min(8, parseInt(targetSize) || 4));
     const F = Math.ceil(P / cap);
-    // 前面各組填滿目標人數，餘數放最後一組
     const capacities = Array.from({ length: F }, (_, i) => i < F - 1 ? cap : (P - (F - 1) * cap));
     const buckets = Array.from({ length: F }, () => []);
 
-    const oldPool = interleavePlayersByTeam(allPlayers.filter(p => p.role === "old"));
-    const newPool = interleavePlayersByTeam(allPlayers.filter(p => p.role === "new"));
-    const otherPool = interleavePlayersByTeam(allPlayers.filter(p => p.role !== "old" && p.role !== "new"));
+    const oldPool = interleavePlayersByTeam(items.filter(p => p.role === "old"));
+    const newPool = interleavePlayersByTeam(items.filter(p => p.role === "new"));
+    const otherPool = interleavePlayersByTeam(items.filter(p => p.role !== "old" && p.role !== "new"));
 
-    const placePlayer = p => {
+    const placeItem = p => {
       let bestIdx = -1, bestScore = Infinity;
       for (let f = 0; f < F; f++) {
         if (buckets[f].length >= capacities[f]) continue;
         const sameRole = buckets[f].filter(x => x.role === p.role).length;
         const sameTeam = p.team ? buckets[f].filter(x => x.team === p.team).length : 0;
         const fillRatio = buckets[f].length / capacities[f];
-        // 權重：最優先混勻舊人／新人＋盡量唔同隊撞埋同一組，再按比例平均填滿各組
         const score = sameRole * 100 + sameTeam * 35 + fillRatio * 10 + f * 0.01;
         if (score < bestScore) { bestScore = score; bestIdx = f; }
       }
       if (bestIdx >= 0) buckets[bestIdx].push(p);
     };
 
-    oldPool.forEach(placePlayer);
-    newPool.forEach(placePlayer);
-    otherPool.forEach(placePlayer);
+    oldPool.forEach(placeItem);
+    newPool.forEach(placeItem);
+    otherPool.forEach(placeItem);
 
     const gMax = Math.max(1, parseInt(totalCourseGates) || 12);
     const validSpreadGates = (Array.isArray(selectedGates) && selectedGates.length > 0)
@@ -7906,26 +8241,39 @@
         const pickIdx = Math.floor((i * validSpreadGates.length) / F) % validSpreadGates.length;
         startGate = validSpreadGates[pickIdx];
       }
-      return {
-        id: `F_${Date.now().toString(36)}_${i + 1}`,
-        name: `Flight ${i + 1}`,
-        startGate,
-        players: pl
-      };
+      return { id: `F_${Date.now().toString(36)}_${i + 1}`, name: `Flight ${i + 1}`, startGate, players: pl };
     });
   }
 
+  function getStrokeSourceUnitsForEditor() {
+    if (rosterEditorCtx.eventMode === "double_stroke") {
+      return normalizePairsList(rosterEditorCtx.data.pairs || []).map(pr => ({
+        name: pr.label, p1: pr.p1, p2: pr.p2, team: pr.team, role: pr.role
+      }));
+    }
+    const list = [];
+    normalizeTeamList(rosterEditorCtx.data.teams || []).forEach(t => {
+      t.members.forEach((m, idx) => {
+        list.push({ name: m, p1: "", p2: "", team: t.name, role: t.roles[idx] || "" });
+      });
+    });
+    return list;
+  }
+
   function executeAutoGenerateFlights() {
-    const teams = rosterEditorCtx.data.teams || [];
-    const totalMem = teams.reduce((s, t) => s + (t.members || []).length, 0);
-    if (totalMem === 0) { alert("請先去「1. 隊伍與隊員」加入隊伍同隊員先可以自動編排！"); return; }
+    const items = getStrokeSourceUnitsForEditor();
+    const isDS = rosterEditorCtx.eventMode === "double_stroke";
+    if (items.length === 0) {
+      alert(isDS ? "請先去「1. 雙打組合」加入雙打組合先可以自動編排！" : "請先去「1. 隊伍與隊員」加入隊伍同隊員先可以自動編排！");
+      return;
+    }
     if (flightAutoGenCfg.gateMode === "spread" && (!flightAutoGenCfg.selectedGates || flightAutoGenCfg.selectedGates.length === 0)) {
       alert("請至少勾選 1 條開波門！"); return;
     }
     if ((rosterEditorCtx.data.flights || []).length > 0 && !confirm("確定用「舊人＋新人混合＋拆隊」重新自動編排所有 Flight 嗎？（之後隨時可微調）")) return;
 
     rosterEditorCtx.data.flights = buildAutoMixedFlights(
-      teams,
+      items,
       flightAutoGenCfg.targetSize,
       flightAutoGenCfg.gateMode,
       flightAutoGenCfg.selectedGates,
@@ -7936,49 +8284,71 @@
     renderRosterFlightsPane();
   }
 
-  function cancelRosterSwap() {
-    rosterSwapSelection = null;
-    renderRosterFlightsPane();
+  function getFlightUnitKey(p) {
+    return `${(p.team || "").trim().toLowerCase()}|||${(p.name || "").trim().toLowerCase()}`;
   }
 
+  function buildAssignedFlightUnitMap(flights) {
+    const map = {};
+    (flights || []).forEach((fl, fIdx) => {
+      const flName = fl.name || `Flight ${fIdx + 1}`;
+      (fl.players || []).forEach(p => {
+        const k = getFlightUnitKey(p);
+        const nameLower = (p.name || "").trim().toLowerCase();
+        if (!map[k]) map[k] = flName;
+        const nameOnlyKey = `|||${nameLower}`;
+        if (!map[nameOnlyKey]) map[nameOnlyKey] = flName;
+        if (!(p.team || "").trim()) {
+          const noTeamKey = `__NOTEAM__|||${nameLower}`;
+          if (!map[noTeamKey]) map[noTeamKey] = flName;
+        }
+      });
+    });
+    return map;
+  }
+
+  function cancelRosterSwap() { rosterSwapSelection = null; renderRosterFlightsPane(); }
   function rosterAddFlight() {
     const fl = rosterEditorCtx.data.flights;
     const nextIdx = fl.length + 1;
-    const defaultStart = ((nextIdx - 1) % rosterEditorCtx.gateCount) + 1;
-    fl.push({ id: `F${Date.now().toString(36)}_${nextIdx}`, name: `Flight ${nextIdx}`, startGate: defaultStart, players: [] });
+    fl.push({ id: `F${Date.now().toString(36)}_${nextIdx}`, name: `Flight ${nextIdx}`, startGate: ((nextIdx - 1) % rosterEditorCtx.gateCount) + 1, players: [] });
     renderRosterFlightsPane();
   }
-
-  function rosterRemoveFlight(fIdx) {
-    rosterEditorCtx.data.flights.splice(fIdx, 1);
-    rosterSwapSelection = null;
-    renderRosterFlightsPane();
-  }
-
-  function rosterSetFlightStart(fIdx, val) {
-    if (rosterEditorCtx.data.flights[fIdx]) rosterEditorCtx.data.flights[fIdx].startGate = Math.max(1, parseInt(val) || 1);
-  }
-
-  function rosterSetFlightName(fIdx, val) {
-    if (rosterEditorCtx.data.flights[fIdx]) rosterEditorCtx.data.flights[fIdx].name = val.trim() || `Flight ${fIdx + 1}`;
-  }
+  function rosterRemoveFlight(fIdx) { rosterEditorCtx.data.flights.splice(fIdx, 1); rosterSwapSelection = null; renderRosterFlightsPane(); }
+  function rosterSetFlightStart(fIdx, val) { if (rosterEditorCtx.data.flights[fIdx]) rosterEditorCtx.data.flights[fIdx].startGate = Math.max(1, parseInt(val) || 1); }
+  function rosterSetFlightName(fIdx, val) { if (rosterEditorCtx.data.flights[fIdx]) rosterEditorCtx.data.flights[fIdx].name = val.trim() || `Flight ${fIdx + 1}`; }
 
   function rosterAddPlayerToFlight(fIdx) {
     const fl = rosterEditorCtx.data.flights[fIdx];
     if (!fl) return;
-    if (fl.players.length >= 8) { alert("每個 Flight 最多 8 人！"); return; }
+    if (fl.players.length >= 8) { alert("每個 Flight 最多 8 個位！"); return; }
     const selVal = document.getElementById(`flPickMem-${fIdx}`)?.value || "";
     const txtVal = (document.getElementById(`flAddTxt-${fIdx}`)?.value || "").trim();
     const roleVal = document.getElementById(`flAddRole-${fIdx}`)?.value || "";
-    let pName = txtVal, pTeam = "", pRole = roleVal;
+    let pName = txtVal, pTeam = "", pRole = roleVal, p1 = "", p2 = "";
     if (!pName && selVal) {
       const parts = selVal.split("|||");
       pTeam = parts[0] || "";
       pName = parts[1] || "";
       if (!pRole && parts[2]) pRole = parts[2];
+      p1 = parts[3] || "";
+      p2 = parts[4] || "";
     }
     if (!pName) return;
-    fl.players.push({ name: pName, team: pTeam, role: pRole });
+
+    // 嚴格禁止重複加入同一個人／組合（無論同一組、跨組，抑或先手打後下拉／先下拉後手打）
+    const assigned = buildAssignedFlightUnitMap(rosterEditorCtx.data.flights);
+    const nameLower = pName.toLowerCase();
+    const fullKey = getFlightUnitKey({ team: pTeam, name: pName });
+    const dupFlight = assigned[fullKey]
+      || assigned[`__NOTEAM__|||${nameLower}`]
+      || (!pTeam ? assigned[`|||${nameLower}`] : null);
+    if (dupFlight) {
+      alert(`❌ 【${pName}】已經編入咗【${dupFlight}】，唔可以重複編排！`);
+      return;
+    }
+
+    fl.players.push({ name: pName, p1, p2, team: pTeam, role: pRole });
     renderRosterFlightsPane();
   }
 
@@ -7989,23 +8359,11 @@
     renderRosterFlightsPane();
   }
 
-  function rosterRemovePlayerFromFlight(fIdx, pIdx) {
-    rosterEditorCtx.data.flights[fIdx]?.players?.splice(pIdx, 1);
-    rosterSwapSelection = null;
-    renderRosterFlightsPane();
-  }
+  function rosterRemovePlayerFromFlight(fIdx, pIdx) { rosterEditorCtx.data.flights[fIdx]?.players?.splice(pIdx, 1); rosterSwapSelection = null; renderRosterFlightsPane(); }
 
   function rosterTapSwapPlayer(fIdx, pIdx) {
-    if (!rosterSwapSelection) {
-      rosterSwapSelection = { fIdx, pIdx };
-      renderRosterFlightsPane();
-      return;
-    }
-    if (rosterSwapSelection.fIdx === fIdx && rosterSwapSelection.pIdx === pIdx) {
-      rosterSwapSelection = null;
-      renderRosterFlightsPane();
-      return;
-    }
+    if (!rosterSwapSelection) { rosterSwapSelection = { fIdx, pIdx }; renderRosterFlightsPane(); return; }
+    if (rosterSwapSelection.fIdx === fIdx && rosterSwapSelection.pIdx === pIdx) { rosterSwapSelection = null; renderRosterFlightsPane(); return; }
     const aFl = rosterEditorCtx.data.flights[rosterSwapSelection.fIdx];
     const bFl = rosterEditorCtx.data.flights[fIdx];
     if (aFl && bFl) {
@@ -8021,10 +8379,9 @@
     if (!rosterSwapSelection) return;
     const { fIdx, pIdx } = rosterSwapSelection;
     if (fIdx === targetFIdx) { rosterSwapSelection = null; renderRosterFlightsPane(); return; }
-    const srcFl = rosterEditorCtx.data.flights[fIdx];
-    const dstFl = rosterEditorCtx.data.flights[targetFIdx];
+    const srcFl = rosterEditorCtx.data.flights[fIdx], dstFl = rosterEditorCtx.data.flights[targetFIdx];
     if (!srcFl || !dstFl) return;
-    if (dstFl.players.length >= 8) { alert("目標組別已滿 8 人！"); return; }
+    if (dstFl.players.length >= 8) { alert("目標組別已滿！"); return; }
     const [moved] = srcFl.players.splice(pIdx, 1);
     if (moved) dstFl.players.push(moved);
     rosterSwapSelection = null;
@@ -8036,19 +8393,22 @@
     const box = document.getElementById("rosterFlightsContainer");
     const swapBanner = document.getElementById("rosterSwapBanner");
     const flights = rosterEditorCtx.data.flights || [];
-    const teams = rosterEditorCtx.data.teams || [];
+    const isDS = rosterEditorCtx.eventMode === "double_stroke";
+    const unitLbl = isDS ? "對組合" : "人";
+    const sourceUnits = getStrokeSourceUnitsForEditor();
+    const assignedMap = buildAssignedFlightUnitMap(flights);
 
     if (rosterSwapSelection) {
       const selP = flights[rosterSwapSelection.fIdx]?.players?.[rosterSwapSelection.pIdx];
-      document.getElementById("rosterSwapBannerText").innerText = `⇄ 已揀【${selP?.name || ""}】：撳另一位球員就對調，或撳其他組嘅「📥 移入此組」直接轉組！`;
+      document.getElementById("rosterSwapBannerText").innerText = `⇄ 已揀【${selP?.name || ""}】：撳另一位就對調，或撳其他組嘅「📥 移入此組」直接轉組！`;
       swapBanner.classList.remove("hidden");
     } else {
       swapBanner.classList.add("hidden");
     }
 
-    const totalMem = teams.reduce((s, t) => s + (t.members || []).length, 0);
-    const oldMem = teams.reduce((s, t) => s + (t.roles || []).filter(r => r === "old").length, 0);
-    const newMem = teams.reduce((s, t) => s + (t.roles || []).filter(r => r === "new").length, 0);
+    const totalMem = sourceUnits.length;
+    const oldMem = sourceUnits.filter(u => u.role === "old").length;
+    const newMem = sourceUnits.filter(u => u.role === "new").length;
     const estF = totalMem > 0 ? Math.ceil(totalMem / flightAutoGenCfg.targetSize) : 0;
 
     let autoPanelHtml = "";
@@ -8058,14 +8418,15 @@
         const on = (flightAutoGenCfg.selectedGates || []).includes(gNo);
         return `<button type="button" class="filter-chip ${on ? 'active' : ''}" style="padding:4px 8px;" onclick="toggleFlightAutoStartGate(${gNo})">#${gNo}</button>`;
       }).join("");
+      const sizeOpts = isDS ? [2, 3, 4] : [2, 3, 4, 5, 6];
 
       autoPanelHtml = `<div class="sub-panel" style="margin-top:8px; margin-bottom:0; border-color:var(--wood);">
         <div style="font-size:12.5px; font-weight:800; color:var(--wood); margin-bottom:8px;">⚡ 自動混合編排設定（舊人＋新人混合 ＋ 盡量拆隊）</div>
         <div class="two-col-inputs" style="margin-bottom:8px;">
           <div>
-            <label style="font-size:11.5px;">每組目標人數（餘數放最後組）</label>
+            <label style="font-size:11.5px;">每組目標數目（餘數放最後組）</label>
             <select id="flAutoTargetSize" onchange="onFlightAutoGenFieldChange()" style="margin-bottom:0; padding:6px; font-size:12.5px;">
-              ${[2,3,4,5,6].map(n => `<option value="${n}" ${flightAutoGenCfg.targetSize === n ? 'selected' : ''}>${n} 人一組</option>`).join("")}
+              ${sizeOpts.map(n => `<option value="${n}" ${flightAutoGenCfg.targetSize === n ? 'selected' : ''}>每組 ${n} ${unitLbl}</option>`).join("")}
             </select>
           </div>
           <div>
@@ -8084,7 +8445,7 @@
           </div>
         ` : ""}
         <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">
-          目前名單：共 <strong>${totalMem} 人</strong>（舊人 ${oldMem}・新人 ${newMem}）→ 預計分成 <strong>${estF} 組</strong>
+          目前名單：共 <strong>${totalMem} ${unitLbl}</strong>（舊 ${oldMem}・新 ${newMem}）→ 預計分成 <strong>${estF} 組</strong>
         </div>
         <button type="button" class="btn btn-primary" style="padding:8px; font-size:12.5px;" onclick="executeAutoGenerateFlights()">✅ 確認自動編排所有 Flight</button>
       </div>`;
@@ -8096,17 +8457,19 @@
     </div>${autoPanelHtml}`;
 
     if (flights.length === 0) {
-      box.innerHTML = `<div class="info-callout" style="font-size:12px;">未有 Flight 分組。先喺「1. 隊伍與隊員」入好人名同標舊人／新人，再撳左上角「⚡ 自動編排所有 Flight」即刻一鍵混編！</div>`;
+      box.innerHTML = `<div class="info-callout" style="font-size:12px;">未有 Flight 分組。先去第 1 頁入好名單，再撳左上角「⚡ 自動編排所有 Flight」即刻一鍵混編！</div>`;
       return;
     }
 
-    const memOptions = [`<option value="">（從隊伍名單揀人）</option>`];
-    teams.forEach(t => {
-      (t.members || []).forEach((m, mi) => {
-        const rl = t.roles?.[mi] || "";
-        const rlTxt = rl === "old" ? "·舊" : (rl === "new" ? "·新" : "");
-        memOptions.push(`<option value="${escapeHtml(t.name)}|||${escapeHtml(m)}|||${rl}">[${escapeHtml(t.name)}${rlTxt}] ${escapeHtml(m)}</option>`);
-      });
+    // Build dropdown options with ALREADY-ASSIGNED units strictly disabled!
+    const memOptions = [`<option value="">（${isDS ? '從雙打組合名單揀' : '從隊伍名單揀人'}）</option>`];
+    sourceUnits.forEach(u => {
+      const k = getFlightUnitKey(u);
+      const alreadyIn = assignedMap[k] || assignedMap[`__NOTEAM__|||${(u.name || "").trim().toLowerCase()}`];
+      const rlTxt = u.role === "old" ? "·舊" : (u.role === "new" ? "·新" : "");
+      const prefix = u.team ? `[${u.team}${rlTxt}] ` : (rlTxt ? `[${rlTxt.slice(1)}] ` : "");
+      const valStr = `${u.team}|||${u.name}|||${u.role}|||${u.p1}|||${u.p2}`;
+      memOptions.push(`<option value="${escapeHtml(valStr)}" ${alreadyIn ? 'disabled' : ''}>${escapeHtml(prefix + u.name)}${alreadyIn ? '（已編入 ' + escapeHtml(alreadyIn) + '）' : ''}</option>`);
     });
 
     const gateOptionsHtml = curGate => Array.from({ length: rosterEditorCtx.gateCount }, (_, i) =>
@@ -8125,12 +8488,12 @@
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
           ${(fl.players || []).length === 0
-            ? `<span style="font-size:11.5px; color:var(--muted);">此組仲未有人，喺下面加人入嚟</span>`
+            ? `<span style="font-size:11.5px; color:var(--muted);">此組仲未有${isDS ? '組合' : '人'}，喺下面加入</span>`
             : fl.players.map((p, pIdx) => {
                 const isSel = rosterSwapSelection && rosterSwapSelection.fIdx === fIdx && rosterSwapSelection.pIdx === pIdx;
-                const roleTag = p.role === "old" ? `<span class="role-tag-old" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">舊人</span>`
-                  : (p.role === "new" ? `<span class="role-tag-new" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">新人</span>`
-                  : `<span style="font-size:10px;color:var(--muted);" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">+標</span>`);
+                const roleTag = p.role === "old" ? `<button type="button" class="role-tag-old" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">舊人 ↻</button>`
+                  : (p.role === "new" ? `<button type="button" class="role-tag-new" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">新人 ↻</button>`
+                  : `<button type="button" class="role-tag-none" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">+舊/新</button>`);
                 return `<div class="swap-chip ${isSel ? 'swap-selected' : ''}" onclick="rosterTapSwapPlayer(${fIdx},${pIdx})">
                   <span>${escapeHtml(p.name)}${p.team ? ' <small style="color:var(--muted);">(' + escapeHtml(p.team) + ')</small>' : ''}</span>
                   ${roleTag}
@@ -8140,11 +8503,11 @@
           }
         </div>
         <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:5px; align-items:center;">
-          ${teams.length > 0
+          ${sourceUnits.length > 0
             ? `<select id="flPickMem-${fIdx}" style="margin-bottom:0; padding:6px; font-size:12px;">${memOptions.join("")}</select>`
             : `<input type="hidden" id="flPickMem-${fIdx}" value="" />`
           }
-          <input type="text" id="flAddTxt-${fIdx}" placeholder="${teams.length > 0 ? '或手打人名' : '輸入球員姓名'}" style="margin-bottom:0; padding:6px 8px; font-size:12px;" />
+          <input type="text" id="flAddTxt-${fIdx}" placeholder="${isDS ? '或手打組合如 A & B' : (sourceUnits.length > 0 ? '或手打人名' : '輸入球員姓名')}" style="margin-bottom:0; padding:6px 8px; font-size:12px;" />
           <div style="display:flex; gap:4px;">
             <select id="flAddRole-${fIdx}" style="margin-bottom:0; padding:6px 4px; font-size:11px; width:56px;"><option value="">無標</option><option value="old">舊人</option><option value="new">新人</option></select>
             <button type="button" class="btn btn-ghost" style="width:auto; padding:6px 9px; font-size:12px; border-color:var(--primary); color:var(--primary);" onclick="rosterAddPlayerToFlight(${fIdx})">+</button>
@@ -8154,55 +8517,157 @@
     `).join("");
   }
 
-  // ========== Tab 2 (Team Fairway): 先問賽制同點數再自動生成 ＋ 嚴格禁止同場重複上陣 ==========
-  function toggleTfAutoGenPanel() {
-    tfAutoGenOpen = !tfAutoGenOpen;
-    renderRosterTfTiesPane();
+  // ========== Tab 2 (Single Fairway / Double Fairway): 淘汰賽程編輯器（無循環賽！） ==========
+  function toggleFwAutoGenPanel() { fwAutoGenOpen = !fwAutoGenOpen; renderRosterFwMatchesPane(); }
+  function onFwAutoGenFieldChange() {
+    fwAutoGenCfg.structure = document.getElementById("fwGenStructure")?.value || "single_elim";
+    fwAutoGenCfg.includeThird = !!document.getElementById("fwGenIncludeThird")?.checked;
+    renderRosterFwMatchesPane();
+  }
+  function executeFwAutoGenerate() {
+    const isDouble = rosterEditorCtx.eventMode === "double_fairway";
+    const entrants = isDouble ? (rosterEditorCtx.data.pairs || []) : (rosterEditorCtx.data.singlePlayers || []);
+    if (entrants.length < 2) { alert(isDouble ? "請先去第 1 頁加最少 2 對雙打組合！" : "請先去第 1 頁加最少 2 位參賽選手！"); return; }
+    if (fwAutoGenCfg.structure === "double_elim" && entrants.length < 4) { alert("❌ 雙淘汰賽最少需要 4 個單位！"); return; }
+    if ((rosterEditorCtx.data.fwMatches || []).length > 0 && !confirm("確定重新生成淘汰對賽表嗎？")) return;
+    rosterEditorCtx.structure = fwAutoGenCfg.structure;
+    rosterEditorCtx.data.fwMatches = generateFairwayBracketMatches(entrants, rosterEditorCtx.eventMode, fwAutoGenCfg.structure, fwAutoGenCfg.includeThird);
+    fwAutoGenOpen = false;
+    renderRosterFwMatchesPane();
+  }
+  function rosterFwAddManualMatch() {
+    const isDouble = rosterEditorCtx.eventMode === "double_fairway";
+    const entrants = isDouble ? normalizePairsList(rosterEditorCtx.data.pairs || []) : normalizeSimplePlayersList(rosterEditorCtx.data.singlePlayers || []);
+    const aLbl = isDouble ? (entrants[0]?.label || "A 隊") : (entrants[0] || "選手 A");
+    const bLbl = isDouble ? (entrants[1]?.label || "B 隊") : (entrants[1] || "選手 B");
+    const aPl = isDouble ? [entrants[0]?.p1 || "A1", entrants[0]?.p2 || "A2"] : [aLbl];
+    const bPl = isDouble ? [entrants[1]?.p1 || "B1", entrants[1]?.p2 || "B2"] : [bLbl];
+    const idx = (rosterEditorCtx.data.fwMatches || []).length + 1;
+    rosterEditorCtx.data.fwMatches.push({
+      matchId: `FW_M${String(idx).padStart(2, "0")}_${Date.now().toString(36).slice(-2)}`,
+      bracket: rosterEditorCtx.structure || "single_elim",
+      roundName: `第 ${idx} 場`, round: idx, labelA: aLbl, labelB: bLbl, playersA: aPl, playersB: bPl, srcA: null, srcB: null
+    });
+    renderRosterFwMatchesPane();
+  }
+  function rosterFwRemoveMatch(idx) { rosterEditorCtx.data.fwMatches.splice(idx, 1); renderRosterFwMatchesPane(); }
+  function rosterFwSetMatchSide(idx, side, labelVal) {
+    const m = rosterEditorCtx.data.fwMatches[idx];
+    if (!m) return;
+    const isDouble = rosterEditorCtx.eventMode === "double_fairway";
+    let pl = [labelVal];
+    if (isDouble) {
+      const pr = (rosterEditorCtx.data.pairs || []).find(x => x.label === labelVal);
+      pl = pr ? [pr.p1, pr.p2] : [labelVal, ""];
+    }
+    if (side === "A") { m.labelA = labelVal; m.playersA = pl; }
+    else { m.labelB = labelVal; m.playersB = pl; }
+    renderRosterFwMatchesPane();
   }
 
+  function renderRosterFwMatchesPane() {
+    const tb = document.getElementById("rosterFlightsToolbar");
+    const box = document.getElementById("rosterFlightsContainer");
+    document.getElementById("rosterSwapBanner")?.classList.add("hidden");
+    const isDouble = rosterEditorCtx.eventMode === "double_fairway";
+    const entrants = isDouble ? normalizePairsList(rosterEditorCtx.data.pairs || []) : normalizeSimplePlayersList(rosterEditorCtx.data.singlePlayers || []);
+    const labels = isDouble ? entrants.map(p => p.label) : entrants;
+    const unitTxt = isDouble ? "對組合" : "位選手";
+    const matches = rosterEditorCtx.data.fwMatches || [];
+    const estCount = estimateTfMatchCount(labels.length, fwAutoGenCfg.structure, fwAutoGenCfg.includeThird);
+    const deBlocked = fwAutoGenCfg.structure === "double_elim" && labels.length < 4;
+
+    let genHtml = "";
+    if (fwAutoGenOpen) {
+      genHtml = `<div class="sub-panel" style="margin-top:8px; margin-bottom:0; border-color:var(--wood);">
+        <div style="font-size:12.5px; font-weight:800; color:var(--wood); margin-bottom:8px;">🔄 自動生成球道淘汰賽程（支援自動輪空 BYE 與自動晉級）</div>
+        <select id="fwGenStructure" onchange="onFwAutoGenFieldChange()" style="margin-bottom:8px; padding:7px; font-size:12.5px;">
+          <option value="single_elim" ${fwAutoGenCfg.structure === 'single_elim' ? 'selected' : ''}>單淘汰賽 (Single Elimination)</option>
+          <option value="double_elim" ${fwAutoGenCfg.structure === 'double_elim' ? 'selected' : ''}>雙淘汰賽 (Double Elimination・最少4${unitTxt})</option>
+          <option value="single_match" ${fwAutoGenCfg.structure === 'single_match' ? 'selected' : ''}>單場對決 (Single Match)</option>
+        </select>
+        ${(fwAutoGenCfg.structure === "single_elim" && labels.length >= 4) ? `
+          <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-size:12px; color:var(--text); margin-bottom:8px;">
+            <input type="checkbox" id="fwGenIncludeThird" ${fwAutoGenCfg.includeThird ? 'checked' : ''} onchange="onFwAutoGenFieldChange()" style="width:auto; margin:0;" />
+            <span>🥉 包含季軍戰（四強負方對決）</span>
+          </label>
+        ` : `<input type="checkbox" id="fwGenIncludeThird" class="hidden" ${fwAutoGenCfg.includeThird ? 'checked' : ''} />`}
+        <div style="font-size:12px; margin-bottom:8px; color:${deBlocked ? 'var(--danger)' : 'var(--primary)'}; font-weight:800;">
+          ${deBlocked ? `⚠️ 唔夠 4 ${unitTxt}打唔到雙淘汰！請先加名單或改用單淘汰。` : (labels.length < 2 ? `⚠️ 請先去第 1 頁加最少 2 ${unitTxt}。` : `📊 目前 ${labels.length} ${unitTxt} → 將自動生成 ${estCount} 場對決`)}
+        </div>
+        <button type="button" class="btn btn-primary" style="padding:8px; font-size:12.5px;" ${deBlocked || labels.length < 2 ? 'disabled' : ''} onclick="executeFwAutoGenerate()">✅ 確認生成全部 ${estCount} 場對決</button>
+      </div>`;
+    }
+
+    tb.innerHTML = `<div class="two-col-actions">
+      <button type="button" class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="toggleFwAutoGenPanel()">🔄 按名單自動生成淘汰表</button>
+      <button type="button" class="btn btn-primary" style="padding:8px; font-size:12px;" onclick="rosterFwAddManualMatch()">+ 手動加一場對決</button>
+    </div>${genHtml}`;
+
+    if (matches.length === 0) {
+      box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有對賽表。去第 1 頁入好名單，再撳左上角「🔄 按名單自動生成淘汰表」就搞掂！</div>`;
+      return;
+    }
+
+    const optsHtml = (cur, otherCur) => {
+      const list = [...labels];
+      if (cur && !list.includes(cur)) list.unshift(cur);
+      return list.map(n => {
+        const sameAsOther = n === otherCur && !n.startsWith("待定 (");
+        return `<option value="${escapeHtml(n)}" ${cur === n ? 'selected' : ''} ${sameAsOther ? 'disabled' : ''}>${escapeHtml(n)}${sameAsOther ? '（已喺對面）' : ''}</option>`;
+      }).join("");
+    };
+
+    box.innerHTML = matches.map((m, idx) => `
+      <div class="org-item-card" style="border-color:var(--wood);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span class="wood-pill">${escapeHtml(m.roundName)}</span>
+          <button type="button" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="rosterFwRemoveMatch(${idx})">刪場</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:5px;">
+          <select onchange="rosterFwSetMatchSide(${idx},'A',this.value)" style="margin-bottom:0; padding:6px; font-size:12px; font-weight:800;">${optsHtml(m.labelA, m.labelB)}</select>
+          <span style="font-weight:900; color:var(--wood); font-size:12px;">VS</span>
+          <select onchange="rosterFwSetMatchSide(${idx},'B',this.value)" style="margin-bottom:0; padding:6px; font-size:12px; font-weight:800;">${optsHtml(m.labelB, m.labelA)}</select>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // ========== Tab 2 (Team Fairway): 只保留單淘汰／雙淘汰 ＋ 先問點數 ＋ 嚴格禁止同場重複上陣 ==========
+  function toggleTfAutoGenPanel() { tfAutoGenOpen = !tfAutoGenOpen; renderRosterTfTiesPane(); }
   function onTfAutoGenFieldChange() {
-    tfAutoGenCfg.structure = document.getElementById("tfGenStructure")?.value || "single_elim";
+    tfAutoGenCfg.structure = document.getElementById("tfGenStructure")?.value === "double_elim" ? "double_elim" : "single_elim";
     tfAutoGenCfg.includeThird = !!document.getElementById("tfGenIncludeThird")?.checked;
     tfAutoGenCfg.singles = Math.max(0, Math.min(9, parseInt(document.getElementById("tfGenSinglesCount")?.value) || 0));
     tfAutoGenCfg.doubles = Math.max(0, Math.min(9, parseInt(document.getElementById("tfGenDoublesCount")?.value) || 0));
     renderRosterTfTiesPane();
   }
-
-  function applyTfGenPreset(sCnt, dCnt) {
-    tfAutoGenCfg.singles = sCnt;
-    tfAutoGenCfg.doubles = dCnt;
-    renderRosterTfTiesPane();
-  }
-
+  function applyTfGenPreset(sCnt, dCnt) { tfAutoGenCfg.singles = sCnt; tfAutoGenCfg.doubles = dCnt; renderRosterTfTiesPane(); }
   function executeTfAutoGenerate() {
     const teams = rosterEditorCtx.data.teams || [];
     if (teams.length < 2) { alert("請先去「1. 隊伍與隊員」加最少 2 支隊伍！"); return; }
     if (tfAutoGenCfg.structure === "double_elim" && teams.length < 4) {
-      alert("❌ 雙淘汰賽最少需要 4 支隊伍！請先加隊，或改用單淘汰／單循環。"); return;
+      alert("❌ 雙淘汰賽最少需要 4 支隊伍！請先加到至少 4 隊，或改用單淘汰。"); return;
     }
-    if ((tfAutoGenCfg.singles + tfAutoGenCfg.doubles) < 1) {
-      alert("每場對決至少要設 1 點（單打或雙打）！"); return;
-    }
-    if ((rosterEditorCtx.data.tfTies || []).length > 0 && !confirm("確定按此設定重新生成全部對賽嗎？（生成後每場仍可個別微調單雙組合）")) return;
+    if ((tfAutoGenCfg.singles + tfAutoGenCfg.doubles) < 1) { alert("每場對決至少要設 1 點（單打或雙打）！"); return; }
+    if ((rosterEditorCtx.data.tfTies || []).length > 0 && !confirm("確定按此設定重新生成全部淘汰對賽嗎？（生成後每場仍可個別改單雙組合）")) return;
     rosterEditorCtx.structure = tfAutoGenCfg.structure;
     rosterEditorCtx.data.tfTies = generateTeamFairwayTies(teams, tfAutoGenCfg.structure, tfAutoGenCfg.singles, tfAutoGenCfg.doubles, tfAutoGenCfg.includeThird);
     tfAutoGenOpen = false;
     renderRosterTfTiesPane();
   }
-
   function rosterTfAddTie() {
     const teams = rosterEditorCtx.data.teams || [];
     const tA = teams[0]?.name || "A隊", tB = teams[1]?.name || "B隊";
     const idx = (rosterEditorCtx.data.tfTies || []).length + 1;
     const tid = `TF_T${String(idx).padStart(2, "0")}_${Date.now().toString(36).slice(-3)}`;
     rosterEditorCtx.data.tfTies.push({
-      tieId: tid, bracket: rosterEditorCtx.structure || "single_match", roundName: `第 ${idx} 場`, cycle: 1, round: idx,
+      tieId: tid, bracket: rosterEditorCtx.structure || "single_elim", roundName: `第 ${idx} 場`, cycle: 1, round: idx,
       teamA: tA, teamB: tB, srcA: null, srcB: null, tieBreakWinner: null,
       rubbers: makeDefaultRubbersForTie(tid, tfAutoGenCfg.singles, tfAutoGenCfg.doubles)
     });
     renderRosterTfTiesPane();
   }
-
   function rosterTfApplyPreset(tieIdx, pattern) {
     const tie = rosterEditorCtx.data.tfTies[tieIdx];
     if (!tie) return;
@@ -8213,16 +8678,11 @@
     };
     const arr = map[pattern] || map["2s1d"];
     tie.rubbers = arr.map((tp, i) => ({
-      rubberId: `${tie.tieId}_R${i + 1}`,
-      label: `第 ${i + 1} 點`,
-      type: tp,
-      startGate: 1,
-      playersA: tp === "double_fairway" ? ["", ""] : [""],
-      playersB: tp === "double_fairway" ? ["", ""] : [""]
+      rubberId: `${tie.tieId}_R${i + 1}`, label: `第 ${i + 1} 點`, type: tp, startGate: 1,
+      playersA: tp === "double_fairway" ? ["", ""] : [""], playersB: tp === "double_fairway" ? ["", ""] : [""]
     }));
     renderRosterTfTiesPane();
   }
-
   function rosterTfAddRubber(tieIdx) {
     const tie = rosterEditorCtx.data.tfTies[tieIdx];
     if (!tie) return;
@@ -8230,55 +8690,28 @@
     tie.rubbers.push({ rubberId: `${tie.tieId}_R${n}_${Date.now().toString(36).slice(-2)}`, label: `第 ${n} 點`, type: "single_fairway", startGate: 1, playersA: [""], playersB: [""] });
     renderRosterTfTiesPane();
   }
-
-  function rosterTfRemoveRubber(tieIdx, rIdx) {
-    rosterEditorCtx.data.tfTies[tieIdx]?.rubbers?.splice(rIdx, 1);
-    renderRosterTfTiesPane();
-  }
-
-  function rosterTfRemoveTie(tieIdx) {
-    rosterEditorCtx.data.tfTies.splice(tieIdx, 1);
-    renderRosterTfTiesPane();
-  }
-
+  function rosterTfRemoveRubber(tieIdx, rIdx) { rosterEditorCtx.data.tfTies[tieIdx]?.rubbers?.splice(rIdx, 1); renderRosterTfTiesPane(); }
+  function rosterTfRemoveTie(tieIdx) { rosterEditorCtx.data.tfTies.splice(tieIdx, 1); renderRosterTfTiesPane(); }
   function rosterTfSetTieTeam(tieIdx, side, val) {
     const tie = rosterEditorCtx.data.tfTies[tieIdx];
     if (!tie) return;
-    if (side === "A") {
-      tie.teamA = val;
-      (tie.rubbers || []).forEach(r => { r.playersA = r.type === "double_fairway" ? ["", ""] : [""]; });
-    } else {
-      tie.teamB = val;
-      (tie.rubbers || []).forEach(r => { r.playersB = r.type === "double_fairway" ? ["", ""] : [""]; });
-    }
+    if (side === "A") { tie.teamA = val; (tie.rubbers || []).forEach(r => { r.playersA = r.type === "double_fairway" ? ["", ""] : [""]; }); }
+    else { tie.teamB = val; (tie.rubbers || []).forEach(r => { r.playersB = r.type === "double_fairway" ? ["", ""] : [""]; }); }
     renderRosterTfTiesPane();
   }
-
   function rosterTfSetRubberType(tieIdx, rIdx, newType) {
     const r = rosterEditorCtx.data.tfTies[tieIdx]?.rubbers?.[rIdx];
     if (!r) return;
     r.type = newType;
-    if (newType === "double_fairway") {
-      while (r.playersA.length < 2) r.playersA.push("");
-      while (r.playersB.length < 2) r.playersB.push("");
-    } else {
-      r.playersA = [r.playersA[0] || ""];
-      r.playersB = [r.playersB[0] || ""];
-    }
+    if (newType === "double_fairway") { while (r.playersA.length < 2) r.playersA.push(""); while (r.playersB.length < 2) r.playersB.push(""); }
+    else { r.playersA = [r.playersA[0] || ""]; r.playersB = [r.playersB[0] || ""]; }
     renderRosterTfTiesPane();
   }
-
-  function rosterTfSetRubberGate(tieIdx, rIdx, gateVal) {
-    const r = rosterEditorCtx.data.tfTies[tieIdx]?.rubbers?.[rIdx];
-    if (r) r.startGate = Math.max(1, parseInt(gateVal) || 1);
-  }
-
+  function rosterTfSetRubberGate(tieIdx, rIdx, gateVal) { const r = rosterEditorCtx.data.tfTies[tieIdx]?.rubbers?.[rIdx]; if (r) r.startGate = Math.max(1, parseInt(gateVal) || 1); }
   function rosterTfSetRubberPlayer(tieIdx, rIdx, side, slotIdx, val) {
-    const tie = rosterEditorCtx.data.tfTies[tieIdx];
-    const r = tie?.rubbers?.[rIdx];
+    const r = rosterEditorCtx.data.tfTies[tieIdx]?.rubbers?.[rIdx];
     if (!r) return;
     if (side === "A") r.playersA[slotIdx] = val; else r.playersB[slotIdx] = val;
-    // 即時重繪，令同場其他點即刻灰掉已上陣隊員（嚴格禁止重複上陣）
     renderRosterTfTiesPane();
   }
 
@@ -8288,21 +8721,17 @@
     document.getElementById("rosterSwapBanner")?.classList.add("hidden");
     const teams = rosterEditorCtx.data.teams || [];
     const ties = rosterEditorCtx.data.tfTies || [];
-
     const estCount = estimateTfMatchCount(teams.length, tfAutoGenCfg.structure, tfAutoGenCfg.includeThird);
     const deBlocked = tfAutoGenCfg.structure === "double_elim" && teams.length < 4;
 
     let genPanelHtml = "";
     if (tfAutoGenOpen) {
       genPanelHtml = `<div class="sub-panel" style="margin-top:8px; margin-bottom:0; border-color:var(--wood);">
-        <div style="font-size:12.5px; font-weight:800; color:var(--wood); margin-bottom:8px;">🔄 自動生成對賽設定（生成後每場仍可個別改單雙組合）</div>
-        <label style="font-size:11.5px;">1. 選擇賽制結構（目前 ${teams.length} 支隊伍）</label>
+        <div style="font-size:12.5px; font-weight:800; color:var(--wood); margin-bottom:8px;">🔄 自動生成淘汰對賽（生成後每場仍可個別改單雙組合）</div>
+        <label style="font-size:11.5px;">1. 選擇淘汰賽制（目前 ${teams.length} 支隊伍）</label>
         <select id="tfGenStructure" onchange="onTfAutoGenFieldChange()" style="margin-bottom:8px; padding:7px; font-size:12.5px;">
           <option value="single_elim" ${tfAutoGenCfg.structure === 'single_elim' ? 'selected' : ''}>單淘汰賽 (Single Elimination)</option>
           <option value="double_elim" ${tfAutoGenCfg.structure === 'double_elim' ? 'selected' : ''}>雙淘汰賽 (Double Elimination・最少4隊)</option>
-          <option value="single_rr" ${tfAutoGenCfg.structure === 'single_rr' ? 'selected' : ''}>單循環賽 (Single Round-Robin)</option>
-          <option value="double_rr" ${tfAutoGenCfg.structure === 'double_rr' ? 'selected' : ''}>雙循環賽 (Double Round-Robin)</option>
-          <option value="single_match" ${tfAutoGenCfg.structure === 'single_match' ? 'selected' : ''}>單場對決 (Single Match)</option>
         </select>
         ${(tfAutoGenCfg.structure === "single_elim" && teams.length >= 4) ? `
           <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-size:12px; color:var(--text); margin-bottom:8px;">
@@ -8311,7 +8740,7 @@
           </label>
         ` : `<input type="checkbox" id="tfGenIncludeThird" class="hidden" ${tfAutoGenCfg.includeThird ? 'checked' : ''} />`}
         <div style="font-size:12px; margin-bottom:8px; color:${deBlocked ? 'var(--danger)' : 'var(--primary)'}; font-weight:800;">
-          ${deBlocked ? '⚠️ 唔夠 4 隊打唔到雙淘汰！請先加到至少 4 隊，或改揀單淘汰／單循環。' : (teams.length < 2 ? '⚠️ 請先喺「1. 隊伍與隊員」加最少 2 支隊伍。' : `📊 按目前 ${teams.length} 隊，將自動生成 ${estCount} 場對決（自動處理輪空 BYE）`)}
+          ${deBlocked ? '⚠️ 唔夠 4 隊打唔到雙淘汰！請先加到至少 4 隊，或改揀單淘汰。' : (teams.length < 2 ? '⚠️ 請先喺「1. 隊伍與隊員」加最少 2 支隊伍。' : `📊 按目前 ${teams.length} 隊，將自動生成 ${estCount} 場對決（自動處理輪空 BYE）`)}
         </div>
         <label style="font-size:11.5px;">2. 初始預設點數（單打＋雙打）</label>
         <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
@@ -8333,7 +8762,7 @@
     </div>${genPanelHtml}`;
 
     if (ties.length === 0) {
-      box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有對賽。撳左上角「🔄 按隊伍自動生成對賽」先揀單淘汰／雙淘汰／循環賽同預設點數；生成完每場仲可以單獨改唔同單雙組合！</div>`;
+      box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有對賽。撳左上角「🔄 按隊伍自動生成對賽」揀單淘汰／雙淘汰同預設點數；生成完每場仲可以單獨改唔同單雙組合！</div>`;
       return;
     }
 
@@ -8344,7 +8773,6 @@
     };
 
     box.innerHTML = ties.map((tie, tieIdx) => {
-      // 嚴格禁止同一場對決重複派同一名隊員：收集本場已上陣名單
       const usedA = {}, usedB = {};
       (tie.rubbers || []).forEach((rr, ri) => {
         (rr.playersA || []).forEach((nm, si) => { if (nm) usedA[nm] = `${ri}_${si}`; });
@@ -8421,16 +8849,18 @@
   async function saveRosterEditorChanges() {
     flushPendingRosterInputs();
     const cleanTeams = normalizeTeamList(rosterEditorCtx.data.teams || []);
+    const cleanPairs = normalizePairsList(rosterEditorCtx.data.pairs || []);
+    const cleanSinglePlayers = normalizeSimplePlayersList(rosterEditorCtx.data.singlePlayers || []);
     const cleanFlights = normalizeFlightsList(rosterEditorCtx.data.flights || []);
     const cleanTies = normalizeTfTies(rosterEditorCtx.data.tfTies || []);
+    const cleanFwMatches = normalizeFwMatches(rosterEditorCtx.data.fwMatches || []);
 
     if (rosterEditorCtx.target === "admin") {
-      draftEventRoster = { teams: cleanTeams, flights: cleanFlights, tfTies: cleanTies };
-      if (rosterEditorCtx.eventMode === "team_fairway" && rosterEditorCtx.structure) {
-        const fwSel = document.getElementById("adminFwStructure");
-        if (fwSel) fwSel.value = rosterEditorCtx.structure;
-        onAdminFwStructureChange();
-      }
+      draftEventRoster = {
+        teams: cleanTeams, pairs: cleanPairs, singlePlayers: cleanSinglePlayers,
+        flights: cleanFlights, tfTies: cleanTies, fwMatches: cleanFwMatches,
+        structure: rosterEditorCtx.structure || "single_elim"
+      };
       updateAdminRosterSummaryText();
       closeRosterEditorModal();
       return;
@@ -8440,13 +8870,26 @@
       const evId = rosterEditorCtx.eventId;
       const metaSnap = await db.ref(`events/${evId}/meta`).once("value");
       const meta = metaSnap.val() || {};
-      const updates = { rosterTeams: cleanTeams };
+      const updates = {
+        rosterTeams: cleanTeams,
+        rosterPairs: cleanPairs,
+        rosterSinglePlayers: cleanSinglePlayers
+      };
       if (rosterEditorCtx.eventMode === "team_fairway") {
+        const tfStruct = rosterEditorCtx.structure === "double_elim" ? "double_elim" : "single_elim";
         updates.teamFairway = {
-          structure: rosterEditorCtx.structure || meta.teamFairway?.structure || meta.fwRules?.structure || "single_elim",
+          structure: tfStruct,
           teams: cleanTeams,
           ties: cleanTies
         };
+        updates.fwRules = { ...(meta.fwRules || {}), structure: tfStruct };
+      } else if (rosterEditorCtx.eventMode === "single_fairway" || rosterEditorCtx.eventMode === "double_fairway") {
+        const fwStruct = cleanFwMatches.length === 0 ? "single_match" : (rosterEditorCtx.structure || "single_elim");
+        updates.fwBracket = {
+          structure: fwStruct,
+          matches: cleanFwMatches
+        };
+        updates.fwRules = { ...(meta.fwRules || {}), structure: fwStruct };
       } else {
         updates.flights = cleanFlights;
         if (meta.teamStroke?.enabled || cleanTeams.length > 0) {
@@ -8461,6 +8904,7 @@
       await db.ref(`events/${evId}/meta`).update(updates);
       if (liveSession.eventId === evId && liveSession.eventMeta) {
         Object.assign(liveSession.eventMeta, updates);
+        await setupRRMatchPickerIfNeeded();
         setupFlightAndTeamPickers();
         await setupTeamFairwayPickerIfNeeded();
       }
@@ -8468,14 +8912,14 @@
         Object.assign(activeBoardMeta, updates);
         renderLiveBoardData(latestBoardParticipants);
       }
-      alert("✅ 隊伍同分組表已經儲存兼即時同步！");
+      alert("✅ 名單同賽程／分組表已經儲存兼即時同步！");
       closeRosterEditorModal();
     } catch (err) {
       alert("❌ 儲存失敗：" + err.message);
     }
   }
 
-  // ========== 首頁：Single Stroke 單一搜尋揀名 ＋ Flight Sheet ＋ Team Fairway 鎖定名單 ==========
+  // ========== 首頁：Single/Double Stroke 搜尋揀名 ＋ 同Flight同紙揀組 ＋ Team Fairway 鎖定名單 ==========
   function setFairwayNameInputsDisabled(disabled) {
     ["sf_playerA", "sf_playerB", "df_a1", "df_a2", "df_b1", "df_b2"].forEach(id => {
       const el = document.getElementById(id);
@@ -8491,17 +8935,17 @@
     const multiWrap = document.getElementById("multiFlightPickerWrap");
     const manualToggleWrap = document.getElementById("homeFlightManualToggleWrap");
     ssManualOverrideActive = false;
-    setFairwayNameInputsDisabled(false);
 
     if (!liveSession.isLiveEvent || !meta) {
       flBox?.classList.add("hidden");
+      ssDirectBox?.classList.add("hidden");
       ssTeamBox?.classList.add("hidden");
       manualToggleWrap?.classList.add("hidden");
+      setFairwayNameInputsDisabled(false);
       renderMultiPlayerInputs();
       return;
     }
 
-    // Single Stroke team dropdown（即使未開 Team Stroke 都預載選項，以便分組表自動保留球員所屬隊伍）
     if (meta.eventMode === "single_stroke") {
       const sel = document.getElementById("ss_teamSelect");
       const teams = (meta.teamStroke?.teams || meta.rosterTeams || []).map(t => t.name).filter(Boolean);
@@ -8518,22 +8962,25 @@
     renderMultiPlayerInputs();
 
     const flights = normalizeFlightsList(meta.flights || []);
-    const hasFlights = flights.length > 0 && meta.eventMode !== "team_fairway" && !meta.eventMode?.includes("fairway");
+    const hasFlights = flights.length > 0 && !meta.eventMode?.includes("fairway");
 
     if (!hasFlights) {
       flBox?.classList.add("hidden");
+      ssDirectBox?.classList.add("hidden");
       manualToggleWrap?.classList.add("hidden");
       return;
     }
 
     flBox?.classList.remove("hidden");
-    if (meta.eventMode === "single_stroke") {
-      // Single Stroke 有預設分組表：隱藏手動打名與起始門，改用單一搜尋／揀自己個名
+    if (meta.eventMode === "single_stroke" || meta.eventMode === "double_stroke") {
+      const isDS = meta.eventMode === "double_stroke";
       ssDirectBox?.classList.remove("hidden");
       multiWrap?.classList.add("hidden");
       manualToggleWrap?.classList.remove("hidden");
-      document.getElementById("flightSheetPickerLabel").innerText = "📋 搵番你自己個名（自動帶齊 Flight、隊伍、起始門同開波順位）";
-      document.getElementById("setup-single_stroke")?.classList.add("hidden");
+      document.getElementById("flightSheetPickerLabel").innerText = isDS
+        ? "👥 搵番你哋嗰對雙打組合（自動帶齊 Flight、起始門同開波順位）"
+        : "📋 搵番你自己個名（自動帶齊 Flight、隊伍、起始門同開波順位）";
+      document.getElementById(isDS ? "setup-double_stroke" : "setup-single_stroke")?.classList.add("hidden");
       document.getElementById("startGateWrapper")?.classList.add("hidden");
       document.getElementById("homeFlightManualToggleBtn").innerText = "臨時補位／唔喺名單？點此手動填寫";
 
@@ -8541,21 +8988,20 @@
       flights.forEach((fl, fIdx) => {
         (fl.players || []).forEach((p, pIdx) => {
           ssDirectFlatList.push({
-            key: `${fIdx}_${pIdx}`,
-            fIdx, pIdx,
-            flightName: fl.name,
-            flightSize: fl.players.length,
-            startGate: fl.startGate || 1,
-            name: p.name,
-            team: p.team || ""
+            key: `${fIdx}_${pIdx}`, fIdx, pIdx,
+            flightName: fl.name, flightSize: fl.players.length, startGate: fl.startGate || 1,
+            name: p.name, p1: p.p1 || "", p2: p.p2 || "", team: p.team || ""
           });
         });
       });
       const searchInp = document.getElementById("ssFlightSearchInput");
-      if (searchInp) searchInp.value = "";
+      if (searchInp) {
+        searchInp.value = "";
+        searchInp.placeholder = isDS ? "🔍 輸入隊員姓名搵雙打組合..." : "🔍 輸入自己姓名快速篩選...";
+      }
       filterSsFlightPlayerList();
     } else {
-      // 同Flight同紙／雙打：直接揀整組 Flight
+      // 同Flight同紙：直接揀整組 Flight
       ssDirectBox?.classList.add("hidden");
       multiWrap?.classList.remove("hidden");
       manualToggleWrap?.classList.add("hidden");
@@ -8570,6 +9016,7 @@
   }
 
   function filterSsFlightPlayerList() {
+    const isDS = liveSession.eventMeta?.eventMode === "double_stroke";
     const q = (document.getElementById("ssFlightSearchInput")?.value || "").trim().toLowerCase();
     const sel = document.getElementById("ssFlightDirectSelect");
     if (!sel) return;
@@ -8577,18 +9024,19 @@
       !q || item.name.toLowerCase().includes(q) || item.team.toLowerCase().includes(q) || item.flightName.toLowerCase().includes(q)
     );
     if (matched.length === 0) {
-      sel.innerHTML = `<option value="">（搵唔到符合「${escapeHtml(q)}」嘅球員）</option>`;
+      sel.innerHTML = `<option value="">（搵唔到符合「${escapeHtml(q)}」嘅${isDS ? '組合' : '球員'}）</option>`;
       document.getElementById("homeFlightHint").innerText = "搵唔到自己？可以撳右下角「臨時補位手動填寫」。";
       return;
     }
-    sel.innerHTML = `<option value="">— 請揀你自己個名（共 ${matched.length} 人）—</option>` + matched.map(item =>
-      `<option value="${item.key}">${escapeHtml(item.name)}${item.team ? ' [' + escapeHtml(item.team) + ']' : ''} — ${escapeHtml(item.flightName)}・#${item.startGate}門開・第${item.pIdx + 1}個開波</option>`
+    const unitOrd = isDS ? "組" : "個";
+    sel.innerHTML = `<option value="">— 請揀${isDS ? '你哋嗰對雙打組合' : '你自己個名'}（共 ${matched.length} ${isDS ? '對' : '人'}）—</option>` + matched.map(item =>
+      `<option value="${item.key}">${escapeHtml(item.name)}${item.team ? ' [' + escapeHtml(item.team) + ']' : ''} — ${escapeHtml(item.flightName)}・#${item.startGate}門開・第${item.pIdx + 1}${unitOrd}開波</option>`
     ).join("");
     if (matched.length === 1) {
       sel.value = matched[0].key;
       onSelectSsDirectPlayer();
     } else {
-      document.getElementById("homeFlightHint").innerText = "揀完自己個名，下面直接撳「🏌️ 落場記分」就開得波！";
+      document.getElementById("homeFlightHint").innerText = "揀完之後直接撳下面「🏌️ 落場記分」就開得波！";
     }
   }
 
@@ -8596,25 +9044,43 @@
     const key = document.getElementById("ssFlightDirectSelect")?.value;
     const item = ssDirectFlatList.find(x => x.key === key);
     if (!item) return;
-    document.getElementById("ss_player").value = item.name;
-    document.getElementById("ss_totalGroups").value = String(item.flightSize);
-    updateGroupPositionOptions("ss");
-    document.getElementById("ss_ourGroup").value = String(item.pIdx + 1);
+    const isDS = liveSession.eventMeta?.eventMode === "double_stroke";
     const sgSel = document.getElementById("startGateSelect");
     if (sgSel) sgSel.value = String(item.startGate);
-    if (document.getElementById("ss_teamSelect")) {
-      const tSel = document.getElementById("ss_teamSelect");
-      if (!item.team) { tSel.value = ""; }
-      else if ([...tSel.options].some(o => o.value === item.team)) { tSel.value = item.team; }
-      else { tSel.value = "__CUSTOM__"; document.getElementById("ss_teamCustom").value = item.team; }
-      onSsTeamSelectChange();
+
+    if (isDS) {
+      let a = item.p1, b = item.p2;
+      if (!a && !b) {
+        const parts = item.name.split(/\s*[&＆\/]\s*/);
+        a = parts[0] || item.name;
+        b = parts[1] || "隊員 B";
+      }
+      document.getElementById("ds_p1").value = a;
+      document.getElementById("ds_p2").value = b;
+      document.getElementById("ds_totalGroups").value = String(item.flightSize);
+      updateGroupPositionOptions("ds");
+      document.getElementById("ds_ourGroup").value = String(item.pIdx + 1);
+      document.getElementById("homeFlightHint").innerHTML = `✅ <strong>${escapeHtml(a)} & ${escapeHtml(b)}</strong>${item.team ? ' [' + escapeHtml(item.team) + ']' : ''} ｜ ${escapeHtml(item.flightName)}・第 <strong>${item.startGate}</strong> 門開波・排第 <strong>${item.pIdx + 1}/${item.flightSize}</strong> 組開波`;
+    } else {
+      document.getElementById("ss_player").value = item.name;
+      document.getElementById("ss_totalGroups").value = String(item.flightSize);
+      updateGroupPositionOptions("ss");
+      document.getElementById("ss_ourGroup").value = String(item.pIdx + 1);
+      if (document.getElementById("ss_teamSelect")) {
+        const tSel = document.getElementById("ss_teamSelect");
+        if (!item.team) { tSel.value = ""; }
+        else if ([...tSel.options].some(o => o.value === item.team)) { tSel.value = item.team; }
+        else { tSel.value = "__CUSTOM__"; document.getElementById("ss_teamCustom").value = item.team; }
+        onSsTeamSelectChange();
+      }
+      document.getElementById("homeFlightHint").innerHTML = `✅ <strong>${escapeHtml(item.name)}</strong>${item.team ? ' [' + escapeHtml(item.team) + ']' : ''} ｜ ${escapeHtml(item.flightName)}・第 <strong>${item.startGate}</strong> 門開波・排第 <strong>${item.pIdx + 1}/${item.flightSize}</strong> 個開波`;
     }
-    document.getElementById("homeFlightHint").innerHTML = `✅ <strong>${escapeHtml(item.name)}</strong>${item.team ? ' [' + escapeHtml(item.team) + ']' : ''} ｜ ${escapeHtml(item.flightName)}・第 <strong>${item.startGate}</strong> 門開波・排第 <strong>${item.pIdx + 1}/${item.flightSize}</strong> 個開波`;
   }
 
   function toggleSingleStrokeManualOverride() {
     ssManualOverrideActive = !ssManualOverrideActive;
-    document.getElementById("setup-single_stroke")?.classList.toggle("hidden", !ssManualOverrideActive);
+    const isDS = liveSession.eventMeta?.eventMode === "double_stroke";
+    document.getElementById(isDS ? "setup-double_stroke" : "setup-single_stroke")?.classList.toggle("hidden", !ssManualOverrideActive);
     document.getElementById("startGateWrapper")?.classList.toggle("hidden", !ssManualOverrideActive);
     document.getElementById("homeFlightManualToggleBtn").innerText = ssManualOverrideActive
       ? "收起手動欄（用返分組表揀名）"
@@ -8636,7 +9102,6 @@
     if (!fl) return;
     const sgSel = document.getElementById("startGateSelect");
     if (sgSel && fl.startGate) sgSel.value = String(fl.startGate);
-
     const players = fl.players || [];
     if (meta.eventMode === "multi_stroke" && players.length >= 2) {
       const cnt = Math.min(8, Math.max(2, players.length));
@@ -8650,10 +9115,6 @@
       });
       syncMultiStarterOptions();
       document.getElementById("homeFlightHint").innerText = `✅ 已自動帶入 ${fl.name} 共 ${cnt} 位球員（第 ${fl.startGate || 1} 門開波）！`;
-    } else if (meta.eventMode === "double_stroke" && players.length >= 2) {
-      document.getElementById("ds_p1").value = players[0]?.name || "";
-      document.getElementById("ds_p2").value = players[1]?.name || "";
-      document.getElementById("homeFlightHint").innerText = `✅ 已帶入雙打組員同第 ${fl.startGate || 1} 門開波！`;
     }
   }
 
@@ -8665,7 +9126,6 @@
     const meta = liveSession.eventMeta;
     if (!liveSession.isLiveEvent || !meta || meta.eventMode !== "team_fairway") {
       box?.classList.add("hidden");
-      setFairwayNameInputsDisabled(false);
       return;
     }
     box?.classList.remove("hidden");
@@ -8727,7 +9187,7 @@
       document.getElementById(`setup-${m}`)?.classList.toggle("hidden", m !== (isDouble ? "double_fairway" : "single_fairway"));
     });
     document.getElementById("startGateWrapper")?.classList.add("hidden");
-    setFairwayNameInputsDisabled(true); // 正式賽制：出場名單只由管理員設定，球員鎖定唔可自改
+    setFairwayNameInputsDisabled(true);
     if (isDouble) {
       document.getElementById("df_a1").value = rubber.playersA?.[0] || "（待賽會排陣）";
       document.getElementById("df_a2").value = rubber.playersA?.[1] || "（待賽會排陣）";
