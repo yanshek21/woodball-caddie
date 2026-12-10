@@ -5633,9 +5633,9 @@
       saveLocalHistoryList(list);
     } else {
       if (!currentAccountOrg && list.length >= MAX_GUEST_HISTORY) {
-        alert(`⚠️ 無帳號本機紀錄已達上限（最多儲存最近 ${MAX_GUEST_HISTORY} 筆）！\n\n系統將自動覆蓋最舊的一筆紀錄。建議先按「📄 匯出 PDF 戰報」或登入帳號（上限 ${MAX_ACCOUNT_HISTORY} 筆）保存完整紀錄！`);
+        alert(`⚠️ 無帳號本機紀錄已達上限（最多儲存最近 ${MAX_GUEST_HISTORY} 個）！\n\n系統將自動覆蓋最舊的一個紀錄。建議先按「📄 匯出 PDF 戰報」或登入帳號（上限 ${MAX_ACCOUNT_HISTORY} 個）保存完整紀錄！`);
       } else if (currentAccountOrg && cachedCareerRecords.length >= MAX_ACCOUNT_HISTORY) {
-        alert(`⚠️ 帳號打波紀錄已達上限（最多 ${MAX_ACCOUNT_HISTORY} 筆）！\n\n系統將自動覆蓋最舊的一筆紀錄。建議先前往「📂 帳號中心」匯出 PDF 或 Excel 綜合報告備份！`);
+        alert(`⚠️ 帳號打波紀錄已達上限（最多 ${MAX_ACCOUNT_HISTORY} 個）！\n\n系統將自動覆蓋最舊的一個紀錄。建議先前往「📂 帳號中心」匯出 PDF 或 Excel 綜合報告備份！`);
       }
       list.unshift(entry);
       saveLocalHistoryList(list.slice(0, maxCap));
@@ -5684,7 +5684,7 @@
     const orgId = document.getElementById("accInputOrgId").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
     const pwd = document.getElementById("accInputPwd").value.trim();
     if (!orgId || !pwd) { alert("請輸入帳號 ID 及管理密碼！"); return; }
-    if (!db) { alert("❌ 雲端資料庫未連線，目前只可查看本機紀錄（上限 5 筆）。"); return; }
+    if (!db) { alert("❌ 雲端資料庫未連線，目前只可查看本機紀錄（上限 5 個）。"); return; }
 
     try {
       const snap = await db.ref(`organizers/${orgId}`).once("value");
