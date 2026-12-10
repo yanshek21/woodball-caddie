@@ -3689,12 +3689,12 @@
 
     document.getElementById("btnOsShort30").classList.toggle("hidden", !has30m);
     document.getElementById("btnOsObNormal").innerText = has30m
-      ? "⚠️ 開波 OB 出界 & 過咗 30m 線（計1桿 + 1罰桿 = +2桿）"
-      : "⚠️ 開波 OB 出界（計1桿 + 1罰桿 = +2桿）";
+      ? "⚠️ 開波 OB 出界 & 過咗 30m 線"
+      : "⚠️ 開波 OB 出界";
     document.getElementById("btnOsObShort30").classList.toggle("hidden", !has30m);
     document.getElementById("btnOsHoleInOne").innerText = has30m
-      ? "🏆 開波一桿過門！[5m外 = 0桿・左上三角]"
-      : "🏆 開波一桿進門！(Gate-in-One +1桿)";
+      ? "🏆 開波一桿過門！"
+      : "🏆 開波一桿進門！";
     document.getElementById("btnAppGoal5m")?.classList.toggle("hidden", !has30m);
     document.getElementById("btnSubGoal5m").classList.toggle("hidden", !has30m);
 
