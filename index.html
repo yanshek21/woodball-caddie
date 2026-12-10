@@ -5769,7 +5769,7 @@
   }
 
   async function deleteCareerRecord(recordId) {
-    if (!confirm("確定要刪除這筆打波紀錄嗎？（刪除後無法復原）")) return;
+    if (!confirm("確定要刪除這個打波紀錄嗎？（刪除後無法復原）")) return;
     const cleanId = sanitizeFirebaseKey(recordId);
     const localUpdated = getLocalHistoryList().filter(x => x.recordId !== cleanId && x.recordId !== recordId);
     saveLocalHistoryList(localUpdated);
