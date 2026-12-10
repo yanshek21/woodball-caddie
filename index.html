@@ -5851,13 +5851,13 @@
     if (totalStored >= maxCap) {
       quotaBanner.style.borderLeftColor = "var(--danger)";
       quotaBanner.style.background = "var(--danger-soft)";
-      quotaText.innerHTML = `<strong style="color:var(--danger);">已達儲存上限（${totalStored} / ${maxCap} 筆）！</strong> 再儲存新場次將會覆蓋最舊紀錄，建議立即按下方「📄 匯出 PDF」或「📊 匯出 Excel」備份，或刪除無用舊紀錄。`;
+      quotaText.innerHTML = `<strong style="color:var(--danger);">已達儲存上限（${totalStored} / ${maxCap} 個）！</strong> 再儲存新場次將會覆蓋最舊紀錄，建議立即按下方「📄 匯出 PDF」或「📊 匯出 Excel」備份，或刪除無用舊紀錄。`;
     } else {
       quotaBanner.style.borderLeftColor = "var(--accent)";
       quotaBanner.style.background = "var(--accent-soft)";
       quotaText.innerText = currentAccountOrg
-        ? `已登入帳號儲存：${totalStored} / ${MAX_ACCOUNT_HISTORY} 筆（達上限前建議匯出 PDF 留底）`
-        : `未登入本機儲存：${totalStored} / ${MAX_GUEST_HISTORY} 筆（登入帳號可擴充至 ${MAX_ACCOUNT_HISTORY} 筆）`;
+        ? `已登入帳號儲存：${totalStored} / ${MAX_ACCOUNT_HISTORY} 個（達上限前建議匯出 PDF 留底）`
+        : `未登入本機儲存：${totalStored} / ${MAX_GUEST_HISTORY} 個（登入帳號可擴充至 ${MAX_ACCOUNT_HISTORY} 個）`;
     }
 
     const filtered = cachedCareerRecords.filter(r => {
