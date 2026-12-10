@@ -5521,7 +5521,7 @@
     try {
       localStorage.setItem("woodball_career_history_v1", JSON.stringify(sanitized));
     } catch (e) {
-      // 若 50 筆完整詳情接近 localStorage 5MB 上限，自動本機保留最近 10 筆完整畫記，其餘保留摘要（雲端仍完整保存 50 筆）
+      // 若 50 個完整詳情接近 localStorage 5MB 上限，自動本機保留最近 10 個完整畫記，其餘保留摘要（雲端仍完整保存 50 個）
       try {
         const slim10 = sanitized.map((item, idx) => idx < 10 ? item : { ...item, detailSnapshot: null });
         localStorage.setItem("woodball_career_history_v1", JSON.stringify(slim10));
@@ -5541,7 +5541,7 @@
     const used = currentAccountOrg && cachedCareerRecords.length > 0
       ? cachedCareerRecords.length
       : getLocalHistoryList().length;
-    btn.innerText = `💾 儲存此場至過往紀錄（目前 ${Math.min(used, cap)} / ${cap} 筆）`;
+    btn.innerText = `💾 儲存此場至過往紀錄（目前 ${Math.min(used, cap)} / ${cap} 個）`;
   }
 
   function buildCompactDetailSnapshot(playedGates) {
