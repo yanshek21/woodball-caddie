@@ -315,7 +315,7 @@
         <div class="trivia-formula">公式：開波揀「直線 (S)」兼冇 OB 亦冇未過 30m 嘅門數 ÷ 有開波偏向紀錄嘅總門數 × 100%</div>
         <p style="font-size: 12.5px; line-height: 1.55; color: var(--text);">
           • <strong>計邊啲：</strong>淨係睇每條球道嘅<strong>第 1 桿（開波）</strong>，一定要同時係「直線」而且「冇 OB／未過 30m」先計中 1 次。<br>
-          • <strong>唔計邊啲：</strong>推進、Set Ball、攻門、3 米罰球，或者完全未開波嘅球道；另外如果比賽時收起咗「揮桿偏向」，或者用咗「⚡ 1–10 桿快速結算」，嗰幾門<strong>完全唔計入 OA% 分母</strong>。
+          • <strong>唔計邊啲：</strong>第 2 桿或之後嘅擊球、3 米罰球，或者比賽時收起咗「揮桿偏向」、用咗「⚡ 1–10 桿快速結算」嘅球道，嗰幾門<strong>完全唔計入 OA% 分母</strong>。
         </p>
       </div>
 
@@ -333,14 +333,14 @@
         <div class="trivia-formula">公式：攻門階段 (GT) 總桿數 ÷ 有進入攻門階段嘅門數</div>
         <p style="font-size: 12.5px; line-height: 1.55; color: var(--text);">
           • <strong>計邊啲：</strong>專門計你入到攻門區之後嘅攻門桿數（包括「過門成功」、「攻門唔入／撞柱」、「攻門撞柱兼 OB」，同埋直接射入過門計 1 桿）。<br>
-          • <strong>唔計邊啲：</strong>開波、遠距離推進、<strong>Set Ball 調位桿數</strong>（Set Ball 歸落推進階段 AP，唔當正式攻門），同埋 <strong>3 米定點攻門罰球</strong>（3 米罰球會計入攻門偏向 bar，但唔會溝亂常規 AGS）。
+          • <strong>唔計邊啲：</strong>開波、遠距離推進、<strong>Set Ball 調位桿數</strong>，同埋 <strong>3 米定點攻門罰球</strong>。
         </p>
       </div>
 
       <div class="sub-panel" style="margin-bottom: 14px;">
         <h3 style="font-size: 15px; color: var(--warning); margin-bottom: 4px;">4. 30m 線／5m 線、記桿卡畫記同 Stroke 爆桿點計？</h3>
         <p style="font-size: 12.5px; line-height: 1.55; color: var(--text);">
-          • <strong>30m 線／5m 線規則：</strong>有 30m 線就必定有 5m 線。開波一桿過門計 <strong>0 桿</strong>（畫斜線 / ＋ 左上角細三角，唔畫圓圈）；開波未過 30m 加 <strong>1 罰桿</strong>；開波 OB 兼過咗 30m 共 <strong>+2 桿</strong>；開波 OB 兼未過 30m 共 <strong>+3 桿</strong>（下桿第 4 桿）。入咗攻門區打返出 5m 線外再直接過門扣減 <strong>1 桿</strong>（5m 外入波於該格左上角畫細三角，上一個格仔畫圓圈）。<br>
+          • <strong>30m 線／5m 線規則：</strong>有 30m 線就必定有 5m 線。開波一桿過門計 <strong>0 桿</strong>（畫斜線 / ＋ 左上角細三角，唔畫圓圈）；開波未過 30m 加 <strong>1 罰桿</strong>；開波 OB 兼過咗 30m 共 <strong>+2 桿</strong>；開波 OB 兼未過 30m 共 <strong>+3 桿</strong>（下桿第 4 桿）。喺 5m 線外直接過門扣減 <strong>1 桿</strong>（5m 外入波於該格左上角畫細三角，上一個格仔畫圓圈）。<br>
           • <strong>罰桿畫記：</strong>每個罰桿喺後面嗰格畫獨立 <strong>「V」字</strong>。<br>
           • <strong>Stroke 爆桿封頂：</strong>如設有 10 桿、12 桿或 Double Par 上限，打到上限時會自動按上限封頂結算並跳下一門。
         </p>
@@ -607,7 +607,8 @@
             </div>
           </div>
 
-          <div class="phase-indicator phase-os" id="phaseBanner">第 1 桿：開波</div>
+          <!-- 只顯示球員與第幾桿，不顯示個波喺邊個區域 -->
+          <div class="phase-indicator phase-os" id="phaseBanner">【木球選手】第 1 桿</div>
 
           <!-- 2. 中間：點擊今桿結果（自動計桿）＋ 隱藏掣 -->
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -615,39 +616,23 @@
             <button type="button" class="mini-toggle-btn" id="toggleResultBtn" onclick="toggleResultSection()">🙈 收起結果掣</button>
           </div>
           <div id="resultActionsWrapper">
+            <!-- 第 1 桿按鈕組 -->
             <div class="action-stack" id="actions-opening">
-              <button class="btn btn-accent" onclick="recordShot('OS', 'normal')">📍 正常落點（未到攻門區 +1桿）</button>
-              <button class="btn btn-primary" onclick="recordShot('OS', 'to_gating')">🎯 開波直達攻門區（下桿攻門 +1桿）</button>
-              <button class="btn btn-purple" id="btnOsHoleInOne" onclick="recordShot('OS', 'hole_in_one')">🏆 開波一桿進門！(Gate-in-One +1桿)</button>
-              <button class="btn btn-warning hidden" id="btnOsShort30" onclick="recordShot('OS', 'short_30')">📏 開波未過 30m 線（+1桿 + 1罰桿 = +2桿）</button>
-              <button class="btn btn-danger" id="btnOsObNormal" onclick="recordShot('OS', 'ob')">⚠️ 開波 OB 出界（計1桿 + 1罰桿 = +2桿）</button>
-              <button class="btn btn-danger hidden" id="btnOsObShort30" onclick="recordShot('OS', 'ob_short_30')">⚠️ 開波 OB 兼未過 30m（+3桿・畫雙V，下桿第4桿）</button>
+              <button class="btn btn-accent" onclick="recordShot('OS', 'normal')">📍 正常落點（+1桿）</button>
+              <button class="btn btn-primary" onclick="recordShot('OS', 'to_gating')">🎯 直達攻門範圍（+1桿）</button>
+              <button class="btn btn-purple" id="btnOsHoleInOne" onclick="recordShot('OS', 'hole_in_one')">🏆 一桿過門！(Gate-in-One +1桿)</button>
+              <button class="btn btn-warning hidden" id="btnOsShort30" onclick="recordShot('OS', 'short_30')">📏 未過 30m 線（+1桿 + 1罰桿 = +2桿）</button>
+              <button class="btn btn-danger" id="btnOsObNormal" onclick="recordShot('OS', 'ob')">⚠️ OB 出界（計1桿 + 1罰桿 = +2桿）</button>
+              <button class="btn btn-danger hidden" id="btnOsObShort30" onclick="recordShot('OS', 'ob_short_30')">⚠️ OB 兼未過 30m（+3桿・畫雙V，下桿第4桿）</button>
             </div>
 
-            <div class="action-stack hidden" id="actions-far-approach">
-              <button class="btn btn-accent" onclick="recordShot('AP', 'normal')">📍 正常set ball推進（仍未到攻門區 +1桿）</button>
-              <button class="btn btn-primary" onclick="recordShot('AP', 'to_gating')">🎯 set到攻門區（下桿開始攻門 +1桿）</button>
-              <button class="btn btn-purple" id="btnApChipIn" onclick="recordShot('AP', 'chip_in')">🏆 遠距離直接射入過門！（+1桿）</button>
-              <button class="btn btn-warning hidden" id="btnApGoal5m" onclick="recordShot('AP', 'goal_5m')">🎯 5m 線外直接過門！（-1桿・上格圈＋左上三角）</button>
-              <button class="btn btn-danger" onclick="recordShot('AP', 'ob')">⚠️ 推進 OB 出界（+2桿）</button>
-            </div>
-
-            <div class="action-stack hidden" id="actions-gating-zone">
+            <!-- 第 2 桿及之後統一按鈕組（不再區分推進區/攻門區位置） -->
+            <div class="action-stack hidden" id="actions-subsequent">
               <button class="btn btn-primary" onclick="recordShot('GT', 'gate_in')">🏆 過門成功！（+1桿）</button>
-              <button class="btn btn-warning hidden" id="btnGtOut5mGoal" onclick="recordShot('GT', 'goal_5m')">🎯 5m 線外直接過門！（-1桿・上格圈＋左上三角）</button>
+              <button class="btn btn-warning hidden" id="btnSubGoal5m" onclick="recordShot('AP', 'goal_5m')">🎯 5m 線外直接過門！（-1桿・上格圈＋左上三角）</button>
+              <button class="btn btn-accent" onclick="recordShot('AP', 'normal')">📍 推進 / Set Ball（+1桿）</button>
               <button class="btn btn-warning" onclick="recordShot('GT', 'gate_miss')">💥 攻門唔入 / 撞柱（+1桿，計入攻門次數）</button>
-              <button class="btn btn-accent" onclick="handleGtSetBallClick()">📍 Set Ball 調位（+1桿，下桿可再攻門或再 Set）</button>
-              <div id="setBall5mPromptBox" class="gate-clinched-box hidden" style="margin-bottom:0;">
-                <p>📍 Set 完之後，目前個波喺 5m 線內定 5m 線外？</p>
-                <div class="two-col-actions">
-                  <button class="btn btn-ghost" style="padding:9px; font-size:12.5px;" onclick="confirmSetBallPosition('inside_5m')">喺 5m 線內</button>
-                  <button class="btn btn-warning" style="padding:9px; font-size:12.5px;" onclick="confirmSetBallPosition('outside_5m')">喺 5m 線外（可 -1桿）</button>
-                </div>
-              </div>
-              <div class="two-col-actions">
-                <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('GT', 'gt_ob')">⚠️ 攻門撞柱兼 OB<br>(+2桿・計攻門)</button>
-                <button class="btn btn-danger" style="font-size: 13px;" onclick="recordShot('AP', 'set_ob')">⚠️ Set Ball OB<br>(+2桿・計set ball)</button>
-              </div>
+              <button class="btn btn-danger" onclick="recordShot('GT', 'gt_ob')">⚠️ OB 出界（+2桿）</button>
             </div>
           </div>
 
@@ -1032,15 +1017,19 @@
     let activeCount = 0;
     Object.values(allEvents).forEach(ev => { if (ev?.meta?.ownerOrg === orgId) activeCount++; });
     if (activeCount >= MAX_EVENTS_PER_ORG) {
-      return { ok: false, msg: `⚠️ 帳號【${orgId}】目前已達上限（最多同時保留 ${MAX_EVENTS_PER_ORG} 個實時賽事）。\n\n請先進入舊賽事的「🏆 實時看板 leaderboard」最底部刪除舊賽事或測試資料，再建立新賽事。` };
+      return { ok: false, msg: `⚠️ 帳號【${orgId}】目前已達上限（最多同時保留 ${MAX_EVENTS_PER_ORG} 個實時賽事）。
+
+請先進入舊賽事的「🏆 實時看板 leaderboard」最底部刪除舊賽事或測試資料，再建立新賽事。` };
     }
     return { ok: true, isSuperAdmin: false, orgId, orgName: org.orgName || orgId };
   }
 
   async function verifyEventAdminPermission(actionLabel) {
     const promptTitle = activeBoardMeta?.ownerOrg && activeBoardMeta.ownerOrg !== "MASTER"
-      ? `🔑 權限驗證（${actionLabel}）：\n請輸入此賽事主辦方【${activeBoardMeta.ownerOrg}】的管理密碼（或系統總管理員密碼）：`
-      : `🔑 權限驗證（${actionLabel}）：\n請輸入賽會管理密碼：`;
+      ? `🔑 權限驗證（${actionLabel}）：
+請輸入此賽事主辦方【${activeBoardMeta.ownerOrg}】的管理密碼（或系統總管理員密碼）：`
+      : `🔑 權限驗證（${actionLabel}）：
+請輸入賽會管理密碼：`;
     const keyInput = prompt(promptTitle);
     if (keyInput === null) return false;
     const pwd = keyInput.trim();
@@ -1077,7 +1066,13 @@
     try {
       if ((await db.ref(`organizers/${orgId}`).once("value")).exists()) { alert(`❌ 賽會帳號 ID【${orgId}】已被註冊使用，請改用其他 ID！`); return; }
       await db.ref(`organizers/${orgId}`).set({ orgId, orgName, contactName, contactInfo, password: pwd, status: "pending", createdAt: Date.now() });
-      alert(`✅ 賽會帳號申請已送出！\n\n• 申請帳號 ID：${orgId}\n• 主辦單位：${orgName}\n• 目前狀態：待審批 (Pending)\n\n請聯絡系統總管理員並提供你的帳號 ID【${orgId}】以完成審批開通。`);
+      alert(`✅ 賽會帳號申請已送出！
+
+• 申請帳號 ID：${orgId}
+• 主辦單位：${orgName}
+• 目前狀態：待審批 (Pending)
+
+請聯絡系統總管理員並提供你的帳號 ID【${orgId}】以完成審批開通。`);
       closeOrgRegisterModal();
       document.getElementById("adminOrgId").value = orgId;
     } catch (err) { alert("❌ 提交申請失敗：" + err.message); }
@@ -1793,7 +1788,8 @@
           ptsLoss: has3mPenalty ? 0 : (parseInt(document.getElementById("adminPtsLoss").value) || 0)
         };
         if (structure !== "single_match") {
-          rrTeams = [...new Set(document.getElementById("adminRRTeamsInput").value.split("\n").map(s => s.trim()).filter(Boolean))];
+          rrTeams = [...new Set(document.getElementById("adminRRTeamsInput").value.split("
+").map(s => s.trim()).filter(Boolean))];
           if (rrTeams.length < 3) { alert("❌ 循環賽至少需輸入 3 支不同隊伍！"); return; }
           rrFixtures = generateRoundRobinFixtures(rrTeams, structure === "double_rr");
         }
@@ -1820,7 +1816,10 @@
         document.getElementById("lbInputEventId").value = eventId;
 
         const liveUrl = `${window.location.origin}${window.location.pathname}?e=${eventId}`;
-        copyToClipboardWithFallback(liveUrl, `📡 實時賽事【${courseConfig.name}】已建立！\n• 主辦帳號：${authRes.orgId}\n• 球員連結已複製\n• 賽事代碼：${eventId}`);
+        copyToClipboardWithFallback(liveUrl, `📡 實時賽事【${courseConfig.name}】已建立！
+• 主辦帳號：${authRes.orgId}
+• 球員連結已複製
+• 賽事代碼：${eventId}`);
         updateHomeCourseBanner(); populateStartGateDropdown(); updateTopBadge(); backToHome();
       } catch (err) { alert("❌ 建立失敗：" + err.message); }
     }
@@ -1867,27 +1866,6 @@
     gate.has30mLine = !gate.has30mLine;
     saveSessionToLocal();
     renderPlayView();
-  }
-
-  function handleGtSetBallClick() {
-    const gate = matchState.gates[matchState.currentGateIndex];
-    if (gate && gate.has30mLine) {
-      document.getElementById("setBall5mPromptBox").classList.remove("hidden");
-    } else {
-      recordShot("AP", "set_ball");
-    }
-  }
-
-  function confirmSetBallPosition(pos) {
-    document.getElementById("setBall5mPromptBox").classList.add("hidden");
-    const gate = matchState.gates[matchState.currentGateIndex];
-    const fwMode = isFairwayMode();
-    const curSide = fwMode ? matchState.activeSide : "A";
-    if (gate) {
-      if (curSide === "A") gate.outside5mA = (pos === "outside_5m");
-      else gate.outside5mB = (pos === "outside_5m");
-    }
-    recordShot("AP", "set_ball");
   }
 
   function buildQuickSettleButtons() {
@@ -2120,7 +2098,6 @@
         gateNum: actualZeroIdx + 1,
         par: courseConfig.pars[actualZeroIdx],
         has30mLine: !!(courseConfig.line30s && courseConfig.line30s[actualZeroIdx]),
-        outside5mA: false, outside5mB: false,
         notebook: { strokes: [], text: "" },
         isPK: false, pkNum: 0, shotsA: [], shotsB: [], completedA: false, completedB: false, cappedA: false, winner: null,
         honourSide: seqIdx === 0 ? matchState.firstHonourSide : null
@@ -2239,7 +2216,6 @@
   }
 
   function switchActiveSide(side) { matchState.activeSide = side; renderPlayView(); }
-  function hasReachedGatingZone(arr) { return arr.some(s => ["to_gating", "hole_in_one", "chip_in", "goal_5m", "set_ball", "set_ob"].includes(s.result) || s.phase === "GT"); }
   function getFairwayScores() {
     let scoreA = 0, scoreB = 0, ties = 0;
     matchState.gates.forEach(g => { if (g.winner === "A") scoreA++; else if (g.winner === "B") scoreB++; else if (g.winner === "T") ties++; });
@@ -2267,7 +2243,6 @@
     const has30m = !!gate.has30mLine;
     const curSide = fwMode ? matchState.activeSide : "A";
     const curShots = curSide === "A" ? gate.shotsA : gate.shotsB;
-    const isOutside5m = curSide === "A" ? !!gate.outside5mA : !!gate.outside5mB;
 
     document.getElementById("lockedScoreBanner").classList.toggle("hidden", !liveSession.isFinalLocked);
     document.getElementById("renamePlayerBtn").classList.toggle("hidden", liveSession.isFinalLocked || !!matchState.rrMatchId);
@@ -2310,9 +2285,7 @@
     document.getElementById("btnOsHoleInOne").innerText = has30m
       ? "🏆 開波一桿過門！[5m外 = 0桿・左上三角]"
       : "🏆 開波一桿進門！(Gate-in-One +1桿)";
-    document.getElementById("btnApGoal5m").classList.toggle("hidden", !has30m);
-    document.getElementById("btnGtOut5mGoal").classList.toggle("hidden", !(has30m && isOutside5m));
-    document.getElementById("setBall5mPromptBox").classList.add("hidden");
+    document.getElementById("btnSubGoal5m").classList.toggle("hidden", !has30m);
 
     const maxLimit = getGateMaxStrokeLimit(gate.par);
     const limitBadge = document.getElementById("gateLimitBadge");
@@ -2443,12 +2416,19 @@
 
     const curStrokeNum = (curSide === "A" ? stA : stB) + 1, shooterName = getCurrentShooterName(idx, curSide);
     const banner = document.getElementById("phaseBanner");
-    ["actions-opening", "actions-far-approach", "actions-gating-zone"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    document.getElementById("actions-opening").classList.add("hidden");
+    document.getElementById("actions-subsequent").classList.add("hidden");
     banner.className = "phase-indicator";
 
-    if (curShots.length === 0) { banner.classList.add("phase-os"); banner.innerText = `【${shooterName}】第 1 桿：開波`; document.getElementById("actions-opening").classList.remove("hidden"); }
-    else if (!hasReachedGatingZone(curShots)) { banner.classList.add("phase-ap"); banner.innerText = `【${shooterName}】第 ${curStrokeNum} 桿：遠距離推進`; document.getElementById("actions-far-approach").classList.remove("hidden"); }
-    else { banner.classList.add("phase-gt"); banner.innerText = `【${shooterName}】第 ${curStrokeNum} 桿：攻門區${isOutside5m ? '（已設出5m外）' : ''}`; document.getElementById("actions-gating-zone").classList.remove("hidden"); }
+    if (curShots.length === 0) {
+      banner.classList.add("phase-os");
+      banner.innerText = `【${shooterName}】第 1 桿`;
+      document.getElementById("actions-opening").classList.remove("hidden");
+    } else {
+      banner.classList.add("phase-gt");
+      banner.innerText = `【${shooterName}】第 ${curStrokeNum} 桿`;
+      document.getElementById("actions-subsequent").classList.remove("hidden");
+    }
 
     renderPlayMarkSheet(gate);
 
@@ -2461,17 +2441,17 @@
     else {
       const dirMap = { L: "偏左", S: "直線", R: "偏右" };
       const resMap = {
-        normal: "推進", to_gating: "到攻門區",
+        normal: "推進/Set", to_gating: "直達攻門範圍",
         hole_in_one: has30m ? "開波一桿過門(0桿・左上三角)!" : "一桿過門(圈)!",
-        chip_in: "直接射入(圈)!", goal_5m: "5m外過門(-1桿・上格圈+左上三角)!",
+        goal_5m: "5m外過門(-1桿・上格圈+左上三角)!",
         short_30: "未過30m(+2・V字)", ob: has30m ? "OB過30m(+2・V字)" : "OB(+2・V字)",
         ob_short_30: "OB+未過30m(+3・雙V)",
-        gate_in: "過門(圈)!", gate_miss: "撞柱/未過門", set_ball: "Set Ball",
-        gt_ob: "攻門OB(+2・V字)", set_ob: "SetBall OB(+2・V字)"
+        gate_in: "過門(圈)!", gate_miss: "撞柱/未過門",
+        gt_ob: "OB出界(+2・V字)"
       };
       logDiv.innerHTML = combined.map(s => {
         const dTxt = s.dir ? `${dirMap[s.dir]}・` : "";
-        return `<span class="shot-chip ${s.side === 'B' ? 'side-b' : ''} ${s.result.includes('ob') || s.result === 'short_30' ? 'ob' : ''} ${s.phase === 'GT' || ['hole_in_one','chip_in','goal_5m'].includes(s.result) ? 'gt' : ''}">${s.shooter} #${s.seq}[${s.phase}] ${dTxt}${resMap[s.result] || s.result}</span>`;
+        return `<span class="shot-chip ${s.side === 'B' ? 'side-b' : ''} ${s.result.includes('ob') || s.result === 'short_30' ? 'ob' : ''} ${['gate_in','hole_in_one','goal_5m'].includes(s.result) ? 'gt' : ''}">${s.shooter} #${s.seq} ${dTxt}${resMap[s.result] || s.result}</span>`;
       }).join("");
     }
   }
@@ -2539,8 +2519,8 @@
       strokesAdded: actualAdded, shooter: getCurrentShooterName(idx, curSide),
       timestamp: Date.now() + Math.random()
     };
-    if (curSide === "A") { gate.shotsA.push(shotObj); gate.outside5mA = false; }
-    else { gate.shotsB.push(shotObj); gate.outside5mB = false; }
+    if (curSide === "A") gate.shotsA.push(shotObj);
+    else gate.shotsB.push(shotObj);
     selectDir("S");
     const isFin = ["gate_in", "hole_in_one", "chip_in", "goal_5m"].includes(resultType);
 
@@ -2627,7 +2607,7 @@
     const baseIdx = (pkNum - 1) % courseConfig.pars.length;
     matchState.gates.push({
       gateNum: baseIdx + 1, par: courseConfig.pars[baseIdx], has30mLine: !!(courseConfig.line30s && courseConfig.line30s[baseIdx]),
-      outside5mA: false, outside5mB: false, notebook: { strokes: [], text: "" },
+      notebook: { strokes: [], text: "" },
       isPK: true, pkNum, shotsA: [], shotsB: [], completedA: false, completedB: false, winner: null, honourSide: null
     });
   }
@@ -2718,7 +2698,7 @@
             if (s.result.includes("ob")) obCount++;
             if (["hole_in_one", "chip_in", "goal_5m"].includes(s.result)) { di = true; rg = true; gc++; }
             else if (s.phase === "GT") { rg = true; gc++; }
-            else if (!rg) { sb += (s.strokesAdded || 0); if (s.result === "to_gating" || s.result === "set_ball") rg = true; }
+            else if (!rg) { sb += (s.strokesAdded || 0); if (s.result === "to_gating") rg = true; }
           });
           girDenom++; if ((di && stA <= g.par) || (!di && rg && sb <= g.par - 1)) girSuccess++;
           if (gc > 0) { gatingGateDenom++; totalGatingStrokes += gc; }
@@ -2844,7 +2824,7 @@
         sideShots.forEach(s => {
           if (["hole_in_one", "chip_in", "goal_5m"].includes(s.result)) { di = true; rg = true; }
           else if (s.phase === "GT") rg = true;
-          else if (!rg) { sb += (s.strokesAdded || 0); if (s.result === "to_gating" || s.result === "set_ball") rg = true; }
+          else if (!rg) { sb += (s.strokesAdded || 0); if (s.result === "to_gating") rg = true; }
         });
         girDenom++; if ((di && gateStrokes <= g.par) || (!di && rg && sb <= g.par - 1)) girSuccess++;
         const gtShots = rel.filter(s => s.phase === "GT" || ["hole_in_one", "chip_in", "goal_5m"].includes(s.result));
@@ -2939,7 +2919,7 @@
 
     const ws = XLSX.utils.aoa_to_sheet(rows);
     XLSX.utils.book_append_sheet(wb, ws, "成績明細");
-    XLSX.writeFile(wb, `Woodball_${title.replace(/[\\/:*?"<>|]/g, "_")}.xlsx`);
+    XLSX.writeFile(wb, `Woodball_${title.replace(/[\/:*?"<>|]/g, "_")}.xlsx`);
   }
 
   function exportPersonalPDF() { window.print(); }
@@ -3245,7 +3225,15 @@
   }
 
   function copyTextReport() {
-    const text = `🪵【Woodball Caddie 賽後戰報】\n👤 ${document.getElementById("reportPlayerName").innerText}\n📊 ${document.getElementById("reportCourseInfo").innerText}\n🏆 成績：${document.getElementById("statMainHeadline").innerText}（${document.getElementById("statSubHeadline").innerText}）\n━━━━━━━━━━━━━━\n• OA%：${document.getElementById("statOA").innerText} | GIR%：${document.getElementById("statGIR").innerText} | AGS：${document.getElementById("statAGS").innerText}\n• 開波：${document.getElementById("osText").innerText}\n• 推進：${document.getElementById("apText").innerText}\n• 攻門：${document.getElementById("gtText").innerText}`;
+    const text = `🪵【Woodball Caddie 賽後戰報】
+👤 ${document.getElementById("reportPlayerName").innerText}
+📊 ${document.getElementById("reportCourseInfo").innerText}
+🏆 成績：${document.getElementById("statMainHeadline").innerText}（${document.getElementById("statSubHeadline").innerText}）
+━━━━━━━━━━━━━━
+• OA%：${document.getElementById("statOA").innerText} | GIR%：${document.getElementById("statGIR").innerText} | AGS：${document.getElementById("statAGS").innerText}
+• 開波：${document.getElementById("osText").innerText}
+• 推進：${document.getElementById("apText").innerText}
+• 攻門：${document.getElementById("gtText").innerText}`;
     copyToClipboardWithFallback(text, "✅ 戰報文字已複製！");
   }
   function resetAll() {
