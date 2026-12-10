@@ -4,9 +4,966 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Woodball Caddie & Stats</title>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js">
+  // ====== 帳號中心（名下 6 個實時賽事管理）＋ 個人過往打波紀錄與綜合分析 ======
+  let currentAccountOrg = null; // { orgId, orgName, password }
+  let currentHistoryFilter = "all";
+  let cachedCareerRecords = [];
+
+  function getLocalHistoryList() {
+    try {
+      const raw = localStorage.getItem("woodball_career_history_v1");
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveLocalHistoryList(list) {
+    try { localStorage.setItem("woodball_career_history_v1", JSON.stringify(list.slice(0, 200))); } catch (e) {}
+  }
+
+  function archiveCurrentRoundToCareer() {
+    const playedGates = (matchState.gates || []).filter(g => (g.shotsA && g.shotsA.length > 0) || (g.shotsB && g.shotsB.length > 0) || g.winner !== null);
+    if (playedGates.length === 0) return;
+    const summary = computeMetricsSummary();
+    const recordId = liveSession.isLiveEvent && liveSession.eventId && liveSession.participantKey
+      ? `LIVE_${liveSession.eventId}_${liveSession.participantKey}`
+      : `OFF_${matchState.startGateNum}_${playedGates[0]?.shotsA?.[0]?.timestamp || Date.now()}`;
+
+    const entry = {
+      recordId,
+      dateStr: new Date().toLocaleString("zh-HK", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+      timestamp: Date.now(),
+      isLive: !!liveSession.isLiveEvent,
+      eventId: liveSession.eventId || "",
+      courseName: courseConfig.name || "練習場地",
+      title: getParticipantDisplayTitle(),
+      mode: matchState.mode,
+      summary,
+      gatesCount: playedGates.length
+    };
+
+    const list = getLocalHistoryList();
+    const existIdx = list.findIndex(x => x.recordId === recordId);
+    if (existIdx >= 0) list[existIdx] = entry;
+    else list.unshift(entry);
+    saveLocalHistoryList(list);
+
+    if (currentAccountOrg && db) {
+      db.ref(`organizerHistory/${currentAccountOrg.orgId}/${recordId}`).set(entry).catch(() => {});
+    }
+  }
+
+  function openAccountPortalModal() {
+    hideAllMainViews();
+    document.getElementById("view-account").classList.remove("hidden");
+    updateTopBadge();
+    if (currentAccountOrg) {
+      document.getElementById("accLoginBox").classList.add("hidden");
+      document.getElementById("accLoggedHeader").classList.remove("hidden");
+      loadAccountData();
+    } else {
+      document.getElementById("accLoginBox").classList.remove("hidden");
+      document.getElementById("accLoggedHeader").classList.add("hidden");
+      cachedCareerRecords = getLocalHistoryList();
+      switchAccountTab("history");
+      renderCareerAnalytics();
+    }
+  }
+
+  function openAccountOfflineHistoryOnly() {
+    cachedCareerRecords = getLocalHistoryList();
+    switchAccountTab("history");
+    renderCareerAnalytics();
+  }
+
+  async function loginAccountPortal() {
+    const orgId = document.getElementById("accInputOrgId").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    const pwd = document.getElementById("accInputPwd").value.trim();
+    if (!orgId || !pwd) { alert("請輸入帳號 ID 及管理密碼！"); return; }
+    if (!db) { alert("❌ 雲端資料庫未連線"); return; }
+
+    try {
+      const snap = await db.ref(`organizers/${orgId}`).once("value");
+      const org = snap.val();
+      if (!org) { alert(`❌ 找不到帳號【${orgId}】！`); return; }
+      if (org.status !== "active") { alert(`⏳ 帳號【${orgId}】尚未開通或已停用（狀態：${org.status}）。`); return; }
+      if (org.password !== pwd) { alert("❌ 密碼錯誤！"); return; }
+
+      currentAccountOrg = { orgId, orgName: org.orgName || orgId, password: pwd };
+      document.getElementById("accLoginBox").classList.add("hidden");
+      document.getElementById("accLoggedHeader").classList.remove("hidden");
+      document.getElementById("accActiveOrgLabel").innerText = `${currentAccountOrg.orgName} (${orgId})`;
+      await loadAccountData();
+    } catch (err) { alert("登入失敗：" + err.message); }
+  }
+
+  function logoutAccountPortal() {
+    currentAccountOrg = null;
+    document.getElementById("accLoginBox").classList.remove("hidden");
+    document.getElementById("accLoggedHeader").classList.add("hidden");
+    document.getElementById("accInputPwd").value = "";
+    cachedCareerRecords = getLocalHistoryList();
+    renderCareerAnalytics();
+    renderAccountEventsList([]);
+  }
+
+  function switchAccountTab(tab) {
+    const isHist = tab === "history";
+    document.getElementById("accTabHistoryBtn").className = isHist ? "btn btn-primary" : "btn btn-ghost";
+    document.getElementById("accTabEventsBtn").className = !isHist ? "btn btn-primary" : "btn btn-ghost";
+    document.getElementById("accPanelHistory").classList.toggle("hidden", !isHist);
+    document.getElementById("accPanelEvents").classList.toggle("hidden", isHist);
+  }
+
+  async function loadAccountData() {
+    const localList = getLocalHistoryList();
+    if (!currentAccountOrg || !db) {
+      cachedCareerRecords = localList;
+      renderCareerAnalytics();
+      renderAccountEventsList([]);
+      return;
+    }
+
+    // 1. 讀取名下所有實時賽事（最多 6 個）
+    const evSnap = await db.ref("events").once("value");
+    const allEvents = evSnap.val() || {};
+    const myEvents = [];
+    Object.keys(allEvents).forEach(evId => {
+      const ev = allEvents[evId];
+      if (ev?.meta?.ownerOrg === currentAccountOrg.orgId) {
+        myEvents.push({ eventId: evId, meta: ev.meta, participantCount: ev.participants ? Object.keys(ev.participants).length : 0 });
+      }
+    });
+    myEvents.sort((a, b) => (b.meta.createdAt || 0) - (a.meta.createdAt || 0));
+    document.getElementById("accQuotaLabel").innerText = `名下實時賽事：${myEvents.length} / ${MAX_EVENTS_PER_ORG} 個`;
+    renderAccountEventsList(myEvents);
+
+    // 2. 合併雲端歷史紀錄與本機紀錄
+    const cloudSnap = await db.ref(`organizerHistory/${currentAccountOrg.orgId}`).once("value");
+    const cloudObj = cloudSnap.val() || {};
+    const mergedMap = {};
+    localList.forEach(item => { mergedMap[item.recordId] = item; });
+    Object.values(cloudObj).forEach(item => { if (item && item.recordId) mergedMap[item.recordId] = item; });
+    cachedCareerRecords = Object.values(mergedMap).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    renderCareerAnalytics();
+  }
+
+  function renderAccountEventsList(myEvents) {
+    const box = document.getElementById("accEventsList");
+    if (!currentAccountOrg) {
+      box.innerHTML = `<div class="info-callout">請先喺上方輸入「帳號 ID」及「管理密碼」登入，即可查看及管理名下最多 ${MAX_EVENTS_PER_ORG} 個實時賽事（免記賽事代碼與看板密碼）。</div>`;
+      return;
+    }
+    if (myEvents.length === 0) {
+      box.innerHTML = `<p style="color:var(--muted); font-size:13px; padding:10px 0;">此帳號目前尚未建立任何實時賽事（可用名額：0 / ${MAX_EVENTS_PER_ORG} 個）。</p>`;
+      return;
+    }
+    box.innerHTML = myEvents.map(item => `
+      <div class="org-item-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong style="font-size:14.5px;">${item.meta.name}</strong>
+          <span class="status-pill status-live">代碼：${item.eventId}</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px; line-height:1.5;">
+          看板密碼：<code style="color:var(--primary); font-weight:700;">${item.meta.password}</code> ｜ 賽制：${item.meta.eventMode}<br>
+          已上傳組數：<strong>${item.participantCount} 組</strong> ｜ 門數：${(item.meta.pars || []).length} 門
+        </div>
+        <div class="two-col-actions">
+          <button class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="directOpenOwnedBoard('${item.eventId}')">🏆 直接進入看板</button>
+          <button class="btn btn-danger" style="padding:8px; font-size:12px;" onclick="directDeleteOwnedEvent('${item.eventId}')">🗑️ 刪除釋放名額</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function directOpenOwnedBoard(eventId) {
+    hideAllMainViews();
+    document.getElementById("view-liveboard").classList.remove("hidden");
+    document.getElementById("lbLoginBox").classList.add("hidden");
+    document.getElementById("lbContentArea").classList.remove("hidden");
+    await startListeningLiveBoard(eventId);
+  }
+
+  async function directDeleteOwnedEvent(eventId) {
+    if (!currentAccountOrg || !db) return;
+    if (!confirm(`⚠️ 確定要永久刪除名下賽事【${eventId}】嗎？刪除後將即時釋放 1 個開賽名額。`)) return;
+    try {
+      await db.ref(`events/${eventId}`).remove();
+      localStorage.removeItem(`woodball_save_${eventId}`);
+      if (liveSession.eventId === eventId) disconnectLiveEvent();
+      alert(`✅ 已刪除賽事【${eventId}】並釋放名額！`);
+      await loadAccountData();
+    } catch (err) { alert("刪除失敗：" + err.message); }
+  }
+
+  function setHistoryFilter(filter) {
+    currentHistoryFilter = filter;
+    ["all", "live", "offline"].forEach(f => {
+      document.getElementById(`histFilter-${f}`)?.classList.toggle("active", f === filter);
+    });
+    renderCareerAnalytics();
+  }
+
+  function renderCareerAnalytics() {
+    const filtered = cachedCareerRecords.filter(r => {
+      if (currentHistoryFilter === "live") return !!r.isLive;
+      if (currentHistoryFilter === "offline") return !r.isLive;
+      return true;
+    });
+
+    const roundCount = filtered.length;
+    let totalGates = 0, strokeRounds = 0, sumStrokes = 0, sumToPar = 0, sumOA = 0, sumGIR = 0, sumAGS = 0, agsCount = 0, sumOB = 0;
+
+    filtered.forEach(r => {
+      const s = r.summary || {};
+      totalGates += (s.completedCount || r.gatesCount || 0);
+      sumOA += (s.oaPct || 0);
+      sumGIR += (s.girPct || 0);
+      sumOB += (s.obCount || 0);
+      const agsNum = parseFloat(s.ags);
+      if (!isNaN(agsNum) && agsNum > 0) { sumAGS += agsNum; agsCount++; }
+      if (!r.mode?.includes("fairway") && (s.completedCount || 0) > 0) {
+        strokeRounds++;
+        sumStrokes += (s.totalStrokes || 0);
+        sumToPar += (s.toPar || 0);
+      }
+    });
+
+    document.getElementById("histTotalRounds").innerText = `${roundCount} 場`;
+    document.getElementById("histTotalGates").innerText = `累積完成 ${totalGates} 門`;
+
+    if (strokeRounds > 0 && totalGates > 0) {
+      const avgGate = (sumStrokes / Math.max(1, filtered.filter(r => !r.mode?.includes("fairway")).reduce((a, b) => a + (b.summary?.completedCount || 0), 0))).toFixed(2);
+      const avgTP = (sumToPar / strokeRounds).toFixed(1);
+      document.getElementById("histAvgPerGate").innerText = `${avgGate} 桿/門`;
+      document.getElementById("histAvgToPar").innerText = `場均 To Par: ${avgTP > 0 ? '+' + avgTP : avgTP}`;
+    } else {
+      document.getElementById("histAvgPerGate").innerText = roundCount > 0 ? "球道賽制" : "-";
+      document.getElementById("histAvgToPar").innerText = "-";
+    }
+
+    const avgOA = roundCount > 0 ? Math.round(sumOA / roundCount) : 0;
+    const avgGIR = roundCount > 0 ? Math.round(sumGIR / roundCount) : 0;
+    const avgAGS = agsCount > 0 ? (sumAGS / agsCount).toFixed(2) : "0.00";
+
+    document.getElementById("histAvgOA").innerText = `${avgOA}%`;
+    document.getElementById("histAvgGIR").innerText = `綜合 GIR%: ${avgGIR}%`;
+    document.getElementById("histAvgAGS").innerText = avgAGS;
+    document.getElementById("histTotalOB").innerText = `累積 OB: ${sumOB} 次`;
+
+    const adviceEl = document.getElementById("histCoachAdvice");
+    if (roundCount === 0) {
+      adviceEl.innerHTML = `<strong>💡 綜合訓練建議：</strong><br>暫時未有打波紀錄。每完成一場練波或比賽（按「賽後戰報」），系統會自動將數據歸檔到此處為你分析強弱項！`;
+    } else {
+      const tips = [];
+      if (avgOA < 65) tips.push(`• <strong>開波穩定度（OA% ${avgOA}%）：</strong>開波直線率仍有提升空間，建議下次練波先集中練習瞄準線與收桿軌跡，減少開波偏離與 OB。`);
+      else tips.push(`• <strong>開波表現穩健（OA% ${avgOA}%）：</strong>開波直球率理想，能為第二桿創造良好攻門角度。`);
+
+      if (avgGIR < 55) tips.push(`• <strong>中距離推進與上攻門區（GIR% ${avgGIR}%）：</strong>上攻門區效率偏低，建議加強 15–30 米中距離控力與 Set Ball 落點精準度。`);
+      if (parseFloat(avgAGS) > 1.75) tips.push(`• <strong>攻門終結能力（AGS ${avgAGS} 桿）：</strong>平均攻門桿數偏高，下次練波建議撥出更多時間專練 3 米內定點推桿過門。`);
+      if (sumOB / roundCount >= 1.5) tips.push(`• <strong>失誤控制（場均 ${(sumOB / roundCount).toFixed(1)} 次 OB）：</strong>OB 罰桿消耗較多桿數，窄球道或長球道建議優先保安全落點。`);
+      if (tips.length === 1) tips.push(`• <strong>整體狀態均衡：</strong>各項指標均處於良好水平，可模擬比賽壓力進行 12 門連貫計分訓練。`);
+      adviceEl.innerHTML = `<strong>💡 綜合數據分析與下一步練習方向：</strong><br>${tips.join("<br>")}`;
+    }
+
+    const listEl = document.getElementById("histRecordsList");
+    if (roundCount === 0) {
+      listEl.innerHTML = `<p style="color:var(--muted); font-size:13px;">尚無符合篩選條件的歷史紀錄。</p>`;
+      return;
+    }
+    listEl.innerHTML = filtered.map(r => {
+      const s = r.summary || {};
+      const isFw = r.mode?.includes("fairway");
+      const scoreBadge = isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : `${s.totalStrokes || 0} 桿 (${s.toPar === 0 ? 'E' : (s.toPar > 0 ? '+' + s.toPar : s.toPar)})`;
+      return `
+        <div class="org-item-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="font-size:13.5px;">${r.courseName}</strong>
+            <span class="status-pill ${r.isLive ? 'status-final' : 'status-pending'}">${r.isLive ? '🏆 賽事' : '🟢 練波'}</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">${r.dateStr} ｜ ${r.title}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13px; font-weight:800; color:var(--primary);">${scoreBadge}</span>
+            <span style="font-size:11.5px; color:var(--muted);">OA ${s.oaPct || 0}% ｜ GIR ${s.girPct || 0}% ｜ AGS ${s.ags || '0.00'}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function exportCareerExcel() {
+    if (typeof XLSX === "undefined") { alert("⚠️ Excel 元件尚未載入完成，請稍候再試。"); return; }
+    if (cachedCareerRecords.length === 0) { alert("暫無歷史紀錄可匯出！"); return; }
+    const wb = XLSX.utils.book_new();
+    const rows = [
+      ["WOODBALL CADDIE & STATS — 個人生涯與訓練綜合數據總表"],
+      [`匯出時間：${new Date().toLocaleString("zh-HK")} ｜ 總場次：${cachedCareerRecords.length} 場`],
+      [],
+      ["日期時間", "類型", "賽事/場地名稱", "參賽名稱", "賽制", "完成門數", "總桿 / 比數", "To Par / 勝方", "OA%", "GIR%", "AGS", "OB次數"]
+    ];
+    cachedCareerRecords.forEach(r => {
+      const s = r.summary || {}, isFw = r.mode?.includes("fairway");
+      rows.push([
+        r.dateStr, r.isLive ? `實時賽事(${r.eventId})` : "練波模式", r.courseName, r.title, r.mode,
+        s.completedCount || r.gatesCount || 0,
+        isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : (s.totalStrokes || 0),
+        isFw ? (s.fwWinnerSide || "-") : (s.toPar === 0 ? "E" : (s.toPar > 0 ? `+${s.toPar}` : s.toPar)),
+        `${s.oaPct || 0}%`, `${s.girPct || 0}%`, s.ags || "0.00", s.obCount || 0
+      ]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [{wch:18},{wch:16},{wch:22},{wch:18},{wch:15},{wch:10},{wch:14},{wch:14},{wch:9},{wch:9},{wch:9},{wch:10}];
+    XLSX.utils.book_append_sheet(wb, ws, "過往打波綜合分析");
+    XLSX.writeFile(wb, `Woodball_Career_Stats_${Date.now()}.xlsx`);
+  }
+
+  function updatePrintDates() {
+    const nowStr = new Date().toLocaleString("zh-HK");
+    document.querySelectorAll(".print-date-span").forEach(el => { el.innerText = nowStr; });
+  }
+
+</script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js">
+  // ====== 帳號中心（名下 6 個實時賽事管理）＋ 個人過往打波紀錄與綜合分析 ======
+  let currentAccountOrg = null; // { orgId, orgName, password }
+  let currentHistoryFilter = "all";
+  let cachedCareerRecords = [];
+
+  function getLocalHistoryList() {
+    try {
+      const raw = localStorage.getItem("woodball_career_history_v1");
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveLocalHistoryList(list) {
+    try { localStorage.setItem("woodball_career_history_v1", JSON.stringify(list.slice(0, 200))); } catch (e) {}
+  }
+
+  function archiveCurrentRoundToCareer() {
+    const playedGates = (matchState.gates || []).filter(g => (g.shotsA && g.shotsA.length > 0) || (g.shotsB && g.shotsB.length > 0) || g.winner !== null);
+    if (playedGates.length === 0) return;
+    const summary = computeMetricsSummary();
+    const recordId = liveSession.isLiveEvent && liveSession.eventId && liveSession.participantKey
+      ? `LIVE_${liveSession.eventId}_${liveSession.participantKey}`
+      : `OFF_${matchState.startGateNum}_${playedGates[0]?.shotsA?.[0]?.timestamp || Date.now()}`;
+
+    const entry = {
+      recordId,
+      dateStr: new Date().toLocaleString("zh-HK", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+      timestamp: Date.now(),
+      isLive: !!liveSession.isLiveEvent,
+      eventId: liveSession.eventId || "",
+      courseName: courseConfig.name || "練習場地",
+      title: getParticipantDisplayTitle(),
+      mode: matchState.mode,
+      summary,
+      gatesCount: playedGates.length
+    };
+
+    const list = getLocalHistoryList();
+    const existIdx = list.findIndex(x => x.recordId === recordId);
+    if (existIdx >= 0) list[existIdx] = entry;
+    else list.unshift(entry);
+    saveLocalHistoryList(list);
+
+    if (currentAccountOrg && db) {
+      db.ref(`organizerHistory/${currentAccountOrg.orgId}/${recordId}`).set(entry).catch(() => {});
+    }
+  }
+
+  function openAccountPortalModal() {
+    hideAllMainViews();
+    document.getElementById("view-account").classList.remove("hidden");
+    updateTopBadge();
+    if (currentAccountOrg) {
+      document.getElementById("accLoginBox").classList.add("hidden");
+      document.getElementById("accLoggedHeader").classList.remove("hidden");
+      loadAccountData();
+    } else {
+      document.getElementById("accLoginBox").classList.remove("hidden");
+      document.getElementById("accLoggedHeader").classList.add("hidden");
+      cachedCareerRecords = getLocalHistoryList();
+      switchAccountTab("history");
+      renderCareerAnalytics();
+    }
+  }
+
+  function openAccountOfflineHistoryOnly() {
+    cachedCareerRecords = getLocalHistoryList();
+    switchAccountTab("history");
+    renderCareerAnalytics();
+  }
+
+  async function loginAccountPortal() {
+    const orgId = document.getElementById("accInputOrgId").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    const pwd = document.getElementById("accInputPwd").value.trim();
+    if (!orgId || !pwd) { alert("請輸入帳號 ID 及管理密碼！"); return; }
+    if (!db) { alert("❌ 雲端資料庫未連線"); return; }
+
+    try {
+      const snap = await db.ref(`organizers/${orgId}`).once("value");
+      const org = snap.val();
+      if (!org) { alert(`❌ 找不到帳號【${orgId}】！`); return; }
+      if (org.status !== "active") { alert(`⏳ 帳號【${orgId}】尚未開通或已停用（狀態：${org.status}）。`); return; }
+      if (org.password !== pwd) { alert("❌ 密碼錯誤！"); return; }
+
+      currentAccountOrg = { orgId, orgName: org.orgName || orgId, password: pwd };
+      document.getElementById("accLoginBox").classList.add("hidden");
+      document.getElementById("accLoggedHeader").classList.remove("hidden");
+      document.getElementById("accActiveOrgLabel").innerText = `${currentAccountOrg.orgName} (${orgId})`;
+      await loadAccountData();
+    } catch (err) { alert("登入失敗：" + err.message); }
+  }
+
+  function logoutAccountPortal() {
+    currentAccountOrg = null;
+    document.getElementById("accLoginBox").classList.remove("hidden");
+    document.getElementById("accLoggedHeader").classList.add("hidden");
+    document.getElementById("accInputPwd").value = "";
+    cachedCareerRecords = getLocalHistoryList();
+    renderCareerAnalytics();
+    renderAccountEventsList([]);
+  }
+
+  function switchAccountTab(tab) {
+    const isHist = tab === "history";
+    document.getElementById("accTabHistoryBtn").className = isHist ? "btn btn-primary" : "btn btn-ghost";
+    document.getElementById("accTabEventsBtn").className = !isHist ? "btn btn-primary" : "btn btn-ghost";
+    document.getElementById("accPanelHistory").classList.toggle("hidden", !isHist);
+    document.getElementById("accPanelEvents").classList.toggle("hidden", isHist);
+  }
+
+  async function loadAccountData() {
+    const localList = getLocalHistoryList();
+    if (!currentAccountOrg || !db) {
+      cachedCareerRecords = localList;
+      renderCareerAnalytics();
+      renderAccountEventsList([]);
+      return;
+    }
+
+    // 1. 讀取名下所有實時賽事（最多 6 個）
+    const evSnap = await db.ref("events").once("value");
+    const allEvents = evSnap.val() || {};
+    const myEvents = [];
+    Object.keys(allEvents).forEach(evId => {
+      const ev = allEvents[evId];
+      if (ev?.meta?.ownerOrg === currentAccountOrg.orgId) {
+        myEvents.push({ eventId: evId, meta: ev.meta, participantCount: ev.participants ? Object.keys(ev.participants).length : 0 });
+      }
+    });
+    myEvents.sort((a, b) => (b.meta.createdAt || 0) - (a.meta.createdAt || 0));
+    document.getElementById("accQuotaLabel").innerText = `名下實時賽事：${myEvents.length} / ${MAX_EVENTS_PER_ORG} 個`;
+    renderAccountEventsList(myEvents);
+
+    // 2. 合併雲端歷史紀錄與本機紀錄
+    const cloudSnap = await db.ref(`organizerHistory/${currentAccountOrg.orgId}`).once("value");
+    const cloudObj = cloudSnap.val() || {};
+    const mergedMap = {};
+    localList.forEach(item => { mergedMap[item.recordId] = item; });
+    Object.values(cloudObj).forEach(item => { if (item && item.recordId) mergedMap[item.recordId] = item; });
+    cachedCareerRecords = Object.values(mergedMap).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    renderCareerAnalytics();
+  }
+
+  function renderAccountEventsList(myEvents) {
+    const box = document.getElementById("accEventsList");
+    if (!currentAccountOrg) {
+      box.innerHTML = `<div class="info-callout">請先喺上方輸入「帳號 ID」及「管理密碼」登入，即可查看及管理名下最多 ${MAX_EVENTS_PER_ORG} 個實時賽事（免記賽事代碼與看板密碼）。</div>`;
+      return;
+    }
+    if (myEvents.length === 0) {
+      box.innerHTML = `<p style="color:var(--muted); font-size:13px; padding:10px 0;">此帳號目前尚未建立任何實時賽事（可用名額：0 / ${MAX_EVENTS_PER_ORG} 個）。</p>`;
+      return;
+    }
+    box.innerHTML = myEvents.map(item => `
+      <div class="org-item-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong style="font-size:14.5px;">${item.meta.name}</strong>
+          <span class="status-pill status-live">代碼：${item.eventId}</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px; line-height:1.5;">
+          看板密碼：<code style="color:var(--primary); font-weight:700;">${item.meta.password}</code> ｜ 賽制：${item.meta.eventMode}<br>
+          已上傳組數：<strong>${item.participantCount} 組</strong> ｜ 門數：${(item.meta.pars || []).length} 門
+        </div>
+        <div class="two-col-actions">
+          <button class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="directOpenOwnedBoard('${item.eventId}')">🏆 直接進入看板</button>
+          <button class="btn btn-danger" style="padding:8px; font-size:12px;" onclick="directDeleteOwnedEvent('${item.eventId}')">🗑️ 刪除釋放名額</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function directOpenOwnedBoard(eventId) {
+    hideAllMainViews();
+    document.getElementById("view-liveboard").classList.remove("hidden");
+    document.getElementById("lbLoginBox").classList.add("hidden");
+    document.getElementById("lbContentArea").classList.remove("hidden");
+    await startListeningLiveBoard(eventId);
+  }
+
+  async function directDeleteOwnedEvent(eventId) {
+    if (!currentAccountOrg || !db) return;
+    if (!confirm(`⚠️ 確定要永久刪除名下賽事【${eventId}】嗎？刪除後將即時釋放 1 個開賽名額。`)) return;
+    try {
+      await db.ref(`events/${eventId}`).remove();
+      localStorage.removeItem(`woodball_save_${eventId}`);
+      if (liveSession.eventId === eventId) disconnectLiveEvent();
+      alert(`✅ 已刪除賽事【${eventId}】並釋放名額！`);
+      await loadAccountData();
+    } catch (err) { alert("刪除失敗：" + err.message); }
+  }
+
+  function setHistoryFilter(filter) {
+    currentHistoryFilter = filter;
+    ["all", "live", "offline"].forEach(f => {
+      document.getElementById(`histFilter-${f}`)?.classList.toggle("active", f === filter);
+    });
+    renderCareerAnalytics();
+  }
+
+  function renderCareerAnalytics() {
+    const filtered = cachedCareerRecords.filter(r => {
+      if (currentHistoryFilter === "live") return !!r.isLive;
+      if (currentHistoryFilter === "offline") return !r.isLive;
+      return true;
+    });
+
+    const roundCount = filtered.length;
+    let totalGates = 0, strokeRounds = 0, sumStrokes = 0, sumToPar = 0, sumOA = 0, sumGIR = 0, sumAGS = 0, agsCount = 0, sumOB = 0;
+
+    filtered.forEach(r => {
+      const s = r.summary || {};
+      totalGates += (s.completedCount || r.gatesCount || 0);
+      sumOA += (s.oaPct || 0);
+      sumGIR += (s.girPct || 0);
+      sumOB += (s.obCount || 0);
+      const agsNum = parseFloat(s.ags);
+      if (!isNaN(agsNum) && agsNum > 0) { sumAGS += agsNum; agsCount++; }
+      if (!r.mode?.includes("fairway") && (s.completedCount || 0) > 0) {
+        strokeRounds++;
+        sumStrokes += (s.totalStrokes || 0);
+        sumToPar += (s.toPar || 0);
+      }
+    });
+
+    document.getElementById("histTotalRounds").innerText = `${roundCount} 場`;
+    document.getElementById("histTotalGates").innerText = `累積完成 ${totalGates} 門`;
+
+    if (strokeRounds > 0 && totalGates > 0) {
+      const avgGate = (sumStrokes / Math.max(1, filtered.filter(r => !r.mode?.includes("fairway")).reduce((a, b) => a + (b.summary?.completedCount || 0), 0))).toFixed(2);
+      const avgTP = (sumToPar / strokeRounds).toFixed(1);
+      document.getElementById("histAvgPerGate").innerText = `${avgGate} 桿/門`;
+      document.getElementById("histAvgToPar").innerText = `場均 To Par: ${avgTP > 0 ? '+' + avgTP : avgTP}`;
+    } else {
+      document.getElementById("histAvgPerGate").innerText = roundCount > 0 ? "球道賽制" : "-";
+      document.getElementById("histAvgToPar").innerText = "-";
+    }
+
+    const avgOA = roundCount > 0 ? Math.round(sumOA / roundCount) : 0;
+    const avgGIR = roundCount > 0 ? Math.round(sumGIR / roundCount) : 0;
+    const avgAGS = agsCount > 0 ? (sumAGS / agsCount).toFixed(2) : "0.00";
+
+    document.getElementById("histAvgOA").innerText = `${avgOA}%`;
+    document.getElementById("histAvgGIR").innerText = `綜合 GIR%: ${avgGIR}%`;
+    document.getElementById("histAvgAGS").innerText = avgAGS;
+    document.getElementById("histTotalOB").innerText = `累積 OB: ${sumOB} 次`;
+
+    const adviceEl = document.getElementById("histCoachAdvice");
+    if (roundCount === 0) {
+      adviceEl.innerHTML = `<strong>💡 綜合訓練建議：</strong><br>暫時未有打波紀錄。每完成一場練波或比賽（按「賽後戰報」），系統會自動將數據歸檔到此處為你分析強弱項！`;
+    } else {
+      const tips = [];
+      if (avgOA < 65) tips.push(`• <strong>開波穩定度（OA% ${avgOA}%）：</strong>開波直線率仍有提升空間，建議下次練波先集中練習瞄準線與收桿軌跡，減少開波偏離與 OB。`);
+      else tips.push(`• <strong>開波表現穩健（OA% ${avgOA}%）：</strong>開波直球率理想，能為第二桿創造良好攻門角度。`);
+
+      if (avgGIR < 55) tips.push(`• <strong>中距離推進與上攻門區（GIR% ${avgGIR}%）：</strong>上攻門區效率偏低，建議加強 15–30 米中距離控力與 Set Ball 落點精準度。`);
+      if (parseFloat(avgAGS) > 1.75) tips.push(`• <strong>攻門終結能力（AGS ${avgAGS} 桿）：</strong>平均攻門桿數偏高，下次練波建議撥出更多時間專練 3 米內定點推桿過門。`);
+      if (sumOB / roundCount >= 1.5) tips.push(`• <strong>失誤控制（場均 ${(sumOB / roundCount).toFixed(1)} 次 OB）：</strong>OB 罰桿消耗較多桿數，窄球道或長球道建議優先保安全落點。`);
+      if (tips.length === 1) tips.push(`• <strong>整體狀態均衡：</strong>各項指標均處於良好水平，可模擬比賽壓力進行 12 門連貫計分訓練。`);
+      adviceEl.innerHTML = `<strong>💡 綜合數據分析與下一步練習方向：</strong><br>${tips.join("<br>")}`;
+    }
+
+    const listEl = document.getElementById("histRecordsList");
+    if (roundCount === 0) {
+      listEl.innerHTML = `<p style="color:var(--muted); font-size:13px;">尚無符合篩選條件的歷史紀錄。</p>`;
+      return;
+    }
+    listEl.innerHTML = filtered.map(r => {
+      const s = r.summary || {};
+      const isFw = r.mode?.includes("fairway");
+      const scoreBadge = isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : `${s.totalStrokes || 0} 桿 (${s.toPar === 0 ? 'E' : (s.toPar > 0 ? '+' + s.toPar : s.toPar)})`;
+      return `
+        <div class="org-item-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="font-size:13.5px;">${r.courseName}</strong>
+            <span class="status-pill ${r.isLive ? 'status-final' : 'status-pending'}">${r.isLive ? '🏆 賽事' : '🟢 練波'}</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">${r.dateStr} ｜ ${r.title}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13px; font-weight:800; color:var(--primary);">${scoreBadge}</span>
+            <span style="font-size:11.5px; color:var(--muted);">OA ${s.oaPct || 0}% ｜ GIR ${s.girPct || 0}% ｜ AGS ${s.ags || '0.00'}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function exportCareerExcel() {
+    if (typeof XLSX === "undefined") { alert("⚠️ Excel 元件尚未載入完成，請稍候再試。"); return; }
+    if (cachedCareerRecords.length === 0) { alert("暫無歷史紀錄可匯出！"); return; }
+    const wb = XLSX.utils.book_new();
+    const rows = [
+      ["WOODBALL CADDIE & STATS — 個人生涯與訓練綜合數據總表"],
+      [`匯出時間：${new Date().toLocaleString("zh-HK")} ｜ 總場次：${cachedCareerRecords.length} 場`],
+      [],
+      ["日期時間", "類型", "賽事/場地名稱", "參賽名稱", "賽制", "完成門數", "總桿 / 比數", "To Par / 勝方", "OA%", "GIR%", "AGS", "OB次數"]
+    ];
+    cachedCareerRecords.forEach(r => {
+      const s = r.summary || {}, isFw = r.mode?.includes("fairway");
+      rows.push([
+        r.dateStr, r.isLive ? `實時賽事(${r.eventId})` : "練波模式", r.courseName, r.title, r.mode,
+        s.completedCount || r.gatesCount || 0,
+        isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : (s.totalStrokes || 0),
+        isFw ? (s.fwWinnerSide || "-") : (s.toPar === 0 ? "E" : (s.toPar > 0 ? `+${s.toPar}` : s.toPar)),
+        `${s.oaPct || 0}%`, `${s.girPct || 0}%`, s.ags || "0.00", s.obCount || 0
+      ]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [{wch:18},{wch:16},{wch:22},{wch:18},{wch:15},{wch:10},{wch:14},{wch:14},{wch:9},{wch:9},{wch:9},{wch:10}];
+    XLSX.utils.book_append_sheet(wb, ws, "過往打波綜合分析");
+    XLSX.writeFile(wb, `Woodball_Career_Stats_${Date.now()}.xlsx`);
+  }
+
+  function updatePrintDates() {
+    const nowStr = new Date().toLocaleString("zh-HK");
+    document.querySelectorAll(".print-date-span").forEach(el => { el.innerText = nowStr; });
+  }
+
+</script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer>
+  // ====== 帳號中心（名下 6 個實時賽事管理）＋ 個人過往打波紀錄與綜合分析 ======
+  let currentAccountOrg = null; // { orgId, orgName, password }
+  let currentHistoryFilter = "all";
+  let cachedCareerRecords = [];
+
+  function getLocalHistoryList() {
+    try {
+      const raw = localStorage.getItem("woodball_career_history_v1");
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveLocalHistoryList(list) {
+    try { localStorage.setItem("woodball_career_history_v1", JSON.stringify(list.slice(0, 200))); } catch (e) {}
+  }
+
+  function archiveCurrentRoundToCareer() {
+    const playedGates = (matchState.gates || []).filter(g => (g.shotsA && g.shotsA.length > 0) || (g.shotsB && g.shotsB.length > 0) || g.winner !== null);
+    if (playedGates.length === 0) return;
+    const summary = computeMetricsSummary();
+    const recordId = liveSession.isLiveEvent && liveSession.eventId && liveSession.participantKey
+      ? `LIVE_${liveSession.eventId}_${liveSession.participantKey}`
+      : `OFF_${matchState.startGateNum}_${playedGates[0]?.shotsA?.[0]?.timestamp || Date.now()}`;
+
+    const entry = {
+      recordId,
+      dateStr: new Date().toLocaleString("zh-HK", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+      timestamp: Date.now(),
+      isLive: !!liveSession.isLiveEvent,
+      eventId: liveSession.eventId || "",
+      courseName: courseConfig.name || "練習場地",
+      title: getParticipantDisplayTitle(),
+      mode: matchState.mode,
+      summary,
+      gatesCount: playedGates.length
+    };
+
+    const list = getLocalHistoryList();
+    const existIdx = list.findIndex(x => x.recordId === recordId);
+    if (existIdx >= 0) list[existIdx] = entry;
+    else list.unshift(entry);
+    saveLocalHistoryList(list);
+
+    if (currentAccountOrg && db) {
+      db.ref(`organizerHistory/${currentAccountOrg.orgId}/${recordId}`).set(entry).catch(() => {});
+    }
+  }
+
+  function openAccountPortalModal() {
+    hideAllMainViews();
+    document.getElementById("view-account").classList.remove("hidden");
+    updateTopBadge();
+    if (currentAccountOrg) {
+      document.getElementById("accLoginBox").classList.add("hidden");
+      document.getElementById("accLoggedHeader").classList.remove("hidden");
+      loadAccountData();
+    } else {
+      document.getElementById("accLoginBox").classList.remove("hidden");
+      document.getElementById("accLoggedHeader").classList.add("hidden");
+      cachedCareerRecords = getLocalHistoryList();
+      switchAccountTab("history");
+      renderCareerAnalytics();
+    }
+  }
+
+  function openAccountOfflineHistoryOnly() {
+    cachedCareerRecords = getLocalHistoryList();
+    switchAccountTab("history");
+    renderCareerAnalytics();
+  }
+
+  async function loginAccountPortal() {
+    const orgId = document.getElementById("accInputOrgId").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    const pwd = document.getElementById("accInputPwd").value.trim();
+    if (!orgId || !pwd) { alert("請輸入帳號 ID 及管理密碼！"); return; }
+    if (!db) { alert("❌ 雲端資料庫未連線"); return; }
+
+    try {
+      const snap = await db.ref(`organizers/${orgId}`).once("value");
+      const org = snap.val();
+      if (!org) { alert(`❌ 找不到帳號【${orgId}】！`); return; }
+      if (org.status !== "active") { alert(`⏳ 帳號【${orgId}】尚未開通或已停用（狀態：${org.status}）。`); return; }
+      if (org.password !== pwd) { alert("❌ 密碼錯誤！"); return; }
+
+      currentAccountOrg = { orgId, orgName: org.orgName || orgId, password: pwd };
+      document.getElementById("accLoginBox").classList.add("hidden");
+      document.getElementById("accLoggedHeader").classList.remove("hidden");
+      document.getElementById("accActiveOrgLabel").innerText = `${currentAccountOrg.orgName} (${orgId})`;
+      await loadAccountData();
+    } catch (err) { alert("登入失敗：" + err.message); }
+  }
+
+  function logoutAccountPortal() {
+    currentAccountOrg = null;
+    document.getElementById("accLoginBox").classList.remove("hidden");
+    document.getElementById("accLoggedHeader").classList.add("hidden");
+    document.getElementById("accInputPwd").value = "";
+    cachedCareerRecords = getLocalHistoryList();
+    renderCareerAnalytics();
+    renderAccountEventsList([]);
+  }
+
+  function switchAccountTab(tab) {
+    const isHist = tab === "history";
+    document.getElementById("accTabHistoryBtn").className = isHist ? "btn btn-primary" : "btn btn-ghost";
+    document.getElementById("accTabEventsBtn").className = !isHist ? "btn btn-primary" : "btn btn-ghost";
+    document.getElementById("accPanelHistory").classList.toggle("hidden", !isHist);
+    document.getElementById("accPanelEvents").classList.toggle("hidden", isHist);
+  }
+
+  async function loadAccountData() {
+    const localList = getLocalHistoryList();
+    if (!currentAccountOrg || !db) {
+      cachedCareerRecords = localList;
+      renderCareerAnalytics();
+      renderAccountEventsList([]);
+      return;
+    }
+
+    // 1. 讀取名下所有實時賽事（最多 6 個）
+    const evSnap = await db.ref("events").once("value");
+    const allEvents = evSnap.val() || {};
+    const myEvents = [];
+    Object.keys(allEvents).forEach(evId => {
+      const ev = allEvents[evId];
+      if (ev?.meta?.ownerOrg === currentAccountOrg.orgId) {
+        myEvents.push({ eventId: evId, meta: ev.meta, participantCount: ev.participants ? Object.keys(ev.participants).length : 0 });
+      }
+    });
+    myEvents.sort((a, b) => (b.meta.createdAt || 0) - (a.meta.createdAt || 0));
+    document.getElementById("accQuotaLabel").innerText = `名下實時賽事：${myEvents.length} / ${MAX_EVENTS_PER_ORG} 個`;
+    renderAccountEventsList(myEvents);
+
+    // 2. 合併雲端歷史紀錄與本機紀錄
+    const cloudSnap = await db.ref(`organizerHistory/${currentAccountOrg.orgId}`).once("value");
+    const cloudObj = cloudSnap.val() || {};
+    const mergedMap = {};
+    localList.forEach(item => { mergedMap[item.recordId] = item; });
+    Object.values(cloudObj).forEach(item => { if (item && item.recordId) mergedMap[item.recordId] = item; });
+    cachedCareerRecords = Object.values(mergedMap).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    renderCareerAnalytics();
+  }
+
+  function renderAccountEventsList(myEvents) {
+    const box = document.getElementById("accEventsList");
+    if (!currentAccountOrg) {
+      box.innerHTML = `<div class="info-callout">請先喺上方輸入「帳號 ID」及「管理密碼」登入，即可查看及管理名下最多 ${MAX_EVENTS_PER_ORG} 個實時賽事（免記賽事代碼與看板密碼）。</div>`;
+      return;
+    }
+    if (myEvents.length === 0) {
+      box.innerHTML = `<p style="color:var(--muted); font-size:13px; padding:10px 0;">此帳號目前尚未建立任何實時賽事（可用名額：0 / ${MAX_EVENTS_PER_ORG} 個）。</p>`;
+      return;
+    }
+    box.innerHTML = myEvents.map(item => `
+      <div class="org-item-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong style="font-size:14.5px;">${item.meta.name}</strong>
+          <span class="status-pill status-live">代碼：${item.eventId}</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px; line-height:1.5;">
+          看板密碼：<code style="color:var(--primary); font-weight:700;">${item.meta.password}</code> ｜ 賽制：${item.meta.eventMode}<br>
+          已上傳組數：<strong>${item.participantCount} 組</strong> ｜ 門數：${(item.meta.pars || []).length} 門
+        </div>
+        <div class="two-col-actions">
+          <button class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="directOpenOwnedBoard('${item.eventId}')">🏆 直接進入看板</button>
+          <button class="btn btn-danger" style="padding:8px; font-size:12px;" onclick="directDeleteOwnedEvent('${item.eventId}')">🗑️ 刪除釋放名額</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function directOpenOwnedBoard(eventId) {
+    hideAllMainViews();
+    document.getElementById("view-liveboard").classList.remove("hidden");
+    document.getElementById("lbLoginBox").classList.add("hidden");
+    document.getElementById("lbContentArea").classList.remove("hidden");
+    await startListeningLiveBoard(eventId);
+  }
+
+  async function directDeleteOwnedEvent(eventId) {
+    if (!currentAccountOrg || !db) return;
+    if (!confirm(`⚠️ 確定要永久刪除名下賽事【${eventId}】嗎？刪除後將即時釋放 1 個開賽名額。`)) return;
+    try {
+      await db.ref(`events/${eventId}`).remove();
+      localStorage.removeItem(`woodball_save_${eventId}`);
+      if (liveSession.eventId === eventId) disconnectLiveEvent();
+      alert(`✅ 已刪除賽事【${eventId}】並釋放名額！`);
+      await loadAccountData();
+    } catch (err) { alert("刪除失敗：" + err.message); }
+  }
+
+  function setHistoryFilter(filter) {
+    currentHistoryFilter = filter;
+    ["all", "live", "offline"].forEach(f => {
+      document.getElementById(`histFilter-${f}`)?.classList.toggle("active", f === filter);
+    });
+    renderCareerAnalytics();
+  }
+
+  function renderCareerAnalytics() {
+    const filtered = cachedCareerRecords.filter(r => {
+      if (currentHistoryFilter === "live") return !!r.isLive;
+      if (currentHistoryFilter === "offline") return !r.isLive;
+      return true;
+    });
+
+    const roundCount = filtered.length;
+    let totalGates = 0, strokeRounds = 0, sumStrokes = 0, sumToPar = 0, sumOA = 0, sumGIR = 0, sumAGS = 0, agsCount = 0, sumOB = 0;
+
+    filtered.forEach(r => {
+      const s = r.summary || {};
+      totalGates += (s.completedCount || r.gatesCount || 0);
+      sumOA += (s.oaPct || 0);
+      sumGIR += (s.girPct || 0);
+      sumOB += (s.obCount || 0);
+      const agsNum = parseFloat(s.ags);
+      if (!isNaN(agsNum) && agsNum > 0) { sumAGS += agsNum; agsCount++; }
+      if (!r.mode?.includes("fairway") && (s.completedCount || 0) > 0) {
+        strokeRounds++;
+        sumStrokes += (s.totalStrokes || 0);
+        sumToPar += (s.toPar || 0);
+      }
+    });
+
+    document.getElementById("histTotalRounds").innerText = `${roundCount} 場`;
+    document.getElementById("histTotalGates").innerText = `累積完成 ${totalGates} 門`;
+
+    if (strokeRounds > 0 && totalGates > 0) {
+      const avgGate = (sumStrokes / Math.max(1, filtered.filter(r => !r.mode?.includes("fairway")).reduce((a, b) => a + (b.summary?.completedCount || 0), 0))).toFixed(2);
+      const avgTP = (sumToPar / strokeRounds).toFixed(1);
+      document.getElementById("histAvgPerGate").innerText = `${avgGate} 桿/門`;
+      document.getElementById("histAvgToPar").innerText = `場均 To Par: ${avgTP > 0 ? '+' + avgTP : avgTP}`;
+    } else {
+      document.getElementById("histAvgPerGate").innerText = roundCount > 0 ? "球道賽制" : "-";
+      document.getElementById("histAvgToPar").innerText = "-";
+    }
+
+    const avgOA = roundCount > 0 ? Math.round(sumOA / roundCount) : 0;
+    const avgGIR = roundCount > 0 ? Math.round(sumGIR / roundCount) : 0;
+    const avgAGS = agsCount > 0 ? (sumAGS / agsCount).toFixed(2) : "0.00";
+
+    document.getElementById("histAvgOA").innerText = `${avgOA}%`;
+    document.getElementById("histAvgGIR").innerText = `綜合 GIR%: ${avgGIR}%`;
+    document.getElementById("histAvgAGS").innerText = avgAGS;
+    document.getElementById("histTotalOB").innerText = `累積 OB: ${sumOB} 次`;
+
+    const adviceEl = document.getElementById("histCoachAdvice");
+    if (roundCount === 0) {
+      adviceEl.innerHTML = `<strong>💡 綜合訓練建議：</strong><br>暫時未有打波紀錄。每完成一場練波或比賽（按「賽後戰報」），系統會自動將數據歸檔到此處為你分析強弱項！`;
+    } else {
+      const tips = [];
+      if (avgOA < 65) tips.push(`• <strong>開波穩定度（OA% ${avgOA}%）：</strong>開波直線率仍有提升空間，建議下次練波先集中練習瞄準線與收桿軌跡，減少開波偏離與 OB。`);
+      else tips.push(`• <strong>開波表現穩健（OA% ${avgOA}%）：</strong>開波直球率理想，能為第二桿創造良好攻門角度。`);
+
+      if (avgGIR < 55) tips.push(`• <strong>中距離推進與上攻門區（GIR% ${avgGIR}%）：</strong>上攻門區效率偏低，建議加強 15–30 米中距離控力與 Set Ball 落點精準度。`);
+      if (parseFloat(avgAGS) > 1.75) tips.push(`• <strong>攻門終結能力（AGS ${avgAGS} 桿）：</strong>平均攻門桿數偏高，下次練波建議撥出更多時間專練 3 米內定點推桿過門。`);
+      if (sumOB / roundCount >= 1.5) tips.push(`• <strong>失誤控制（場均 ${(sumOB / roundCount).toFixed(1)} 次 OB）：</strong>OB 罰桿消耗較多桿數，窄球道或長球道建議優先保安全落點。`);
+      if (tips.length === 1) tips.push(`• <strong>整體狀態均衡：</strong>各項指標均處於良好水平，可模擬比賽壓力進行 12 門連貫計分訓練。`);
+      adviceEl.innerHTML = `<strong>💡 綜合數據分析與下一步練習方向：</strong><br>${tips.join("<br>")}`;
+    }
+
+    const listEl = document.getElementById("histRecordsList");
+    if (roundCount === 0) {
+      listEl.innerHTML = `<p style="color:var(--muted); font-size:13px;">尚無符合篩選條件的歷史紀錄。</p>`;
+      return;
+    }
+    listEl.innerHTML = filtered.map(r => {
+      const s = r.summary || {};
+      const isFw = r.mode?.includes("fairway");
+      const scoreBadge = isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : `${s.totalStrokes || 0} 桿 (${s.toPar === 0 ? 'E' : (s.toPar > 0 ? '+' + s.toPar : s.toPar)})`;
+      return `
+        <div class="org-item-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="font-size:13.5px;">${r.courseName}</strong>
+            <span class="status-pill ${r.isLive ? 'status-final' : 'status-pending'}">${r.isLive ? '🏆 賽事' : '🟢 練波'}</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">${r.dateStr} ｜ ${r.title}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13px; font-weight:800; color:var(--primary);">${scoreBadge}</span>
+            <span style="font-size:11.5px; color:var(--muted);">OA ${s.oaPct || 0}% ｜ GIR ${s.girPct || 0}% ｜ AGS ${s.ags || '0.00'}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function exportCareerExcel() {
+    if (typeof XLSX === "undefined") { alert("⚠️ Excel 元件尚未載入完成，請稍候再試。"); return; }
+    if (cachedCareerRecords.length === 0) { alert("暫無歷史紀錄可匯出！"); return; }
+    const wb = XLSX.utils.book_new();
+    const rows = [
+      ["WOODBALL CADDIE & STATS — 個人生涯與訓練綜合數據總表"],
+      [`匯出時間：${new Date().toLocaleString("zh-HK")} ｜ 總場次：${cachedCareerRecords.length} 場`],
+      [],
+      ["日期時間", "類型", "賽事/場地名稱", "參賽名稱", "賽制", "完成門數", "總桿 / 比數", "To Par / 勝方", "OA%", "GIR%", "AGS", "OB次數"]
+    ];
+    cachedCareerRecords.forEach(r => {
+      const s = r.summary || {}, isFw = r.mode?.includes("fairway");
+      rows.push([
+        r.dateStr, r.isLive ? `實時賽事(${r.eventId})` : "練波模式", r.courseName, r.title, r.mode,
+        s.completedCount || r.gatesCount || 0,
+        isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : (s.totalStrokes || 0),
+        isFw ? (s.fwWinnerSide || "-") : (s.toPar === 0 ? "E" : (s.toPar > 0 ? `+${s.toPar}` : s.toPar)),
+        `${s.oaPct || 0}%`, `${s.girPct || 0}%`, s.ags || "0.00", s.obCount || 0
+      ]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [{wch:18},{wch:16},{wch:22},{wch:18},{wch:15},{wch:10},{wch:14},{wch:14},{wch:9},{wch:9},{wch:9},{wch:10}];
+    XLSX.utils.book_append_sheet(wb, ws, "過往打波綜合分析");
+    XLSX.writeFile(wb, `Woodball_Career_Stats_${Date.now()}.xlsx`);
+  }
+
+  function updatePrintDates() {
+    const nowStr = new Date().toLocaleString("zh-HK");
+    document.querySelectorAll(".print-date-span").forEach(el => { el.innerText = nowStr; });
+  }
+
+</script>
   <style>
     :root {
       --bg: #121824; --card: #1b2434; --card-inner: #141b28; --border: #2d3a50;
@@ -147,12 +1104,28 @@
     .nb-color-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #cbd5e1; cursor: pointer; padding: 0; }
     .nb-color-dot.active { outline: 2px solid var(--primary); outline-offset: 1px; }
     .nb-canvas { width: 100%; height: 190px; display: block; background: #ffffff; border: 1.5px solid #94a3b8; border-radius: 8px; touch-action: none; }
+    .print-only-banner { display: none; }
     @media print {
-      body { background: #fff !important; color: #000 !important; max-width: 100% !important; padding: 0 !important; }
-      .header, .modal-overlay, #view-home, #view-trivia, #view-admin, #view-play { display: none !important; }
+      @page { size: A4 portrait; margin: 12mm 14mm; }
+      body { background: #ffffff !important; color: #0f172a !important; max-width: 100% !important; padding: 0 !important; font-size: 12pt !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      .header, .modal-overlay, #view-home, #view-trivia, #view-admin, #view-play, #view-account { display: none !important; }
       .btn, #liveSubmitBox, #statsSubjectTabs, #lbLoginBox { display: none !important; }
-      .card, .sub-panel, .stat-box, .coach-tip { background: #fff !important; color: #000 !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
-      * { color: #000 !important; }
+      .print-only-banner { display: flex !important; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #064e3b 0%, #047857 100%) !important; color: #ffffff !important; padding: 14px 18px; border-radius: 10px; margin-bottom: 14px; }
+      .print-only-banner * { color: #ffffff !important; }
+      .card { background: #ffffff !important; border: 1.5px solid #cbd5e1 !important; border-radius: 12px !important; padding: 14px 16px !important; box-shadow: none !important; page-break-inside: avoid; }
+      .stat-grid { grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; }
+      .stat-box { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; border-top: 3px solid #10b981 !important; padding: 10px !important; }
+      .stat-val { color: #047857 !important; font-size: 18px !important; }
+      .coach-tip { background: #ecfdf5 !important; border-left: 4px solid #10b981 !important; color: #065f46 !important; }
+      .bar-track { border: 1px solid #94a3b8 !important; background: #e2e8f0 !important; }
+      .bar-l { background: #f59e0b !important; } .bar-s { background: #10b981 !important; } .bar-r { background: #3b82f6 !important; }
+      .scorecard-sheet-wrap { gap: 6px !important; }
+      .sheet-cell-card { border: 1.2px solid #334155 !important; break-inside: avoid; page-break-inside: avoid; }
+      table { width: 100% !important; border-collapse: collapse !important; margin-top: 6px !important; }
+      th { background: #0f172a !important; color: #ffffff !important; font-weight: 700 !important; padding: 7px 6px !important; border: 1px solid #334155 !important; }
+      td { border: 1px solid #cbd5e1 !important; padding: 6px 5px !important; color: #0f172a !important; }
+      tr:nth-child(even) td { background: #f8fafc !important; }
+      .live-tile { border: 1px solid #94a3b8 !important; background: #f8fafc !important; break-inside: avoid; }
     }
   </style>
 </head>
@@ -292,10 +1265,13 @@
         <button class="btn btn-accent" style="font-size: 13px;" onclick="openLiveBoardModal()">🏆 實時看板 leaderboard</button>
       </div>
       <div class="two-col-actions" style="margin-bottom: 8px;">
-        <button class="btn btn-ghost" style="font-size: 12.5px; border-color: var(--purple); color: var(--purple);" onclick="openOrgRegisterModal()">📝 申請賽會帳號</button>
+        <button class="btn btn-ghost" style="font-size: 12.5px; border-color: var(--purple); color: var(--purple);" onclick="openOrgRegisterModal()">📝 申請帳號</button>
+        <button class="btn btn-primary" style="font-size: 12.5px;" onclick="openAccountPortalModal()">📂 帳號中心 / 過往紀錄</button>
+      </div>
+      <div class="two-col-actions">
+        <button class="btn btn-ghost" style="font-size: 12.5px; border-color: var(--primary); color: var(--primary);" onclick="showTriviaPage()">💡 數據冷知識與公式</button>
         <button class="btn btn-ghost" style="font-size: 12.5px; border-color: var(--warning); color: var(--warning);" onclick="openSuperAdminModal()">👑 總管理員審批</button>
       </div>
-      <button class="btn btn-ghost" style="font-size: 13px; border-color: var(--primary); color: var(--primary);" onclick="showTriviaPage()">💡 數據冷知識與公式</button>
     </div>
   </div>
 
@@ -356,7 +1332,7 @@
       <h2 style="margin-bottom: 10px;">⚙️ 場地與賽事設定</h2>
       <div class="two-col-actions" style="margin-bottom: 12px;">
         <button class="btn btn-primary" id="tabBuildOffline" style="font-size: 13px; padding: 10px;" onclick="switchBuildMode('offline')">🟢 一般練習建場<br><span style="font-size:11px;font-weight:400;">練波模式・無需帳號</span></button>
-        <button class="btn btn-ghost" id="tabBuildLive" style="font-size: 13px; padding: 10px;" onclick="switchBuildMode('live')">🔐 賽會實時賽事<br><span style="font-size:11px;font-weight:400;">賽事模式・需已批核帳號</span></button>
+        <button class="btn btn-ghost" id="tabBuildLive" style="font-size: 13px; padding: 10px;" onclick="switchBuildMode('live')">🔐 實時賽事<br><span style="font-size:11px;font-weight:400;">賽事模式・需已批核帳號</span></button>
       </div>
       <div id="buildModeExplain" class="info-callout"></div>
 
@@ -672,6 +1648,7 @@
 
   <!-- 4. 賽後戰報 -->
   <div id="view-stats" class="hidden">
+    <div class="print-only-banner"><div><div style="font-size:11px;opacity:0.85;letter-spacing:1px;">WOODBALL CADDIE & STATS • OFFICIAL ANALYTICS</div><div style="font-size:18px;font-weight:900;margin-top:2px;">木球技術分析與官方記桿戰報</div></div><div style="text-align:right;font-size:11px;">列印日期：<span class="print-date-span"></span></div></div>
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
         <div><h2 id="reportPlayerName">球員數據戰報</h2><p style="font-size: 12px; color: var(--muted);" id="reportCourseInfo">賽後技術分析</p></div>
@@ -730,6 +1707,7 @@
 
   <!-- 5. 實時看板 leaderboard -->
   <div id="view-liveboard" class="hidden">
+    <div class="print-only-banner"><div><div style="font-size:11px;opacity:0.85;letter-spacing:1px;">WOODBALL CADDIE & STATS • TOURNAMENT LEADERBOARD</div><div style="font-size:18px;font-weight:900;margin-top:2px;">全場官方實時總成績榜</div></div><div style="text-align:right;font-size:11px;">匯出日期：<span class="print-date-span"></span></div></div>
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
         <div><h2 id="lbEventTitle">🏆 實時看板 leaderboard</h2><p style="font-size: 12px; color: var(--muted);" id="lbEventSub">全場即時排名與多格戰況</p></div>
@@ -844,7 +1822,7 @@
         <strong>📋 賽會管理員帳號申請與使用規則：</strong><br>
         1. <strong>人工審批制：</strong>提交申請後帳號預設為「待審批 (Pending)」，須經系統總管理員核實身份並批准後方可使用（日常練波無需申請帳號，可直接使用練波模式）。<br>
         2. <strong>權限隔離原則：</strong>每個賽會帳號只可建立、修改、解鎖或刪除<strong>該帳號名下建立的賽事</strong>，無法更動其他賽會資料。<br>
-        3. <strong>開賽數量上限：</strong>為防止資料庫濫用，每個已開通帳號<strong>最多同時保留 5 個實時賽事</strong>（含測試賽事）；名額滿時請先於「實時看板 leaderboard」底部清理舊賽事。<br>
+        3. <strong>開賽數量上限：</strong>為防止資料庫濫用，每個已開通帳號<strong>最多同時保留 6 個實時賽事</strong>（含測試賽事）；名額滿時請先於「實時看板 leaderboard」底部清理舊賽事。<br>
         4. <strong>帳號管理權：</strong>系統總管理員保留隨時暫停、停用違規帳號或清理長期閒置測試資料的權利。
       </div>
 
@@ -914,9 +1892,91 @@
     </div>
   </div>
 
+  <!-- 11. 帳號中心：名下實時賽事管理 (上限6個) ＋ 過往打波紀錄與綜合技術分析 -->
+  <div id="view-account" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+        <div>
+          <h2>📂 帳號中心與過往紀錄</h2>
+          <p style="font-size: 12px; color: var(--muted);">管理名下實時賽事（上限 6 個）及查看過往打波綜合分析</p>
+        </div>
+        <button class="btn btn-ghost" style="width:auto; padding: 7px 12px; font-size: 12px;" onclick="backToHome()">⬅️ 返回首頁</button>
+      </div>
+
+      <!-- 帳號登入驗證區 -->
+      <div id="accLoginBox" class="sub-panel" style="border-color: var(--primary);">
+        <div style="font-size:12.5px; font-weight:800; color:var(--primary); margin-bottom:8px;">🔑 登入已批核帳號（查看名下實時賽事及雲端歷史紀錄）</div>
+        <div class="two-col-inputs">
+          <div>
+            <label>帳號 ID</label>
+            <input type="text" id="accInputOrgId" placeholder="例如：CUHKWB" style="text-transform: uppercase;" />
+          </div>
+          <div>
+            <label>管理密碼</label>
+            <div class="pwd-wrap">
+              <input type="password" id="accInputPwd" placeholder="輸入帳號密碼" />
+              <button type="button" class="eye-btn" onclick="togglePwdVisibility('accInputPwd', this)">👁️</button>
+            </div>
+          </div>
+        </div>
+        <div class="two-col-actions">
+          <button class="btn btn-primary" style="font-size:13px;" onclick="loginAccountPortal()">🔓 登入帳號</button>
+          <button class="btn btn-ghost" style="font-size:13px;" onclick="openAccountOfflineHistoryOnly()">📊 免登入睇本機紀錄</button>
+        </div>
+      </div>
+
+      <!-- 已登入帳號資訊列 -->
+      <div id="accLoggedHeader" class="coach-tip hidden" style="margin-bottom: 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div>
+          <div style="font-size:12px; font-weight:800; color:var(--primary);">✅ 已登入帳號：<span id="accActiveOrgLabel">-</span></div>
+          <div style="font-size:11.5px; color:var(--muted);" id="accQuotaLabel">名下實時賽事：0 / 6 個</div>
+        </div>
+        <button class="btn btn-ghost" style="width:auto; padding:6px 10px; font-size:11.5px;" onclick="logoutAccountPortal()">登出</button>
+      </div>
+
+      <!-- 分頁切換：名下賽事管理 vs 過往打波紀錄與綜合分析 -->
+      <div class="two-col-actions" style="margin-bottom: 12px;">
+        <button class="btn btn-primary" id="accTabHistoryBtn" style="font-size:13px; padding:10px;" onclick="switchAccountTab('history')">📈 過往打波紀錄與分析</button>
+        <button class="btn btn-ghost" id="accTabEventsBtn" style="font-size:13px; padding:10px;" onclick="switchAccountTab('events')">📡 名下實時賽事 (上限6個)</button>
+      </div>
+
+      <!-- 分頁 A：過往打波紀錄與綜合技術分析 -->
+      <div id="accPanelHistory">
+        <div class="sub-panel" style="margin-bottom:12px;">
+          <label>篩選場次類型：</label>
+          <div class="three-col-inputs">
+            <button type="button" class="mode-btn active" id="histFilter-all" style="padding:8px 4px; font-size:12px;" onclick="setHistoryFilter('all')">全部場次</button>
+            <button type="button" class="mode-btn" id="histFilter-live" style="padding:8px 4px; font-size:12px;" onclick="setHistoryFilter('live')">🏆 實時賽事</button>
+            <button type="button" class="mode-btn" id="histFilter-offline" style="padding:8px 4px; font-size:12px;" onclick="setHistoryFilter('offline')">🟢 練波模式</button>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-label">累積場次 / 總門數</div><div class="stat-val" id="histTotalRounds">0 場</div><div class="stat-label" id="histTotalGates">共 0 門</div></div>
+          <div class="stat-box"><div class="stat-label">平均每門桿數 / To Par</div><div class="stat-val" id="histAvgPerGate">-</div><div class="stat-label" id="histAvgToPar">-</div></div>
+          <div class="stat-box"><div class="stat-label">綜合開波直球率 (OA%)</div><div class="stat-val" id="histAvgOA">0%</div><div class="stat-label" id="histAvgGIR">GIR%: 0%</div></div>
+          <div class="stat-box"><div class="stat-label">綜合平均攻門 (AGS)</div><div class="stat-val" id="histAvgAGS">0.00</div><div class="stat-label" id="histTotalOB">累積 OB: 0 次</div></div>
+        </div>
+
+        <div class="coach-tip" id="histCoachAdvice" style="margin-bottom: 14px;"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="font-size:15px;">📋 歷史打波紀錄明細</h3>
+          <button class="btn btn-accent" style="width:auto; padding:6px 10px; font-size:12px;" onclick="exportCareerExcel()">📊 匯出綜合 Excel</button>
+        </div>
+        <div id="histRecordsList"></div>
+      </div>
+
+      <!-- 分頁 B：名下實時賽事管理（解決忘記賽事代碼/密碼無法刪除問題） -->
+      <div id="accPanelEvents" class="hidden">
+        <div id="accEventsList"></div>
+      </div>
+    </div>
+  </div>
+
 <script>
   const MASTER_ADMIN_KEY = "hkbuwoodball2627";
-  const MAX_EVENTS_PER_ORG = 5;
+  const MAX_EVENTS_PER_ORG = 6;
 
   const firebaseConfig = {
     apiKey: "AIzaSyBjmYHUXzkLiiui-grTL1baPc3i0Hs0MRo",
@@ -1660,7 +2720,7 @@
     document.getElementById("liveEventAdminFields").classList.toggle("hidden", !isLive);
     const explain = document.getElementById("buildModeExplain"), saveBtn = document.getElementById("saveCourseBtn");
     if (isLive) {
-      explain.innerHTML = `<strong>🔐 賽會實時賽事（賽事模式）：</strong><br>須使用經總管理員審批開通的<strong>賽會帳號 ID 與密碼</strong>（每帳號上限同時保留 ${MAX_EVENTS_PER_ORG} 個實時賽事）。<strong>每個賽事代碼只對應單一指定賽制</strong>。`;
+      explain.innerHTML = `<strong>🔐 實時賽事（賽事模式）：</strong><br>須使用經總管理員審批開通的<strong>賽會帳號 ID 與密碼</strong>（每帳號上限同時保留 ${MAX_EVENTS_PER_ORG} 個實時賽事）。<strong>每個賽事代碼只對應單一指定賽制</strong>。`;
       saveBtn.innerText = "📡 建立實時賽事並複製球員連結"; onAdminEventModeChange();
     } else {
       explain.innerHTML = `<strong>🟢 一般練習建場（練波模式）：</strong><br>適合日常練波或友誼賽。生成連結只包含門數、標準桿與 30m/5m 線設定，全程本地運行。`;
@@ -1815,7 +2875,7 @@
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => alert(msg)).catch(() => prompt("請複製連結：", text));
     else prompt("請複製連結：", text);
   }
-  function hideAllMainViews() { ["view-home", "view-trivia", "view-admin", "view-play", "view-stats", "view-liveboard"].forEach(id => document.getElementById(id).classList.add("hidden")); }
+  function hideAllMainViews() { ["view-home", "view-trivia", "view-admin", "view-play", "view-stats", "view-liveboard", "view-account"].forEach(id => document.getElementById(id).classList.add("hidden")); }
   function backToHome() { hideAllMainViews(); document.getElementById("view-home").classList.remove("hidden"); updateTopBadge(); }
 
   function getGateMaxStrokeLimit(par) {
@@ -2746,6 +3806,7 @@
 
   let statsSubjects = [];
   function generateStatsReport() {
+    archiveCurrentRoundToCareer();
     hideAllMainViews(); document.getElementById("view-stats").classList.remove("hidden");
     const submitBox = document.getElementById("liveSubmitBox");
     if (liveSession.isLiveEvent) {
@@ -2904,11 +3965,13 @@
     }
 
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    XLSX.utils.book_append_sheet(wb, ws, "成績明細");
+    ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 4 } }];
+    ws["!cols"] = [{ wch: 18 }, { wch: 16 }, { wch: 16 }, { wch: 16 }, { wch: 20 }];
+    XLSX.utils.book_append_sheet(wb, ws, "官方成績與技術戰報");
     XLSX.writeFile(wb, `Woodball_${title.replace(/[\\/:*?"<>|]/g, "_")}.xlsx`);
   }
 
-  function exportPersonalPDF() { window.print(); }
+  function exportPersonalPDF() { updatePrintDates(); window.print(); }
 
   function exportLeaderboardExcel() {
     if (typeof XLSX === "undefined") { alert("⚠️ Excel 元件尚未載入完成或網絡受限，請改用「匯出全場 PDF」或稍候再試。"); return; }
@@ -2939,7 +4002,7 @@
       const standingsList = Object.values(map).sort((a, b) => b.pts - a.pts || b.gateDiff - a.gateDiff || b.wins - a.wins);
       const sheet1Rows = [[`${meta.name} (${activeBoardEventId}) — 循環賽總積分榜`], [], ["名次", "隊伍", "已賽", "勝", "和", "負", "淨勝門", has3m ? "勝場" : "積分"]];
       standingsList.forEach((r, i) => sheet1Rows.push([i + 1, r.team, r.played, r.wins, r.ties, r.losses, r.gateDiff, r.pts]));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheet1Rows), "循環賽積分榜");
+      const ws1 = XLSX.utils.aoa_to_sheet(sheet1Rows); ws1["!merges"] = [{s:{r:0,c:0},e:{r:0,c:7}}]; ws1["!cols"] = [{wch:8},{wch:20},{wch:10},{wch:8},{wch:8},{wch:8},{wch:10},{wch:10}]; XLSX.utils.book_append_sheet(wb, ws1, "循環賽積分榜");
 
       const sheet2Rows = [[`${meta.name} (${activeBoardEventId}) — 全部對賽場次明細`], [], ["場次編號", "循環", "輪次", "A 方隊伍", "B 方隊伍", "A 得分", "B 得分", "勝方", "決勝方式", "狀態"]];
       (meta.rrFixtures || []).forEach(fx => {
@@ -2952,7 +4015,7 @@
           s.fwWinMethod || "-", p?.status === "final" ? "已鎖定" : (p ? "進行中" : "未開賽")
         ]);
       });
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheet2Rows), "對賽場次明細");
+      const ws2 = XLSX.utils.aoa_to_sheet(sheet2Rows); ws2["!merges"] = [{s:{r:0,c:0},e:{r:0,c:9}}]; ws2["!cols"] = [{wch:12},{wch:12},{wch:8},{wch:18},{wch:18},{wch:10},{wch:10},{wch:16},{wch:12},{wch:10}]; XLSX.utils.book_append_sheet(wb, ws2, "對賽場次明細");
     } else {
       const keys = Object.keys(participantsObj);
       const list = keys.map(k => ({ key: k, ...participantsObj[k] })).sort((a, b) => {
@@ -2974,13 +4037,13 @@
         (item.gates || []).slice(0, meta.pars.length).forEach(g => { row.push(isFw ? `${g.stA ?? '-'}:${g.stB ?? '-'}` : (g.doneA ? g.stA : "-")); });
         sheetRows.push(row);
       });
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sheetRows), "全場成績總表");
+      const wsAll = XLSX.utils.aoa_to_sheet(sheetRows); wsAll["!merges"] = [{s:{r:0,c:0},e:{r:0,c:8}}]; wsAll["!cols"] = [{wch:8},{wch:22},{wch:12},{wch:12},{wch:14},{wch:9},{wch:9},{wch:9},{wch:10}]; XLSX.utils.book_append_sheet(wb, wsAll, "全場成績總表");
     }
 
     XLSX.writeFile(wb, `Leaderboard_${activeBoardEventId}.xlsx`);
   }
 
-  function exportLeaderboardPDF() { window.print(); }
+  function exportLeaderboardPDF() { updatePrintDates(); window.print(); }
 
   let activeBoardEventId = null, activeBoardMeta = null, activeBoardRef = null, latestBoardParticipants = {}, selectedTileKey = null;
 
@@ -3222,6 +4285,325 @@
     if (liveSession.isLiveEvent) setupRRMatchPickerIfNeeded();
     backToHome();
   }
+
+  // ====== 帳號中心（名下 6 個實時賽事管理）＋ 個人過往打波紀錄與綜合分析 ======
+  let currentAccountOrg = null; // { orgId, orgName, password }
+  let currentHistoryFilter = "all";
+  let cachedCareerRecords = [];
+
+  function getLocalHistoryList() {
+    try {
+      const raw = localStorage.getItem("woodball_career_history_v1");
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveLocalHistoryList(list) {
+    try { localStorage.setItem("woodball_career_history_v1", JSON.stringify(list.slice(0, 200))); } catch (e) {}
+  }
+
+  function archiveCurrentRoundToCareer() {
+    const playedGates = (matchState.gates || []).filter(g => (g.shotsA && g.shotsA.length > 0) || (g.shotsB && g.shotsB.length > 0) || g.winner !== null);
+    if (playedGates.length === 0) return;
+    const summary = computeMetricsSummary();
+    const recordId = liveSession.isLiveEvent && liveSession.eventId && liveSession.participantKey
+      ? `LIVE_${liveSession.eventId}_${liveSession.participantKey}`
+      : `OFF_${matchState.startGateNum}_${playedGates[0]?.shotsA?.[0]?.timestamp || Date.now()}`;
+
+    const entry = {
+      recordId,
+      dateStr: new Date().toLocaleString("zh-HK", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+      timestamp: Date.now(),
+      isLive: !!liveSession.isLiveEvent,
+      eventId: liveSession.eventId || "",
+      courseName: courseConfig.name || "練習場地",
+      title: getParticipantDisplayTitle(),
+      mode: matchState.mode,
+      summary,
+      gatesCount: playedGates.length
+    };
+
+    const list = getLocalHistoryList();
+    const existIdx = list.findIndex(x => x.recordId === recordId);
+    if (existIdx >= 0) list[existIdx] = entry;
+    else list.unshift(entry);
+    saveLocalHistoryList(list);
+
+    if (currentAccountOrg && db) {
+      db.ref(`organizerHistory/${currentAccountOrg.orgId}/${recordId}`).set(entry).catch(() => {});
+    }
+  }
+
+  function openAccountPortalModal() {
+    hideAllMainViews();
+    document.getElementById("view-account").classList.remove("hidden");
+    updateTopBadge();
+    if (currentAccountOrg) {
+      document.getElementById("accLoginBox").classList.add("hidden");
+      document.getElementById("accLoggedHeader").classList.remove("hidden");
+      loadAccountData();
+    } else {
+      document.getElementById("accLoginBox").classList.remove("hidden");
+      document.getElementById("accLoggedHeader").classList.add("hidden");
+      cachedCareerRecords = getLocalHistoryList();
+      switchAccountTab("history");
+      renderCareerAnalytics();
+    }
+  }
+
+  function openAccountOfflineHistoryOnly() {
+    cachedCareerRecords = getLocalHistoryList();
+    switchAccountTab("history");
+    renderCareerAnalytics();
+  }
+
+  async function loginAccountPortal() {
+    const orgId = document.getElementById("accInputOrgId").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    const pwd = document.getElementById("accInputPwd").value.trim();
+    if (!orgId || !pwd) { alert("請輸入帳號 ID 及管理密碼！"); return; }
+    if (!db) { alert("❌ 雲端資料庫未連線"); return; }
+
+    try {
+      const snap = await db.ref(`organizers/${orgId}`).once("value");
+      const org = snap.val();
+      if (!org) { alert(`❌ 找不到帳號【${orgId}】！`); return; }
+      if (org.status !== "active") { alert(`⏳ 帳號【${orgId}】尚未開通或已停用（狀態：${org.status}）。`); return; }
+      if (org.password !== pwd) { alert("❌ 密碼錯誤！"); return; }
+
+      currentAccountOrg = { orgId, orgName: org.orgName || orgId, password: pwd };
+      document.getElementById("accLoginBox").classList.add("hidden");
+      document.getElementById("accLoggedHeader").classList.remove("hidden");
+      document.getElementById("accActiveOrgLabel").innerText = `${currentAccountOrg.orgName} (${orgId})`;
+      await loadAccountData();
+    } catch (err) { alert("登入失敗：" + err.message); }
+  }
+
+  function logoutAccountPortal() {
+    currentAccountOrg = null;
+    document.getElementById("accLoginBox").classList.remove("hidden");
+    document.getElementById("accLoggedHeader").classList.add("hidden");
+    document.getElementById("accInputPwd").value = "";
+    cachedCareerRecords = getLocalHistoryList();
+    renderCareerAnalytics();
+    renderAccountEventsList([]);
+  }
+
+  function switchAccountTab(tab) {
+    const isHist = tab === "history";
+    document.getElementById("accTabHistoryBtn").className = isHist ? "btn btn-primary" : "btn btn-ghost";
+    document.getElementById("accTabEventsBtn").className = !isHist ? "btn btn-primary" : "btn btn-ghost";
+    document.getElementById("accPanelHistory").classList.toggle("hidden", !isHist);
+    document.getElementById("accPanelEvents").classList.toggle("hidden", isHist);
+  }
+
+  async function loadAccountData() {
+    const localList = getLocalHistoryList();
+    if (!currentAccountOrg || !db) {
+      cachedCareerRecords = localList;
+      renderCareerAnalytics();
+      renderAccountEventsList([]);
+      return;
+    }
+
+    // 1. 讀取名下所有實時賽事（最多 6 個）
+    const evSnap = await db.ref("events").once("value");
+    const allEvents = evSnap.val() || {};
+    const myEvents = [];
+    Object.keys(allEvents).forEach(evId => {
+      const ev = allEvents[evId];
+      if (ev?.meta?.ownerOrg === currentAccountOrg.orgId) {
+        myEvents.push({ eventId: evId, meta: ev.meta, participantCount: ev.participants ? Object.keys(ev.participants).length : 0 });
+      }
+    });
+    myEvents.sort((a, b) => (b.meta.createdAt || 0) - (a.meta.createdAt || 0));
+    document.getElementById("accQuotaLabel").innerText = `名下實時賽事：${myEvents.length} / ${MAX_EVENTS_PER_ORG} 個`;
+    renderAccountEventsList(myEvents);
+
+    // 2. 合併雲端歷史紀錄與本機紀錄
+    const cloudSnap = await db.ref(`organizerHistory/${currentAccountOrg.orgId}`).once("value");
+    const cloudObj = cloudSnap.val() || {};
+    const mergedMap = {};
+    localList.forEach(item => { mergedMap[item.recordId] = item; });
+    Object.values(cloudObj).forEach(item => { if (item && item.recordId) mergedMap[item.recordId] = item; });
+    cachedCareerRecords = Object.values(mergedMap).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    renderCareerAnalytics();
+  }
+
+  function renderAccountEventsList(myEvents) {
+    const box = document.getElementById("accEventsList");
+    if (!currentAccountOrg) {
+      box.innerHTML = `<div class="info-callout">請先喺上方輸入「帳號 ID」及「管理密碼」登入，即可查看及管理名下最多 ${MAX_EVENTS_PER_ORG} 個實時賽事（免記賽事代碼與看板密碼）。</div>`;
+      return;
+    }
+    if (myEvents.length === 0) {
+      box.innerHTML = `<p style="color:var(--muted); font-size:13px; padding:10px 0;">此帳號目前尚未建立任何實時賽事（可用名額：0 / ${MAX_EVENTS_PER_ORG} 個）。</p>`;
+      return;
+    }
+    box.innerHTML = myEvents.map(item => `
+      <div class="org-item-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <strong style="font-size:14.5px;">${item.meta.name}</strong>
+          <span class="status-pill status-live">代碼：${item.eventId}</span>
+        </div>
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px; line-height:1.5;">
+          看板密碼：<code style="color:var(--primary); font-weight:700;">${item.meta.password}</code> ｜ 賽制：${item.meta.eventMode}<br>
+          已上傳組數：<strong>${item.participantCount} 組</strong> ｜ 門數：${(item.meta.pars || []).length} 門
+        </div>
+        <div class="two-col-actions">
+          <button class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="directOpenOwnedBoard('${item.eventId}')">🏆 直接進入看板</button>
+          <button class="btn btn-danger" style="padding:8px; font-size:12px;" onclick="directDeleteOwnedEvent('${item.eventId}')">🗑️ 刪除釋放名額</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function directOpenOwnedBoard(eventId) {
+    hideAllMainViews();
+    document.getElementById("view-liveboard").classList.remove("hidden");
+    document.getElementById("lbLoginBox").classList.add("hidden");
+    document.getElementById("lbContentArea").classList.remove("hidden");
+    await startListeningLiveBoard(eventId);
+  }
+
+  async function directDeleteOwnedEvent(eventId) {
+    if (!currentAccountOrg || !db) return;
+    if (!confirm(`⚠️ 確定要永久刪除名下賽事【${eventId}】嗎？刪除後將即時釋放 1 個開賽名額。`)) return;
+    try {
+      await db.ref(`events/${eventId}`).remove();
+      localStorage.removeItem(`woodball_save_${eventId}`);
+      if (liveSession.eventId === eventId) disconnectLiveEvent();
+      alert(`✅ 已刪除賽事【${eventId}】並釋放名額！`);
+      await loadAccountData();
+    } catch (err) { alert("刪除失敗：" + err.message); }
+  }
+
+  function setHistoryFilter(filter) {
+    currentHistoryFilter = filter;
+    ["all", "live", "offline"].forEach(f => {
+      document.getElementById(`histFilter-${f}`)?.classList.toggle("active", f === filter);
+    });
+    renderCareerAnalytics();
+  }
+
+  function renderCareerAnalytics() {
+    const filtered = cachedCareerRecords.filter(r => {
+      if (currentHistoryFilter === "live") return !!r.isLive;
+      if (currentHistoryFilter === "offline") return !r.isLive;
+      return true;
+    });
+
+    const roundCount = filtered.length;
+    let totalGates = 0, strokeRounds = 0, sumStrokes = 0, sumToPar = 0, sumOA = 0, sumGIR = 0, sumAGS = 0, agsCount = 0, sumOB = 0;
+
+    filtered.forEach(r => {
+      const s = r.summary || {};
+      totalGates += (s.completedCount || r.gatesCount || 0);
+      sumOA += (s.oaPct || 0);
+      sumGIR += (s.girPct || 0);
+      sumOB += (s.obCount || 0);
+      const agsNum = parseFloat(s.ags);
+      if (!isNaN(agsNum) && agsNum > 0) { sumAGS += agsNum; agsCount++; }
+      if (!r.mode?.includes("fairway") && (s.completedCount || 0) > 0) {
+        strokeRounds++;
+        sumStrokes += (s.totalStrokes || 0);
+        sumToPar += (s.toPar || 0);
+      }
+    });
+
+    document.getElementById("histTotalRounds").innerText = `${roundCount} 場`;
+    document.getElementById("histTotalGates").innerText = `累積完成 ${totalGates} 門`;
+
+    if (strokeRounds > 0 && totalGates > 0) {
+      const avgGate = (sumStrokes / Math.max(1, filtered.filter(r => !r.mode?.includes("fairway")).reduce((a, b) => a + (b.summary?.completedCount || 0), 0))).toFixed(2);
+      const avgTP = (sumToPar / strokeRounds).toFixed(1);
+      document.getElementById("histAvgPerGate").innerText = `${avgGate} 桿/門`;
+      document.getElementById("histAvgToPar").innerText = `場均 To Par: ${avgTP > 0 ? '+' + avgTP : avgTP}`;
+    } else {
+      document.getElementById("histAvgPerGate").innerText = roundCount > 0 ? "球道賽制" : "-";
+      document.getElementById("histAvgToPar").innerText = "-";
+    }
+
+    const avgOA = roundCount > 0 ? Math.round(sumOA / roundCount) : 0;
+    const avgGIR = roundCount > 0 ? Math.round(sumGIR / roundCount) : 0;
+    const avgAGS = agsCount > 0 ? (sumAGS / agsCount).toFixed(2) : "0.00";
+
+    document.getElementById("histAvgOA").innerText = `${avgOA}%`;
+    document.getElementById("histAvgGIR").innerText = `綜合 GIR%: ${avgGIR}%`;
+    document.getElementById("histAvgAGS").innerText = avgAGS;
+    document.getElementById("histTotalOB").innerText = `累積 OB: ${sumOB} 次`;
+
+    const adviceEl = document.getElementById("histCoachAdvice");
+    if (roundCount === 0) {
+      adviceEl.innerHTML = `<strong>💡 綜合訓練建議：</strong><br>暫時未有打波紀錄。每完成一場練波或比賽（按「賽後戰報」），系統會自動將數據歸檔到此處為你分析強弱項！`;
+    } else {
+      const tips = [];
+      if (avgOA < 65) tips.push(`• <strong>開波穩定度（OA% ${avgOA}%）：</strong>開波直線率仍有提升空間，建議下次練波先集中練習瞄準線與收桿軌跡，減少開波偏離與 OB。`);
+      else tips.push(`• <strong>開波表現穩健（OA% ${avgOA}%）：</strong>開波直球率理想，能為第二桿創造良好攻門角度。`);
+
+      if (avgGIR < 55) tips.push(`• <strong>中距離推進與上攻門區（GIR% ${avgGIR}%）：</strong>上攻門區效率偏低，建議加強 15–30 米中距離控力與 Set Ball 落點精準度。`);
+      if (parseFloat(avgAGS) > 1.75) tips.push(`• <strong>攻門終結能力（AGS ${avgAGS} 桿）：</strong>平均攻門桿數偏高，下次練波建議撥出更多時間專練 3 米內定點推桿過門。`);
+      if (sumOB / roundCount >= 1.5) tips.push(`• <strong>失誤控制（場均 ${(sumOB / roundCount).toFixed(1)} 次 OB）：</strong>OB 罰桿消耗較多桿數，窄球道或長球道建議優先保安全落點。`);
+      if (tips.length === 1) tips.push(`• <strong>整體狀態均衡：</strong>各項指標均處於良好水平，可模擬比賽壓力進行 12 門連貫計分訓練。`);
+      adviceEl.innerHTML = `<strong>💡 綜合數據分析與下一步練習方向：</strong><br>${tips.join("<br>")}`;
+    }
+
+    const listEl = document.getElementById("histRecordsList");
+    if (roundCount === 0) {
+      listEl.innerHTML = `<p style="color:var(--muted); font-size:13px;">尚無符合篩選條件的歷史紀錄。</p>`;
+      return;
+    }
+    listEl.innerHTML = filtered.map(r => {
+      const s = r.summary || {};
+      const isFw = r.mode?.includes("fairway");
+      const scoreBadge = isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : `${s.totalStrokes || 0} 桿 (${s.toPar === 0 ? 'E' : (s.toPar > 0 ? '+' + s.toPar : s.toPar)})`;
+      return `
+        <div class="org-item-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <strong style="font-size:13.5px;">${r.courseName}</strong>
+            <span class="status-pill ${r.isLive ? 'status-final' : 'status-pending'}">${r.isLive ? '🏆 賽事' : '🟢 練波'}</span>
+          </div>
+          <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">${r.dateStr} ｜ ${r.title}</div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13px; font-weight:800; color:var(--primary);">${scoreBadge}</span>
+            <span style="font-size:11.5px; color:var(--muted);">OA ${s.oaPct || 0}% ｜ GIR ${s.girPct || 0}% ｜ AGS ${s.ags || '0.00'}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function exportCareerExcel() {
+    if (typeof XLSX === "undefined") { alert("⚠️ Excel 元件尚未載入完成，請稍候再試。"); return; }
+    if (cachedCareerRecords.length === 0) { alert("暫無歷史紀錄可匯出！"); return; }
+    const wb = XLSX.utils.book_new();
+    const rows = [
+      ["WOODBALL CADDIE & STATS — 個人生涯與訓練綜合數據總表"],
+      [`匯出時間：${new Date().toLocaleString("zh-HK")} ｜ 總場次：${cachedCareerRecords.length} 場`],
+      [],
+      ["日期時間", "類型", "賽事/場地名稱", "參賽名稱", "賽制", "完成門數", "總桿 / 比數", "To Par / 勝方", "OA%", "GIR%", "AGS", "OB次數"]
+    ];
+    cachedCareerRecords.forEach(r => {
+      const s = r.summary || {}, isFw = r.mode?.includes("fairway");
+      rows.push([
+        r.dateStr, r.isLive ? `實時賽事(${r.eventId})` : "練波模式", r.courseName, r.title, r.mode,
+        s.completedCount || r.gatesCount || 0,
+        isFw ? `${s.fwScoreA || 0} : ${s.fwScoreB || 0}` : (s.totalStrokes || 0),
+        isFw ? (s.fwWinnerSide || "-") : (s.toPar === 0 ? "E" : (s.toPar > 0 ? `+${s.toPar}` : s.toPar)),
+        `${s.oaPct || 0}%`, `${s.girPct || 0}%`, s.ags || "0.00", s.obCount || 0
+      ]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [{wch:18},{wch:16},{wch:22},{wch:18},{wch:15},{wch:10},{wch:14},{wch:14},{wch:9},{wch:9},{wch:9},{wch:10}];
+    XLSX.utils.book_append_sheet(wb, ws, "過往打波綜合分析");
+    XLSX.writeFile(wb, `Woodball_Career_Stats_${Date.now()}.xlsx`);
+  }
+
+  function updatePrintDates() {
+    const nowStr = new Date().toLocaleString("zh-HK");
+    document.querySelectorAll(".print-date-span").forEach(el => { el.innerText = nowStr; });
+  }
+
 </script>
 </body>
 </html>
