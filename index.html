@@ -636,6 +636,7 @@ body.light-mode .gender-tag-f { color: #be185d; }
         <!-- 同Flight同紙／雙打：揀選整組 Flight -->
         <div id="multiFlightPickerWrap">
           <select id="homeFlightSelect" onchange="onSelectHomeFlight()" style="margin-bottom: 6px;"></select>
+          <select id="homeMultiSelfSelect" class="hidden" style="margin-bottom: 6px; border-color: var(--primary);"></select>
         </div>
         <div id="homeFlightHint" style="font-size: 12px; color: var(--muted); line-height:1.45;"></div>
         <div id="homeFlightManualToggleWrap" class="hidden" style="margin-top:8px; text-align:right;">
@@ -658,6 +659,7 @@ body.light-mode .gender-tag-f { color: #be185d; }
         </div>
         <select id="ladderHomeFloorSelect" onchange="onSelectLadderHomeFloor()" style="margin-bottom: 6px;"></select>
         <select id="ladderHomeGroupSelect" onchange="onSelectLadderHomeGroup()" style="margin-bottom: 6px;"></select>
+        <select id="ladderHomeSelfSelect" style="margin-bottom: 6px; border-color: var(--primary);"></select>
         <div id="ladderHomeHint" style="font-size: 12px; color: var(--muted); line-height:1.45;"></div>
       </div>
 
@@ -4824,6 +4826,11 @@ body.light-mode .gender-tag-f { color: #be185d; }
       matchState.activeSide = matchState.firstHonourSide;
     } else if (mode === "multi_stroke") {
       if (ladderPicked) {
+        const selfRaw = document.getElementById("ladderHomeSelfSelect")?.value;
+        if (selfRaw === "" || selfRaw === undefined) {
+          alert("👤 請先揀選本組邊位係你自己（或揀「純做記分員」），先唔會 Save 錯個人歷史紀錄！"); return;
+        }
+        const chosenSelfIdx = parseInt(selfRaw);
         const flLockId = ladderPicked.lockId;
         if (db) {
           const myUid = generateDeviceUUID();
@@ -4837,14 +4844,22 @@ body.light-mode .gender-tag-f { color: #be185d; }
         matchState.multiPlayers = [...ladderPicked.players];
         matchState.multiTeams = ladderPicked.players.map(() => ladderPicked.floorName);
         matchState.multiFirstStarter = 0;
-        matchState.multiSelfIdx = 0;
+        matchState.multiSelfIdx = isNaN(chosenSelfIdx) ? -1 : chosenSelfIdx;
         matchState.activeMultiIdx = 0;
       } else {
         const mpFlightPickerVisible = liveSession.isLiveEvent && !document.getElementById("flightSheetPickerBox")?.classList.contains("hidden") && !document.getElementById("multiFlightPickerWrap")?.classList.contains("hidden") && !ssManualOverrideActive;
+        let liveMpSelfIdx = null;
         if (mpFlightPickerVisible) {
           const flIdxStr = document.getElementById("homeFlightSelect")?.value;
           if (flIdxStr === "" || flIdxStr === undefined) {
             alert("請先喺上面分組表揀選你哋嗰組 Flight（或按「臨時補位手動填寫」）！"); return;
+          }
+          const selfSel = document.getElementById("homeMultiSelfSelect");
+          if (selfSel && !selfSel.classList.contains("hidden")) {
+            if (selfSel.value === "") {
+              alert("👤 請先揀選本組邊位係你自己（或揀「純做記分員」），先唔會 Save 錯個人歷史紀錄！"); return;
+            }
+            liveMpSelfIdx = parseInt(selfSel.value);
           }
           const pickedFl = (liveSession.eventMeta?.flights || [])[parseInt(flIdxStr)];
           if (pickedFl && db) {
@@ -4865,7 +4880,11 @@ body.light-mode .gender-tag-f { color: #be185d; }
         matchState.multiPlayers = Array.from({ length: mpCount }, (_, i) => (document.getElementById(`mp_p_${i}`)?.value || "").trim() || `球員 ${i + 1}`);
         matchState.multiTeams = Array.from({ length: mpCount }, (_, i) => (document.getElementById(`mp_team_${i}`)?.value || "").trim());
         matchState.multiFirstStarter = parseInt(document.getElementById("mp_firstStarter").value) || 0;
-        matchState.multiSelfIdx = Math.min(mpCount - 1, Math.max(0, parseInt(document.getElementById("mp_selfPlayerIdx")?.value) || 0));
+        if (liveMpSelfIdx !== null && !isNaN(liveMpSelfIdx)) {
+          matchState.multiSelfIdx = liveMpSelfIdx;
+        } else {
+          matchState.multiSelfIdx = Math.min(mpCount - 1, Math.max(0, parseInt(document.getElementById("mp_selfPlayerIdx")?.value) || 0));
+        }
         matchState.activeMultiIdx = matchState.multiFirstStarter;
       }
     }
@@ -5729,6 +5748,61 @@ body.light-mode .gender-tag-f { color: #be185d; }
     return { decided: false, reason: `目前比數 ${scoreA} : ${scoreB}，尚餘 ${remainingReg} 門未分勝負。` };
   }
 
+  // ========== 正式桿數賽同桿低桿決勝引擎（Albatross -3 → Eagle -2 → Birdie -1 → Par E → +1…） ==========
+  function computeUnderParCountsFromGates(gates) {
+    const counts = {};
+    (gates || []).forEach(g => {
+      if (!g || g.isPK || !g.doneA) return;
+      const st = Number(g.stA);
+      const par = Number(g.par) || 4;
+      if (!(st > 0)) return;
+      const k = String(st - par);
+      counts[k] = (counts[k] || 0) + 1;
+    });
+    return counts;
+  }
+
+  function getParticipantUnderParCounts(p) {
+    if (!p) return {};
+    if (p.summary?.underParCounts && typeof p.summary.underParCounts === "object" && Object.keys(p.summary.underParCounts).length > 0) {
+      return p.summary.underParCounts;
+    }
+    return computeUnderParCountsFromGates(p.gates || []);
+  }
+
+  function mergeCountbackMaps(mapsList) {
+    const out = {};
+    (mapsList || []).forEach(m => {
+      if (!m || typeof m !== "object") return;
+      Object.entries(m).forEach(([k, v]) => {
+        const n = Number(v) || 0;
+        if (n > 0) out[k] = (out[k] || 0) + n;
+      });
+    });
+    return out;
+  }
+
+  // 回傳 <0 代表 a 勝、>0 代表 b 勝、0 代表全部低桿分佈完全相同（真正平桿需 3m 罰球）
+  function compareStrokeCountback(mapA, mapB) {
+    const a = mapA || {}, b = mapB || {};
+    const diffs = new Set([...Object.keys(a), ...Object.keys(b)].map(Number).filter(n => !isNaN(n)));
+    const sorted = [...diffs].sort((x, y) => x - y);
+    for (let i = 0; i < sorted.length; i++) {
+      const k = String(sorted[i]);
+      const cA = Number(a[k]) || 0;
+      const cB = Number(b[k]) || 0;
+      if (cA !== cB) return cB - cA;
+    }
+    return 0;
+  }
+
+  function formatCountbackSummary(map) {
+    if (!map || typeof map !== "object") return "";
+    const keys = Object.keys(map).map(Number).filter(n => !isNaN(n) && n <= 0 && (Number(map[String(n)]) || 0) > 0).sort((a, b) => a - b);
+    const parts = keys.map(d => `${d === 0 ? "E" : d}×${map[String(d)]}`);
+    return parts.slice(0, 4).join("・");
+  }
+
   function computeSinglePlayerMetrics(gateList, getShotsFn, isCompletedFn) {
     let totalStrokes = 0, completedPar = 0, completedCount = 0, oaSuccess = 0, oaDenom = 0, girSuccess = 0, girDenom = 0, totalGatingStrokes = 0, gatingGateDenom = 0;
     let stgSum = 0, stgDenom = 0, setBallCount = 0;
@@ -5782,8 +5856,19 @@ body.light-mode .gender-tag-f { color: #be185d; }
       }
     });
 
+    const underParCounts = {};
+    gateList.forEach(g => {
+      if (!isCompletedFn(g)) return;
+      const st = getGateNetStrokes(getShotsFn(g));
+      if (st > 0) {
+        const k = String(st - (Number(g.par) || 4));
+        underParCounts[k] = (underParCounts[k] || 0) + 1;
+      }
+    });
+
     return {
       totalStrokes, completedPar, toPar: totalStrokes - completedPar, completedCount, totalGates: gateList.length,
+      underParCounts,
       oaPct: oaDenom > 0 ? Math.round((oaSuccess / oaDenom) * 100) : 0,
       girPct: girDenom > 0 ? Math.round((girSuccess / girDenom) * 100) : 0,
       stg: stgDenom > 0 ? (stgSum / stgDenom).toFixed(2) : null,
@@ -7018,10 +7103,11 @@ body.light-mode .gender-tag-f { color: #be185d; }
           role: roleMap[low] || "",
           strokes: comp > 0 ? (p.summary?.totalStrokes || 0) : 0,
           toPar: comp > 0 ? (p.summary?.toPar ?? 999) : 9999,
-          completed: comp
+          completed: comp,
+          underParCounts: getParticipantUnderParCounts(p)
         };
       })
-      .sort((a, b) => ((a.completed > 0 ? 0 : 1) - (b.completed > 0 ? 0 : 1)) || (a.toPar - b.toPar) || (a.strokes - b.strokes) || a.name.localeCompare(b.name, "zh-HK"));
+      .sort((a, b) => ((a.completed > 0 ? 0 : 1) - (b.completed > 0 ? 0 : 1)) || (a.toPar - b.toPar) || (a.strokes - b.strokes) || compareStrokeCountback(a.underParCounts, b.underParCounts) || a.name.localeCompare(b.name, "zh-HK"));
 
     const seen = new Set(ranked.map(r => r.name.toLowerCase()));
     teams.forEach(t => {
@@ -7175,7 +7261,7 @@ body.light-mode .gender-tag-f { color: #be185d; }
             mode: "single_stroke",
             status: "final",
             rounds: Array(eventsList.length).fill(null),
-            summary: { totalStrokes: 0, completedPar: 0, toPar: 0, completedCount: 0, totalGates: 0 }
+            summary: { totalStrokes: 0, completedPar: 0, toPar: 0, completedCount: 0, totalGates: 0, underParCounts: {} }
           };
         }
         const rec = playerMap[low];
@@ -7189,6 +7275,7 @@ body.light-mode .gender-tag-f { color: #be185d; }
         rec.summary.toPar += (s.toPar || 0);
         rec.summary.completedCount += (s.completedCount || 0);
         rec.summary.totalGates += (s.totalGates || getEffectivePlayGateCount(ev.meta));
+        rec.summary.underParCounts = mergeCountbackMaps([rec.summary.underParCounts, getParticipantUnderParCounts(p)]);
       });
     });
 
@@ -7228,7 +7315,8 @@ body.light-mode .gender-tag-f { color: #be185d; }
       (b.rounds.filter(Boolean).length - a.rounds.filter(Boolean).length) ||
       (b.summary.completedCount - a.summary.completedCount) ||
       (a.summary.toPar - b.summary.toPar) ||
-      (a.summary.totalStrokes - b.summary.totalStrokes)
+      (a.summary.totalStrokes - b.summary.totalStrokes) ||
+      compareStrokeCountback(a.summary.underParCounts, b.summary.underParCounts)
     );
     let html = `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
       <strong style="color:var(--primary);">✅ 已合併 ${eventIds.join(" ＋ ")}（共 ${totalGateLabel} 門）</strong>
@@ -7260,7 +7348,8 @@ body.light-mode .gender-tag-f { color: #be185d; }
       (b.rounds.filter(Boolean).length - a.rounds.filter(Boolean).length) ||
       (b.summary.completedCount - a.summary.completedCount) ||
       (a.summary.toPar - b.summary.toPar) ||
-      (a.summary.totalStrokes - b.summary.totalStrokes)
+      (a.summary.totalStrokes - b.summary.totalStrokes) ||
+      compareStrokeCountback(a.summary.underParCounts, b.summary.underParCounts)
     );
     const indRows = [
       [`跨賽合併個人總榜 (${eventIds.join(" + ")})`], [],
@@ -7653,7 +7742,13 @@ body.light-mode .gender-tag-f { color: #be185d; }
       ? meta.rrFixtures.map(fx => participantsObj[fx.matchId] ? { key: fx.matchId, fx, ...participantsObj[fx.matchId] } : { key: fx.matchId, fx, title: `第${fx.cycle}循環 R${fx.round}：${fx.teamA} vs ${fx.teamB}`, mode: meta.eventMode, status: "pending", summary: { fwScoreA: 0, fwScoreB: 0, completedCount: 0, totalGates: meta.pars.length } })
       : keys.map(k => ({ key: k, ...participantsObj[k] })).sort((a, b) => {
           if (a.mode?.includes("fairway")) return ((b.summary?.fwScoreA||0)-(b.summary?.fwScoreB||0)) - ((a.summary?.fwScoreA||0)-(a.summary?.fwScoreB||0));
-          return (a.summary?.toPar ?? 999) - (b.summary?.toPar ?? 999);
+          const aComp = a.summary?.completedCount || 0, bComp = b.summary?.completedCount || 0;
+          if ((aComp > 0) !== (bComp > 0)) return aComp > 0 ? -1 : 1;
+          const tpDiff = (a.summary?.toPar ?? 999) - (b.summary?.toPar ?? 999);
+          if (tpDiff !== 0) return tpDiff;
+          const stDiff = (a.summary?.totalStrokes ?? 9999) - (b.summary?.totalStrokes ?? 9999);
+          if (stDiff !== 0) return stDiff;
+          return compareStrokeCountback(getParticipantUnderParCounts(a), getParticipantUnderParCounts(b));
         });
 
     // Build filter chips (All / Anomalies / Teams)
@@ -7696,13 +7791,20 @@ body.light-mode .gender-tag-f { color: #be185d; }
       else if (!isFw && item.status !== "pending") { const tp = s.toPar || 0; midCol = tp === 0 ? "E" : (tp > 0 ? `+${tp}` : `${tp}`); }
       const stBadge = item.status === "final" ? `<span class="status-pill status-final">已鎖定</span>` : (item.status === "pending" ? `<span class="status-pill status-pending">未開賽</span>` : `<span class="status-pill status-live">進行中</span>`);
       const teamSub = item.teamName ? ` <span style="font-size:10.5px; color:var(--wood); font-weight:800;">[${escapeHtml(item.teamName)}]</span>` : "";
+      const prevIt = idx > 0 ? list[idx - 1] : null, nextIt = idx + 1 < list.length ? list[idx + 1] : null;
+      const sharesStrokeTie = !isFw && (s.completedCount || 0) > 0 && (
+        (prevIt && !prevIt.mode?.includes("fairway") && (prevIt.summary?.completedCount || 0) > 0 && prevIt.summary?.toPar === s.toPar && prevIt.summary?.totalStrokes === s.totalStrokes) ||
+        (nextIt && !nextIt.mode?.includes("fairway") && (nextIt.summary?.completedCount || 0) > 0 && nextIt.summary?.toPar === s.toPar && nextIt.summary?.totalStrokes === s.totalStrokes)
+      );
+      const cbTxt = sharesStrokeTie ? formatCountbackSummary(getParticipantUnderParCounts(item)) : "";
+      const cbSub = cbTxt ? `<div style="font-size:10px; color:var(--primary); font-weight:700; margin-top:1px;">🏅 低桿：${escapeHtml(cbTxt)}</div>` : "";
       const anoms = getParticipantAnomalies(item, meta);
       const anomHtml = anoms.map(a => `<span class="anomaly-badge ${a.severe ? '' : 'warn'}">${a.text}</span>`).join("");
       const safeKey = escapeJsStr(item.key);
       const rowAttrs = item.status === "pending"
         ? `style="border-bottom:1px solid var(--border);"`
         : `onclick="openTileDetail('${safeKey}')" style="border-bottom:1px solid var(--border); cursor:pointer;"`;
-      rHtml += `<tr ${rowAttrs}><td style="padding:8px 4px; font-weight:800;">${firstCol}</td><td style="text-align:left; padding:8px 6px; font-weight:700;">${escapeHtml(item.title)}${teamSub}${anomHtml ? '<div style="margin-top:2px;">' + anomHtml + '</div>' : ''}</td><td style="color:var(--muted);">${s.completedCount||0}/${totalG}門</td><td style="font-weight:800;">${scoreText}</td><td style="font-weight:800; color:var(--primary);">${midCol}</td><td>${stBadge}</td></tr>`;
+      rHtml += `<tr ${rowAttrs}><td style="padding:8px 4px; font-weight:800;">${firstCol}</td><td style="text-align:left; padding:8px 6px; font-weight:700;">${escapeHtml(item.title)}${teamSub}${cbSub}${anomHtml ? '<div style="margin-top:2px;">' + anomHtml + '</div>' : ''}</td><td style="color:var(--muted);">${s.completedCount||0}/${totalG}門</td><td style="font-weight:800;">${scoreText}</td><td style="font-weight:800; color:var(--primary);">${midCol}</td><td>${stBadge}</td></tr>`;
     });
     rankDiv.innerHTML = rHtml + `</table>`;
 
@@ -8267,7 +8369,8 @@ body.light-mode .gender-tag-f { color: #be185d; }
 
   function buildCompactDetailSnapshot(playedGates) {
     const mpMode = isMultiMode();
-    const selfIdx = mpMode ? Math.min(Math.max(0, matchState.multiSelfIdx || 0), Math.max(0, (matchState.multiPlayers || []).length - 1)) : 0;
+    const rawSelf = typeof matchState.multiSelfIdx === "number" ? matchState.multiSelfIdx : 0;
+    const selfIdx = mpMode ? (rawSelf < 0 ? -1 : Math.min(rawSelf, Math.max(0, (matchState.multiPlayers || []).length - 1))) : 0;
     const allPlayersSummary = mpMode
       ? (matchState.multiPlayers || []).map((nm, pIdx) => ({
           name: nm || `球員 ${pIdx + 1}`,
@@ -8313,12 +8416,14 @@ body.light-mode .gender-tag-f { color: #be185d; }
     const playedGates = (matchState.gates || []).filter(g => (g.shotsA && g.shotsA.length > 0) || (g.shotsB && g.shotsB.length > 0) || g.winner !== null || (Array.isArray(g.multiShots) && g.multiShots.some(arr => arr && arr.length > 0)));
     if (playedGates.length === 0) return;
 
-    // 只佔用 1 個紀錄配額；同Flight同紙同時完整保存全組 2–8 人分紙，並以所選「自己」作個人綜合平均
+    // 只佔用 1 個紀錄配額；同Flight同紙同時完整保存全組 2–8 人分紙，並以所選「自己」作個人綜合平均（純記分員則不計入個人綜合數據）
     const summary = computeMetricsSummary();
-    const selfIdx = isMultiMode() ? Math.min(Math.max(0, matchState.multiSelfIdx || 0), Math.max(0, (matchState.multiPlayers || []).length - 1)) : 0;
-    const selfName = isMultiMode() ? (matchState.multiPlayers[selfIdx] || `球員 ${selfIdx + 1}`) : "";
+    const rawSelf = typeof matchState.multiSelfIdx === "number" ? matchState.multiSelfIdx : 0;
+    const selfIdx = isMultiMode() ? (rawSelf < 0 ? -1 : Math.min(rawSelf, Math.max(0, (matchState.multiPlayers || []).length - 1))) : 0;
+    const isScorerOnly = isMultiMode() && selfIdx < 0;
+    const selfName = isMultiMode() ? (isScorerOnly ? "📋 純記分員" : (matchState.multiPlayers[selfIdx] || `球員 ${selfIdx + 1}`)) : "";
     const recordTitle = isMultiMode()
-      ? `${selfName}（同Flight ${matchState.multiPlayers.length} 人分紙）`
+      ? (isScorerOnly ? `📋 純記分（同Flight ${matchState.multiPlayers.length} 人分紙）` : `${selfName}（同Flight ${matchState.multiPlayers.length} 人分紙）`)
       : getParticipantDisplayTitle();
     const rawFirstTs = matchState.sessionTs
       || playedGates[0]?.shotsA?.[0]?.timestamp
@@ -8340,6 +8445,7 @@ body.light-mode .gender-tag-f { color: #be185d; }
       courseName: courseConfig.name || "練習場地",
       title: recordTitle,
       mode: matchState.mode,
+      excludeFromPersonalStats: isScorerOnly,
       summary,
       gatesCount: playedGates.length,
       detailSnapshot: buildCompactDetailSnapshot(playedGates)
@@ -8643,12 +8749,13 @@ body.light-mode .gender-tag-f { color: #be185d; }
       return true;
     });
 
-    const roundCount = filtered.length;
+    const statsEligible = filtered.filter(r => !r.excludeFromPersonalStats);
+    const roundCount = statsEligible.length;
     let totalGates = 0, strokeRounds = 0, sumStrokes = 0, sumToPar = 0, sumOA = 0, sumGIR = 0, sumAGS = 0, agsCount = 0;
     let sumSTG = 0, stgCount = 0, sumSetBall = 0;
     let sumOB = 0, sumOBLeft = 0, sumOBStraight = 0, sumOBRight = 0;
 
-    filtered.forEach(r => {
+    statsEligible.forEach(r => {
       const s = r.summary || {};
       totalGates += (s.completedCount || r.gatesCount || 0);
       sumOA += (s.oaPct || 0);
@@ -8673,7 +8780,7 @@ body.light-mode .gender-tag-f { color: #be185d; }
     document.getElementById("histTotalGates").innerText = `累積完成 ${totalGates} 門`;
 
     if (strokeRounds > 0 && totalGates > 0) {
-      const avgGate = (sumStrokes / Math.max(1, filtered.filter(r => !r.mode?.includes("fairway")).reduce((a, b) => a + (b.summary?.completedCount || 0), 0))).toFixed(2);
+      const avgGate = (sumStrokes / Math.max(1, statsEligible.filter(r => !r.mode?.includes("fairway")).reduce((a, b) => a + (b.summary?.completedCount || 0), 0))).toFixed(2);
       const avgTP = (sumToPar / strokeRounds).toFixed(1);
       document.getElementById("histAvgPerGate").innerText = `${avgGate} 桿/門`;
       document.getElementById("histAvgToPar").innerText = `場均 To Par: ${avgTP > 0 ? '+' + avgTP : avgTP}`;
@@ -8760,7 +8867,7 @@ body.light-mode .gender-tag-f { color: #be185d; }
     const mpBox = document.getElementById("hdMultiPickerBox");
     if (snap && snap.mode === "multi_stroke" && Array.isArray(snap.multiPlayers) && snap.multiPlayers.length > 0) {
       mpBox.classList.remove("hidden");
-      const initIdx = Math.min(Math.max(0, snap.selfIdx || 0), snap.multiPlayers.length - 1);
+      const initIdx = (typeof snap.selfIdx === "number" && snap.selfIdx >= 0) ? Math.min(snap.selfIdx, snap.multiPlayers.length - 1) : 0;
       renderHistoryDetailView(rec, initIdx);
     } else {
       mpBox.classList.add("hidden");
@@ -8801,7 +8908,7 @@ body.light-mode .gender-tag-f { color: #be185d; }
         const tpStr = tp === 0 ? "E" : (tp > 0 ? `+${tp}` : `${tp}`);
         const tpCls = tp <= 0 ? "tp-good" : "tp-over";
         const isActive = i === mpIdx;
-        const selfBadge = i === (snap.selfIdx || 0) ? " (自己)" : "";
+        const selfBadge = (typeof snap.selfIdx === "number" && snap.selfIdx >= 0 && i === snap.selfIdx) ? " (自己)" : "";
         return `<div class="sheet-cell-card multi-hero-card ${isActive ? 'active-card' : ''}" onclick="renderHistoryDetailView(activeHistoryDetailRecord, ${i})">
           <div class="hero-card-top">
             <span class="hero-card-name">${escapeHtml(pName)}${selfBadge}</span>
@@ -9301,6 +9408,7 @@ body.light-mode .gender-tag-f { color: #be185d; }
         toPar: p.summary?.toPar ?? 999,
         completedCount: p.summary?.completedCount || 0,
         totalGates: p.summary?.totalGates || 8,
+        underParCounts: getParticipantUnderParCounts(p),
         status: p.status || "live"
       };
     });
@@ -9317,6 +9425,7 @@ body.light-mode .gender-tag-f { color: #be185d; }
           toPar: sc ? sc.toPar : 9999,
           completedCount: sc ? sc.completedCount : 0,
           totalGates: sc ? sc.totalGates : 8,
+          underParCounts: sc ? (sc.underParCounts || {}) : {},
           status: sc ? sc.status : "pending"
         };
       });
@@ -9331,6 +9440,8 @@ body.light-mode .gender-tag-f { color: #be185d; }
           }
           if (a.strokes !== b.strokes) return a.strokes - b.strokes;
           if (a.toPar !== b.toPar) return a.toPar - b.toPar;
+          const cb = compareStrokeCountback(a.underParCounts, b.underParCounts);
+          if (cb !== 0) return cb;
         }
         if (overrideArr) {
           const ia = overrideArr.indexOf(a.name), ib = overrideArr.indexOf(b.name);
@@ -9345,9 +9456,12 @@ body.light-mode .gender-tag-f { color: #be185d; }
         let move = "stay";
         if (upCnt > 0 && rankIdx < upCnt) move = "up";
         else if (downCnt > 0 && rankIdx >= total - downCnt) move = "down";
-        const tiedWithNext = rankIdx + 1 < total && row.completedCount > 0 && rows[rankIdx + 1].completedCount > 0 && row.completedCount === rows[rankIdx + 1].completedCount && row.strokes === rows[rankIdx + 1].strokes;
-        const tiedWithPrev = rankIdx > 0 && row.completedCount > 0 && rows[rankIdx - 1].completedCount > 0 && row.completedCount === rows[rankIdx - 1].completedCount && row.strokes === rows[rankIdx - 1].strokes;
-        return { ...row, rank: rankIdx + 1, move, tiedWithPrev, tiedWithNext, isTied: tiedWithNext || tiedWithPrev };
+        const sameStrokesNext = rankIdx + 1 < total && row.completedCount > 0 && rows[rankIdx + 1].completedCount > 0 && row.completedCount === rows[rankIdx + 1].completedCount && row.strokes === rows[rankIdx + 1].strokes;
+        const sameStrokesPrev = rankIdx > 0 && row.completedCount > 0 && rows[rankIdx - 1].completedCount > 0 && row.completedCount === rows[rankIdx - 1].completedCount && row.strokes === rows[rankIdx - 1].strokes;
+        const tiedWithNext = sameStrokesNext && compareStrokeCountback(row.underParCounts, rows[rankIdx + 1].underParCounts) === 0;
+        const tiedWithPrev = sameStrokesPrev && compareStrokeCountback(row.underParCounts, rows[rankIdx - 1].underParCounts) === 0;
+        const brokenByCountback = (sameStrokesNext && !tiedWithNext) || (sameStrokesPrev && !tiedWithPrev);
+        return { ...row, rank: rankIdx + 1, move, tiedWithPrev, tiedWithNext, isTied: tiedWithNext || tiedWithPrev, brokenByCountback };
       });
     });
   }
@@ -9418,6 +9532,18 @@ body.light-mode .gender-tag-f { color: #be185d; }
   function onSelectLadderHomeGroup() {
     const picked = getSelectedLadderSubGroup();
     const hint = document.getElementById("ladderHomeHint");
+    const selfSel = document.getElementById("ladderHomeSelfSelect");
+    if (selfSel) {
+      if (!picked || !picked.players?.length) {
+        selfSel.innerHTML = `<option value="">👤 邊位係你自己？</option>`;
+      } else {
+        const prev = selfSel.value;
+        selfSel.innerHTML = `<option value="">👤 本組邊位係你自己？（請揀選，免 Save 錯紀錄）</option>` +
+          picked.players.map((nm, i) => `<option value="${i}">👤 我係：${escapeHtml(nm)}</option>`).join("") +
+          `<option value="-1">📋 我純做記分員（唔計入我個人綜合數據）</option>`;
+        if (prev !== "" && [...selfSel.options].some(o => o.value === prev)) selfSel.value = prev;
+      }
+    }
     if (!hint) return;
     if (!picked) { hint.innerText = ""; return; }
     const effG = getEffectivePlayGateCount(courseConfig);
@@ -9550,13 +9676,17 @@ body.light-mode .gender-tag-f { color: #be185d; }
         const tieBtns = (rNum === curRoundNum && row.isTied)
           ? `<button type="button" class="mini-toggle-btn" style="padding:1px 5px; font-size:10px;" onclick="adminLadderReorderTie(${rNum},${fIdx},'${safeNm}',-1)" ${!row.tiedWithPrev ? 'disabled' : ''}>⬆️</button><button type="button" class="mini-toggle-btn" style="padding:1px 5px; font-size:10px;" onclick="adminLadderReorderTie(${rNum},${fIdx},'${safeNm}',1)" ${!row.tiedWithNext ? 'disabled' : ''}>⬇️</button>`
           : "";
-        return `<tr style="border-bottom:1px solid var(--border);"><td style="padding:6px 4px; font-weight:800;">#${row.rank}</td><td style="text-align:left; padding:6px 5px; font-weight:800;">${escapeHtml(row.name)}${row.isTied ? ' <small style="color:var(--warning);">平桿</small>' : ''}</td><td>${stTxt}</td><td>${mvPill} ${tieBtns}</td></tr>`;
+        const cbDesc = (row.brokenByCountback || row.isTied) ? formatCountbackSummary(row.underParCounts) : "";
+        const cbBadge = row.isTied
+          ? ` <small style="color:var(--warning); font-weight:800;">⚠️ 完全平桿(需3m罰球)${cbDesc ? ' [' + escapeHtml(cbDesc) + ']' : ''}</small>`
+          : (row.brokenByCountback && cbDesc ? ` <small style="color:var(--primary); font-weight:700;">🏅 低桿決勝(${escapeHtml(cbDesc)})</small>` : "");
+        return `<tr style="border-bottom:1px solid var(--border);"><td style="padding:6px 4px; font-weight:800;">#${row.rank}</td><td style="text-align:left; padding:6px 5px; font-weight:800;">${escapeHtml(row.name)}${cbBadge}</td><td>${stTxt}</td><td>${mvPill} ${tieBtns}</td></tr>`;
       }).join("") : `<tr><td colspan="4" style="padding:8px; color:var(--muted);">本層暫未分配球員</td></tr>`;
 
       return `<div class="org-item-card" style="border-color:var(--wood); margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
           <strong style="font-size:14px; color:var(--primary);">🪜 ${escapeHtml(fl.name)} <span style="font-size:11.5px; color:var(--muted); font-weight:600;">(${rows.length} 人 · ${ruleSub})</span></strong>
-          ${hasTie ? `<span class="status-pill status-live">⚠️ 有平桿：可用 ⬆️/⬇️ 微調名次</span>` : ""}
+          ${hasTie ? `<span class="status-pill status-live">⚠️ 完全平桿：請打 3m 罰球後用 ⬆️/⬇️ 調名次</span>` : ""}
         </div>
         <table style="width:100%; border-collapse:collapse; text-align:center; font-size:12.5px;">
           <tr style="background:var(--card-inner); color:var(--muted);"><th style="padding:5px 3px;">#</th><th style="text-align:left; padding:5px;">球員</th><th>本輪桿數</th><th>升降判定</th></tr>
@@ -10422,8 +10552,8 @@ body.light-mode .gender-tag-f { color: #be185d; }
       single_stroke: ["📋 隊伍與分組表 (Single Stroke)", "🏅 1. 隊伍與隊員", "📋 2. 分組表 (Flight)"],
       multi_stroke: ["📋 隊伍與同組分紙 (同Flight同紙)", "🏅 1. 隊伍與隊員", "📋 2. 分組表 (Flight)"],
       double_stroke: ["👥 雙打組合與分組表 (Double Stroke)", "👥 1. 雙打組合", "📋 2. 雙打 Flight"],
-      single_fairway: ["⚔️ 單打球道賽名單與淘汰表", "👤 1. 參賽球員", "⚔️ 2. 淘汰對賽表"],
-      double_fairway: ["🛡️ 雙打球道賽組合與淘汰表", "👥 1. 雙打組合", "🛡️ 2. 淘汰／循環對賽表"],
+      single_fairway: ["⚔️ 單打球道賽名單與賽程表", "👤 1. 參賽球員", "⚔️ 2. 淘汰／循環賽程"],
+      double_fairway: ["🛡️ 雙打球道賽組合與賽程表", "👥 1. 雙打組合", "🛡️ 2. 淘汰／循環賽程"],
       team_fairway: ["🏆 Team Fairway 隊伍與排陣編輯器", "🏅 1. 隊伍與隊員", "🛡️ 2. 淘汰／循環與排陣"],
       ladder: ["🪜 升降機賽制名單與樓層編輯器", "👤 1. 參賽名單", "🪜 2. 樓層與升降規則"]
     };
@@ -11278,7 +11408,29 @@ body.light-mode .gender-tag-f { color: #be185d; }
     `).join("");
   }
 
-  // ========== Tab 2 (Single Fairway / Double Fairway): 淘汰賽程編輯器（無循環賽！） ==========
+  // ========== Tab 2 (Single Fairway / Double Fairway): 淘汰賽 ＋ 單／雙循環編輯器 ==========
+  let rosterFwRrEditorRound = "R1";
+  let rosterFwRrSummaryOpen = true;
+
+  function setRosterFwRrEditorRound(rk) {
+    rosterFwRrEditorRound = rk || "R1";
+    renderRosterFwMatchesPane();
+  }
+  function toggleRosterFwRrSummary() {
+    rosterFwRrSummaryOpen = !rosterFwRrSummaryOpen;
+    renderRosterFwMatchesPane();
+  }
+  function rosterSwapRrEntrantOrder(srcIdx, dstIdx) {
+    if (isNaN(srcIdx) || isNaN(dstIdx) || srcIdx === dstIdx) return;
+    const isDouble = rosterEditorCtx.eventMode === "double_fairway";
+    const arr = isDouble ? (rosterEditorCtx.data.pairs || []) : (rosterEditorCtx.data.singlePlayers || []);
+    if (srcIdx < 0 || dstIdx < 0 || srcIdx >= arr.length || dstIdx >= arr.length) return;
+    const tmp = arr[srcIdx]; arr[srcIdx] = arr[dstIdx]; arr[dstIdx] = tmp;
+    rosterEditorCtx.data.fwMatches = generateFairwayBracketMatches(
+      arr, rosterEditorCtx.eventMode, rosterEditorCtx.structure || "single_rr", false, false, {}
+    );
+    renderRosterFwMatchesPane();
+  }
   function toggleFwAutoGenPanel() { fwAutoGenOpen = !fwAutoGenOpen; renderRosterFwMatchesPane(); }
   function onFwAutoGenFieldChange() {
     fwAutoGenCfg.structure = document.getElementById("fwGenStructure")?.value || "single_elim";
@@ -11289,16 +11441,30 @@ body.light-mode .gender-tag-f { color: #be185d; }
   }
   function executeFwAutoGenerate(forceRandom = false) {
     const isDouble = rosterEditorCtx.eventMode === "double_fairway";
-    const entrants = isDouble ? (rosterEditorCtx.data.pairs || []) : (rosterEditorCtx.data.singlePlayers || []);
+    let entrants = isDouble ? (rosterEditorCtx.data.pairs || []) : (rosterEditorCtx.data.singlePlayers || []);
     if (entrants.length < 2) { alert(isDouble ? "請先去第 1 頁加最少 2 對雙打組合！" : "請先去第 1 頁加最少 2 位參賽選手！"); return; }
     const struct = forceRandom ? (rosterEditorCtx.structure || fwAutoGenCfg.structure) : fwAutoGenCfg.structure;
     if (struct === "double_elim" && entrants.length < 4) { alert("❌ 雙淘汰賽最少需要 4 個單位！"); return; }
-    if (!forceRandom && (rosterEditorCtx.data.fwMatches || []).length > 0 && !confirm("確定重新生成淘汰對賽表嗎？")) return;
+    if (!forceRandom && (rosterEditorCtx.data.fwMatches || []).length > 0 && !confirm("確定重新生成對賽表嗎？")) return;
     rosterEditorCtx.structure = struct;
     const useRand = forceRandom ? true : (fwAutoGenCfg.randomDraw !== false);
-    rosterEditorCtx.data.fwMatches = generateFairwayBracketMatches(
-      entrants, rosterEditorCtx.eventMode, struct, fwAutoGenCfg.includeThird, useRand, rosterEditorCtx.data.singleSeeds || {}
-    );
+    const isRR = struct === "single_rr" || struct === "double_rr";
+    if (isRR) {
+      if (useRand) {
+        const shuffled = shuffleArrayFisherYates(entrants);
+        if (isDouble) rosterEditorCtx.data.pairs = shuffled;
+        else rosterEditorCtx.data.singlePlayers = shuffled;
+        entrants = shuffled;
+      }
+      rosterEditorCtx.data.fwMatches = generateFairwayBracketMatches(
+        entrants, rosterEditorCtx.eventMode, struct, false, false, {}
+      );
+      rosterFwRrEditorRound = "R1";
+    } else {
+      rosterEditorCtx.data.fwMatches = generateFairwayBracketMatches(
+        entrants, rosterEditorCtx.eventMode, struct, fwAutoGenCfg.includeThird, useRand, rosterEditorCtx.data.singleSeeds || {}
+      );
+    }
     fwAutoGenOpen = false;
     renderRosterFwMatchesPane();
   }
@@ -11344,6 +11510,10 @@ body.light-mode .gender-tag-f { color: #be185d; }
     const estCount = estimateTfMatchCount(labels.length, fwAutoGenCfg.structure, fwAutoGenCfg.includeThird);
     const deBlocked = fwAutoGenCfg.structure === "double_elim" && labels.length < 4;
 
+    const isRrStruct = rosterEditorCtx.structure === "single_rr" || rosterEditorCtx.structure === "double_rr";
+    const isGenRr = fwAutoGenCfg.structure === "single_rr" || fwAutoGenCfg.structure === "double_rr";
+    const totalRoundsEst = labels.length >= 2 ? ((labels.length % 2 === 1 ? labels.length : labels.length - 1) * (fwAutoGenCfg.structure === "double_rr" ? 2 : 1)) : 0;
+
     let genHtml = "";
     if (fwAutoGenOpen) {
       genHtml = `<div class="sub-panel" style="margin-top:8px; margin-bottom:0; border-color:var(--wood);">
@@ -11363,22 +11533,23 @@ body.light-mode .gender-tag-f { color: #be185d; }
         ` : `<input type="checkbox" id="fwGenIncludeThird" class="hidden" ${fwAutoGenCfg.includeThird ? 'checked' : ''} />`}
         <label style="display:flex; align-items:flex-start; gap:7px; cursor:pointer; font-size:12px; color:var(--text); margin-bottom:8px; line-height:1.4;">
           <input type="checkbox" id="fwGenRandomDraw" ${fwAutoGenCfg.randomDraw !== false ? 'checked' : ''} onchange="onFwAutoGenFieldChange()" style="width:auto; margin:2px 0 0;" />
-          <span>🎲 <strong>隨機抽籤（⭐ 種子優先輪空直入＋上下半區錯開）</strong><br><span style="font-size:11px; color:var(--muted);">取消勾選則嚴格跟第 1 頁名單順序排位</span></span>
+          <span>🎲 <strong>${isGenRr ? "隨機抽籤決定 #1–#" + labels.length + " 籤號（影響每輪對手與輪空次序）" : "隨機抽籤（⭐ 種子優先輪空直入＋上下半區錯開）"}</strong><br><span style="font-size:11px; color:var(--muted);">取消勾選則嚴格跟第 1 頁名單順序排位</span></span>
         </label>
         <div style="font-size:12px; margin-bottom:8px; color:${deBlocked ? 'var(--danger)' : 'var(--primary)'}; font-weight:800;">
-          ${deBlocked ? `⚠️ 唔夠 4 ${unitTxt}打唔到雙淘汰！請先加名單或改用單淘汰。` : (labels.length < 2 ? `⚠️ 請先去第 1 頁加最少 2 ${unitTxt}。` : `📊 目前 ${labels.length} ${unitTxt} → 將自動生成 ${estCount} 場對決`)}
+          ${deBlocked ? `⚠️ 唔夠 4 ${unitTxt}打唔到雙淘汰！請先加名單或改用單淘汰。` : (labels.length < 2 ? `⚠️ 請先去第 1 頁加最少 2 ${unitTxt}。` : `📊 目前 ${labels.length} ${unitTxt} → 將自動生成 ${estCount} 場對決${isGenRr ? `（共 ${totalRoundsEst} 輪${labels.length % 2 === 1 ? "・每輪 1 位輪空" : "・零輪空"}）` : ""}`)}
         </div>
         <button type="button" class="btn btn-primary" style="padding:8px; font-size:12.5px;" ${deBlocked || labels.length < 2 ? 'disabled' : ''} onclick="executeFwAutoGenerate(false)">✅ 確認生成全部 ${estCount} 場對決</button>
       </div>`;
     }
 
+    const redrawBtnLabel = isRrStruct ? "🎲 重新隨機抽籤號（自動重排全部輪次）" : "🎲 重新隨機抽籤（⭐ 種子維持輪空位）";
     tb.innerHTML = `<div class="two-col-actions">
-      <button type="button" class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="toggleFwAutoGenPanel()">🔄 自動生成淘汰表</button>
+      <button type="button" class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="toggleFwAutoGenPanel()">🔄 自動生成賽程表</button>
       <button type="button" class="btn btn-primary" style="padding:8px; font-size:12px;" onclick="rosterFwAddManualMatch()">+ 手動加一場</button>
-    </div>${matches.length > 0 && labels.length >= 2 ? `<button type="button" class="btn btn-ghost" style="margin-top:6px; padding:7px; font-size:12px; border-color:var(--wood); color:var(--wood);" onclick="executeFwAutoGenerate(true)">🎲 重新隨機抽籤（⭐ 種子維持輪空位）</button>` : ""}${genHtml}`;
+    </div>${matches.length > 0 && labels.length >= 2 ? `<button type="button" class="btn btn-ghost" style="margin-top:6px; padding:7px; font-size:12px; border-color:var(--wood); color:var(--wood);" onclick="executeFwAutoGenerate(true)">${redrawBtnLabel}</button>` : ""}${genHtml}`;
 
     if (matches.length === 0) {
-      box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有對賽表。去第 1 頁入好名單，再撳左上角「🔄 按名單自動生成淘汰表」就搞掂！</div>`;
+      box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有對賽表。去第 1 頁入好名單，再撳左上角「🔄 自動生成賽程表」揀淘汰賽或單／雙循環就搞掂！</div>`;
       return;
     }
 
@@ -11391,8 +11562,98 @@ body.light-mode .gender-tag-f { color: #be185d; }
       }).join("");
     };
 
-    const isRrStruct = rosterEditorCtx.structure === "single_rr" || rosterEditorCtx.structure === "double_rr";
-    const previewTreeHtml = isRrStruct ? `<div class="info-callout" style="font-size:11.5px; margin-bottom:8px;">🔄 <strong>${rosterEditorCtx.structure === "double_rr" ? "雙循環賽程" : "單循環賽程"}（共 ${matches.length} 場）</strong>：已按標準輪轉法編排，奇數人數每輪自動輪空 1 位、零重複對陣！</div>` : buildEditorBracketPreviewHtml(
+    if (isRrStruct) {
+      // 1. #1-#N 籤位拖拉排位列（拖拉即時重排整套輪次零重複）
+      const numByLabel = {};
+      labels.forEach((nm, i) => { numByLabel[nm] = i + 1; });
+      const hasOddBye = labels.length % 2 === 1;
+      const seedOrderHtml = `<div class="sub-panel" style="padding:9px; margin-bottom:8px; border-color:var(--primary);">
+        <div style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:5px;">🔢 籤號排位（#1–#${labels.length}・按住 ⠿ 拖拉調換籤號即自動更新全部輪次）</div>
+        <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">${hasOddBye ? "💡 奇數人數：#1 於 R1 輪空、#2 於 R2 輪空… 依此類推，保證每人剛好輪空 1 輪！" : "💡 偶數人數：全部輪次零輪空，拖拉即可微調首輪配對！"}</div>
+        <div style="display:flex; flex-wrap:wrap; gap:5px;">
+          ${labels.map((nm, i) => `<span class="swap-chip" data-dnd-rr-slot="${i}" style="padding:4px 7px; font-size:11.5px; cursor:default;"><span class="dnd-handle" data-dnd-handle="rr-order" data-ridx="${i}" data-label="#${i+1} ${escapeHtml(nm)}" title="按住拖拉調換籤號">⠿</span><strong style="color:var(--wood); margin-right:3px;">#${i + 1}</strong>${escapeHtml(nm)}</span>`).join("")}
+        </div>
+      </div>`;
+
+      // 2. Group matches by round key (R1, R2... or C2-R1...)
+      const roundsList = [];
+      const roundMap = {};
+      matches.forEach((m, idx) => {
+        const rk = (m.cycle && m.cycle > 1) ? `C${m.cycle}-R${m.round}` : `R${m.round}`;
+        if (!roundMap[rk]) {
+          roundMap[rk] = { key: rk, label: (m.cycle && m.cycle > 1) ? `第${m.cycle}循環 R${m.round}` : `第 ${m.round} 輪 (R${m.round})`, bye: m.byeEntrant || "", items: [] };
+          roundsList.push(roundMap[rk]);
+        }
+        if (!roundMap[rk].bye && m.byeEntrant) roundMap[rk].bye = m.byeEntrant;
+        roundMap[rk].items.push({ m, idx });
+      });
+
+      // 3. PDF-style compact Round + BYE overview table
+      const summaryRowsHtml = roundsList.map(rObj => {
+        const pairsTxt = rObj.items.map(({ m }) => {
+          const nA = numByLabel[m.labelA] ? `#${numByLabel[m.labelA]}` : "";
+          const nB = numByLabel[m.labelB] ? `#${numByLabel[m.labelB]}` : "";
+          const titleTip = `${m.labelA} vs ${m.labelB}`;
+          return `<span title="${escapeHtml(titleTip)}" style="display:inline-block; background:var(--card); border:1px solid var(--border); border-radius:5px; padding:1px 5px; margin:1px 2px; font-size:10.5px; font-weight:700;">${nA ? `${nA}v${nB}` : `${escapeHtml(m.labelA)} v ${escapeHtml(m.labelB)}`}</span>`;
+        }).join("");
+        const byeCell = hasOddBye
+          ? `<td style="color:var(--wood); font-weight:800; background:rgba(200,138,69,0.1);">${rObj.bye ? `☕ ${numByLabel[rObj.bye] ? '#' + numByLabel[rObj.bye] + ' ' : ''}${escapeHtml(rObj.bye)}` : "—"}</td>`
+          : "";
+        const isActiveRow = rosterFwRrEditorRound === rObj.key;
+        return `<tr onclick="setRosterFwRrEditorRound('${rObj.key}')" style="cursor:pointer; ${isActiveRow ? 'background:var(--primary-soft);' : ''}">
+          <td style="font-weight:900; color:${isActiveRow ? 'var(--primary)' : 'var(--text)'};">${rObj.key}</td>
+          <td style="text-align:left; white-space:normal; line-height:1.6;">${pairsTxt}</td>
+          ${byeCell}
+        </tr>`;
+      }).join("");
+
+      const summaryTableHtml = `<div class="sub-panel" style="padding:9px; margin-bottom:8px; border-color:var(--wood);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:${rosterFwRrSummaryOpen ? '6px' : '0'};">
+          <strong style="font-size:12px; color:var(--wood);">📅 ${rosterEditorCtx.structure === "double_rr" ? "雙循環" : "單循環"}輪次與輪空總覽（${roundsList.length} 輪・共 ${matches.length} 場・撳任何一輪即時展開）</strong>
+          <button type="button" class="mini-toggle-btn" onclick="toggleRosterFwRrSummary()">${rosterFwRrSummaryOpen ? "🔼 收起" : "📋 展開總表"}</button>
+        </div>
+        ${rosterFwRrSummaryOpen ? `<div style="overflow-x:auto; max-height:230px; overflow-y:auto;"><table class="cross-table" style="font-size:11px;"><thead><tr><th>輪次</th><th style="text-align:left;">本輪對戰配對（對應上面 #1–#${labels.length}）</th>${hasOddBye ? "<th>☕ 輪空</th>" : ""}</tr></thead><tbody>${summaryRowsHtml}</tbody></table></div>` : ""}
+      </div>`;
+
+      // 4. Round Filter Tabs + Selected Round Match Cards
+      if (rosterFwRrEditorRound !== "ALL" && !roundMap[rosterFwRrEditorRound]) {
+        rosterFwRrEditorRound = roundsList[0]?.key || "ALL";
+      }
+      const tabsHtml = `<div class="filter-chip-row" style="margin-bottom:8px;">
+        ${roundsList.map(rObj => `<button type="button" class="filter-chip ${rosterFwRrEditorRound === rObj.key ? 'active' : ''}" onclick="setRosterFwRrEditorRound('${rObj.key}')">${rObj.key}${rObj.bye ? '·休' + escapeHtml(rObj.bye.slice(0, 4)) : ''}</button>`).join("")}
+        <button type="button" class="filter-chip ${rosterFwRrEditorRound === 'ALL' ? 'active' : ''}" onclick="setRosterFwRrEditorRound('ALL')">全部 (${matches.length})</button>
+      </div>`;
+
+      const activeRoundObj = rosterFwRrEditorRound !== "ALL" ? roundMap[rosterFwRrEditorRound] : null;
+      const roundHeaderBanner = activeRoundObj
+        ? `<div class="info-callout" style="font-size:12px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <strong>📅 ${escapeHtml(activeRoundObj.label)}（共 ${activeRoundObj.items.length} 場）</strong>
+            <span style="color:var(--wood); font-weight:900;">${activeRoundObj.bye ? `☕ 本輪輪空：${numByLabel[activeRoundObj.bye] ? '#' + numByLabel[activeRoundObj.bye] + ' ' : ''}${escapeHtml(activeRoundObj.bye)}` : "✅ 本輪全員上陣（零輪空）"}</span>
+          </div>`
+        : "";
+
+      const visibleEntries = activeRoundObj
+        ? activeRoundObj.items
+        : matches.map((m, idx) => ({ m, idx }));
+
+      const cardsHtml = visibleEntries.map(({ m, idx }) => `
+        <div class="org-item-card" style="border-color:var(--wood);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="wood-pill">${escapeHtml(m.roundName)}</span>
+            <button type="button" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="rosterFwRemoveMatch(${idx})">刪場</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <select onchange="rosterFwSetMatchSide(${idx},'A',this.value)" style="margin-bottom:0; padding:6px; font-size:12px; font-weight:800; flex:1;">${optsHtml(m.labelA, m.labelB)}</select>
+            <span style="font-weight:900; color:var(--wood); font-size:12px;">VS</span>
+            <select onchange="rosterFwSetMatchSide(${idx},'B',this.value)" style="margin-bottom:0; padding:6px; font-size:12px; font-weight:800; flex:1;">${optsHtml(m.labelB, m.labelA)}</select>
+          </div>
+        </div>`).join("");
+
+      box.innerHTML = seedOrderHtml + summaryTableHtml + tabsHtml + roundHeaderBanner + cardsHtml;
+      return;
+    }
+
+    const previewTreeHtml = buildEditorBracketPreviewHtml(
       matches.map((m, idx) => ({
         id: m.matchId, roundName: m.roundName || `第 ${idx + 1} 場`, round: m.round || 1,
         labelA: m.labelA || "待定", labelB: m.labelB || "待定",
@@ -12000,6 +12261,15 @@ body.light-mode .gender-tag-f { color: #be185d; }
         const tSel = document.getElementById(`mp_team_${i}`); if (tSel && p.team) tSel.value = p.team;
       });
       syncMultiStarterOptions();
+      const homeSelfSel = document.getElementById("homeMultiSelfSelect");
+      if (homeSelfSel) {
+        homeSelfSel.classList.remove("hidden");
+        const prevSelf = homeSelfSel.value;
+        homeSelfSel.innerHTML = `<option value="">👤 本組邊位係你自己？（請揀選，免 Save 錯紀錄）</option>` +
+          matchState.multiPlayers.map((nm, i) => `<option value="${i}">👤 我係：${escapeHtml(nm)}</option>`).join("") +
+          `<option value="-1">📋 我純做記分員（唔計入我個人綜合數據）</option>`;
+        if (prevSelf !== "" && [...homeSelfSel.options].some(o => o.value === prevSelf)) homeSelfSel.value = prevSelf;
+      }
       const flLockId = fl.id || ("FL_" + idxStr);
       const lock = liveFlightLocks[flLockId];
       const myUid = generateDeviceUUID();
@@ -12868,6 +13138,7 @@ body.light-mode .gender-tag-f { color: #be185d; }
     if (!el) return null;
     if (kind === "team-member") return el.closest("[data-dnd-team-card]");
     if (kind === "flight-player") return el.closest("[data-dnd-flight-chip]") || el.closest("[data-dnd-flight-card]");
+    if (kind === "rr-order") return el.closest("[data-dnd-rr-slot]");
     if (kind === "bracket-slot") {
       const slot = el.closest("[data-dnd-bracket-slot]");
       if (slot && (slot.getAttribute("data-dnd-bracket-slot") || "").startsWith(bmode + ":")) return slot;
@@ -12909,7 +13180,8 @@ body.light-mode .gender-tag-f { color: #be185d; }
       pidx: parseInt(handle.getAttribute("data-pidx")),
       bmode: handle.getAttribute("data-bmode") || "",
       bidx: parseInt(handle.getAttribute("data-bidx")),
-      bside: handle.getAttribute("data-bside") || ""
+      bside: handle.getAttribute("data-bside") || "",
+      ridx: parseInt(handle.getAttribute("data-ridx"))
     };
   }, { passive: false });
 
@@ -12942,6 +13214,9 @@ body.light-mode .gender-tag-f { color: #be185d; }
         const df = parseInt(target.getAttribute("data-dnd-flight-card"));
         if (!isNaN(df)) rosterFlightDragSwapOrMove(dnd.fidx, dnd.pidx, df, null);
       }
+    } else if (dnd.kind === "rr-order") {
+      const dstR = parseInt(target.getAttribute("data-dnd-rr-slot"));
+      if (!isNaN(dstR)) rosterSwapRrEntrantOrder(dnd.ridx, dstR);
     } else if (dnd.kind === "bracket-slot") {
       const sAttr = target.getAttribute("data-dnd-bracket-slot") || "";
       const parts = sAttr.split(":");
