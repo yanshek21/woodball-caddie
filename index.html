@@ -401,6 +401,12 @@
     .drawer-nav-item .dn-icon { font-size: 19px; flex-shrink: 0; }
     .drawer-nav-item .dn-title { font-size: 14px; font-weight: 800; display: block; }
     .drawer-nav-item .dn-sub { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
+    /* Unified Touch + Mouse Drag & Drop (⠿ 手柄防誤觸捲動) */
+    .dnd-handle { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; color: var(--muted); font-size: 14px; font-weight: 900; padding: 2px 5px 2px 1px; display: inline-flex; align-items: center; line-height: 1; flex-shrink: 0; }
+    .dnd-handle:active { cursor: grabbing; color: var(--primary); }
+    .dnd-dragging { opacity: 0.36 !important; }
+    .dnd-drop-hover { outline: 2.5px dashed var(--primary) !important; background: var(--primary-soft) !important; border-color: var(--primary) !important; }
+    .dnd-ghost-pill { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; background: var(--card); color: var(--primary); border: 2px solid var(--primary); border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 900; box-shadow: 0 10px 26px rgba(0,0,0,0.45); transform: translate(-50%, -50%) scale(1.05); white-space: nowrap; max-width: 78vw; overflow: hidden; text-overflow: ellipsis; }
     .sig-pad-wrap { position: relative; background: #ffffff; border: 1.5px dashed #94a3b8; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
     .sig-canvas { width: 100%; height: 115px; display: block; touch-action: none; cursor: crosshair; }
     .sig-watermark { position: absolute; left: 10px; bottom: 6px; font-size: 10.5px; color: #94a3b8; pointer-events: none; font-weight: 700; }
@@ -992,7 +998,7 @@
             <input type="text" id="adminOrgId" placeholder="例如：CUHKWB" style="text-transform: uppercase;" />
           </div>
           <div>
-            <label>賽會管理員密碼</label>
+            <div style="display:flex; justify-content:space-between; align-items:center;"><label>賽會管理員密碼</label><button type="button" style="background:none;border:none;color:var(--accent);font-size:11px;font-weight:700;cursor:pointer;padding:0;margin-bottom:6px;" onclick="openForgotPwdModal()">❓ 忘記密碼？</button></div>
             <div class="pwd-wrap">
               <input type="password" id="adminMasterKey" placeholder="輸入自訂管理密碼" />
               <button type="button" class="eye-btn" onclick="togglePwdVisibility('adminMasterKey', this)">👁️</button>
@@ -1001,7 +1007,7 @@
         </div>
 
         <div>
-          <label>賽事代碼（自訂英文字母／數字・憑代碼或掃 QR 即睇榜）</label>
+          <label>賽事代碼（自訂英文字母／數字・免設看板密碼，憑代碼或掃 QR 即睇榜）</label>
           <input type="text" id="adminEventId" placeholder="例如：HKBU2026" style="text-transform: uppercase;" />
         </div>
 
@@ -1707,20 +1713,23 @@
       </div>
 
       <div id="superAdminContent" class="hidden">
-        <div class="coach-tip" style="margin-bottom:10px; font-size:12px;">
-          💡 總管理員專屬權限：批准／停用帳號、重設密碼、查看各帳號入會日期，並可隨時切換「👤 個人帳戶 (6/50)」與「🏫 院校帳戶 (不限・年度清洗)」。
+        <div class="two-col-actions" style="margin-bottom:10px;">
+          <button type="button" id="saTabBtn-orgs" class="btn btn-primary" style="padding:9px; font-size:12.5px;" onclick="switchSuperAdminTab('orgs')">📋 帳號審批管理</button>
+          <button type="button" id="saTabBtn-cleanup" class="btn btn-ghost" style="padding:9px; font-size:12.5px; border-color:var(--danger); color:var(--danger);" onclick="switchSuperAdminTab('cleanup')">🧹 按日期大清洗</button>
         </div>
 
-        <!-- 總管理員專屬：按日期分項清洗工具（可分別清洗過往紀錄／舊實時賽事，永不動帳號及名單資料庫） -->
-        <div class="sub-panel" style="border-color: var(--danger); margin-bottom: 12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; cursor:pointer;" onclick="toggleSaCleanupPanel()">
-            <strong style="font-size:13px; color:var(--danger);">🧹 按日期紀錄大清洗（總管理員專用）</strong>
-            <button type="button" id="saCleanupToggleBtn" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation();toggleSaCleanupPanel()">展開工具</button>
+        <div id="saPane-orgs">
+          <div class="coach-tip" style="margin-bottom:10px; font-size:12px;">
+            💡 總管理員專屬權限：批准／停用帳號、重設密碼、查看各帳號入會日期，並可隨時切換「👤 個人帳戶 (6/50)」與「🏫 院校帳戶 (不限・年度清洗)」。
           </div>
+          <div id="superAdminOrgList">讀取中...</div>
+        </div>
 
-          <div id="saCleanupBody" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+        <div id="saPane-cleanup" class="hidden">
+          <div class="sub-panel" style="border-color: var(--danger); margin-bottom: 0;">
+            <strong style="font-size:13px; color:var(--danger); display:block; margin-bottom:6px;">🧹 按日期分項清洗工具（永不動帳號及名單資料庫）</strong>
             <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px; line-height:1.45;">
-              清除<strong>早於截止日期</strong>嘅舊資料（永唔影響帳號本身及「📚 名單資料庫」）。先按預覽核對筆數，確認先刪！
+              清除<strong>早於截止日期</strong>嘅舊資料。先按預覽核對筆數，確認無誤先刪除！
             </div>
 
             <label style="font-size:11.5px;">1. 清洗對象</label>
@@ -1756,8 +1765,71 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
 
-        <div id="superAdminOrgList">讀取中...</div>
+  <!-- 10b. 忘記密碼自助重設彈窗（核對帳號 ID ＋ 登記聯絡電話即可重設，免批核） -->
+  <div id="forgotPwdModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+        <h3 style="color: var(--accent);">🔑 忘記密碼・自助重設</h3>
+        <button type="button" class="btn btn-ghost" style="width:auto; padding: 5px 10px; font-size: 12px;" onclick="closeForgotPwdModal()">✕</button>
+      </div>
+      <div class="info-callout" style="font-size:12px; line-height:1.5;">
+        只需核對你<strong>帳號 ID</strong> 及申請時填寫嘅<strong>聯絡電話</strong>，核對成功即可即場重設新密碼（無需審批）。
+      </div>
+
+      <div id="fpStep1Box">
+        <label>帳號 ID *</label>
+        <input type="text" id="fpOrgId" placeholder="例如：CUHKWB" style="text-transform: uppercase;" />
+        <label>申請時登記嘅聯絡電話 *</label>
+        <input type="text" id="fpPhone" placeholder="例如：91234567（會自動忽略空格或 -）" onkeydown="if(event.key==='Enter'){event.preventDefault();verifyForgotPwdIdentity();}" />
+        <button type="button" class="btn btn-accent" onclick="verifyForgotPwdIdentity()">✅ 核對身分並重設密碼</button>
+      </div>
+
+      <div id="fpStep2Box" class="hidden">
+        <div class="coach-tip" style="margin-bottom:10px; font-size:12.5px;" id="fpVerifiedBanner">✅ 身分已核對！請設定新密碼：</div>
+        <label>新密碼（至少 4 位數）*</label>
+        <div class="pwd-wrap">
+          <input type="password" id="fpNewPwd1" placeholder="輸入新密碼" />
+          <button type="button" class="eye-btn" onclick="togglePwdVisibility('fpNewPwd1', this)">👁️</button>
+        </div>
+        <label>再輸入一次確認新密碼 *</label>
+        <div class="pwd-wrap">
+          <input type="password" id="fpNewPwd2" placeholder="再次輸入新密碼" onkeydown="if(event.key==='Enter'){event.preventDefault();submitForgotPwdReset();}" />
+          <button type="button" class="eye-btn" onclick="togglePwdVisibility('fpNewPwd2', this)">👁️</button>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="submitForgotPwdReset()">💾 確認重設新密碼</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10c. 已登入帳號更改密碼彈窗 -->
+  <div id="changePwdModal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+        <h3 style="color: var(--primary);">🔑 更改帳號密碼</h3>
+        <button type="button" class="btn btn-ghost" style="width:auto; padding: 5px 10px; font-size: 12px;" onclick="closeChangePwdModal()">✕</button>
+      </div>
+      <label>目前舊密碼 *</label>
+      <div class="pwd-wrap">
+        <input type="password" id="cpOldPwd" placeholder="輸入目前密碼" />
+        <button type="button" class="eye-btn" onclick="togglePwdVisibility('cpOldPwd', this)">👁️</button>
+      </div>
+      <label>新密碼（至少 4 位數）*</label>
+      <div class="pwd-wrap">
+        <input type="password" id="cpNewPwd1" placeholder="輸入新密碼" />
+        <button type="button" class="eye-btn" onclick="togglePwdVisibility('cpNewPwd1', this)">👁️</button>
+      </div>
+      <label>確認新密碼 *</label>
+      <div class="pwd-wrap">
+        <input type="password" id="cpNewPwd2" placeholder="再次輸入新密碼" onkeydown="if(event.key==='Enter'){event.preventDefault();submitChangePassword();}" />
+        <button type="button" class="eye-btn" onclick="togglePwdVisibility('cpNewPwd2', this)">👁️</button>
+      </div>
+      <div class="action-stack">
+        <button type="button" class="btn btn-primary" onclick="submitChangePassword()">💾 儲存新密碼</button>
+        <button type="button" class="btn btn-ghost" onclick="closeChangePwdModal()">取消</button>
       </div>
     </div>
   </div>
@@ -1790,14 +1862,27 @@
           </div>
         </div>
         <button class="btn btn-primary" style="font-size:13.5px;" onclick="loginAccountPortal()">🔓 登入帳號</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12px;">
+          <button type="button" class="home-subtle-link" style="color:var(--accent);" onclick="openForgotPwdModal()">❓ 忘記密碼？自助重設</button>
+          <button type="button" class="home-subtle-link" style="color:var(--wood);" onclick="openOrgRegisterModal()">📝 申請新帳號</button>
+        </div>
       </div>
 
-      <div id="accLoggedHeader" class="coach-tip hidden" style="margin-bottom: 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <div>
-          <div style="font-size:12px; font-weight:800; color:var(--primary);">✅ 已登入帳號：<span id="accActiveOrgLabel">-</span></div>
-          <div style="font-size:11.5px; color:var(--muted);" id="accQuotaLabel">名下實時賽事：0 / 6 個</div>
+      <div id="accLoggedHeader" class="coach-tip hidden" style="margin-bottom: 12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="min-width:0;">
+            <div style="font-size:12px; font-weight:800; color:var(--primary);">✅ 已登入帳號：<span id="accActiveOrgLabel">-</span></div>
+            <div style="font-size:11.5px; color:var(--muted);" id="accQuotaLabel">名下實時賽事：0 / 6 個</div>
+          </div>
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <button type="button" id="accChangePwdBtn" class="btn btn-ghost" style="width:auto; padding:6px 9px; font-size:11.5px; border-color:var(--accent); color:var(--accent);" onclick="openChangePwdModal()">🔑 改密碼</button>
+            <button type="button" class="btn btn-ghost" style="width:auto; padding:6px 9px; font-size:11.5px;" onclick="logoutAccountPortal()">登出</button>
+          </div>
         </div>
-        <button class="btn btn-ghost" style="width:auto; padding:6px 10px; font-size:11.5px;" onclick="logoutAccountPortal()">登出</button>
+        <div id="accSuperAdminShortcutBar" class="hidden" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); display:flex; gap:6px;">
+          <button type="button" class="btn btn-warning" style="padding:7px; font-size:12px;" onclick="openSuperAdminDirectFromAccount('orgs')">👑 帳號審批中心</button>
+          <button type="button" class="btn btn-danger" style="padding:7px; font-size:12px;" onclick="openSuperAdminDirectFromAccount('cleanup')">🧹 按日期大清洗</button>
+        </div>
       </div>
 
       <div class="two-col-actions" style="margin-bottom: 12px;">
@@ -2400,6 +2485,7 @@
   }
   function closeSuperAdminModal() {
     if (superAdminOrgRef) { superAdminOrgRef.off(); superAdminOrgRef = null; }
+    resetSaCleanupPreview();
     document.getElementById("superAdminModal").classList.add("hidden");
   }
 
@@ -2410,6 +2496,7 @@
     document.getElementById("superAdminContent").classList.remove("hidden");
     setSaCleanupPresetDays(365);
     resetSaCleanupPreview();
+    switchSuperAdminTab("orgs");
     if (superAdminOrgRef) superAdminOrgRef.off();
     superAdminOrgRef = db.ref("organizers");
     superAdminOrgRef.on("value", async snap => {
@@ -2484,13 +2571,145 @@
   let cachedSuperAdminOrgs = {};
   let pendingSaCleanupPlan = null;
 
-  function toggleSaCleanupPanel() {
-    const body = document.getElementById("saCleanupBody");
-    const btn = document.getElementById("saCleanupToggleBtn");
-    if (!body) return;
-    const open = body.classList.contains("hidden");
-    body.classList.toggle("hidden", !open);
-    if (btn) btn.innerText = open ? "收起工具" : "展開工具";
+  function switchSuperAdminTab(tab) {
+    const isClean = tab === "cleanup";
+    document.getElementById("saPane-orgs")?.classList.toggle("hidden", isClean);
+    document.getElementById("saPane-cleanup")?.classList.toggle("hidden", !isClean);
+    const bOrgs = document.getElementById("saTabBtn-orgs");
+    const bClean = document.getElementById("saTabBtn-cleanup");
+    if (bOrgs) bOrgs.className = isClean ? "btn btn-ghost" : "btn btn-primary";
+    if (bClean) {
+      bClean.className = isClean ? "btn btn-danger" : "btn btn-ghost";
+      bClean.style.borderColor = isClean ? "" : "var(--danger)";
+      bClean.style.color = isClean ? "" : "var(--danger)";
+    }
+  }
+
+  function openSuperAdminDirectFromAccount(defaultTab = "orgs") {
+    if (!currentAccountOrg || !(currentAccountOrg.isSuperAdmin || currentAccountOrg.orgId === "MASTER")) {
+      openSuperAdminModal();
+      return;
+    }
+    if (!db) { alert("❌ 雲端資料庫未連線"); return; }
+    document.getElementById("superAdminModal").classList.remove("hidden");
+    document.getElementById("superAdminLoginBox").classList.add("hidden");
+    document.getElementById("superAdminContent").classList.remove("hidden");
+    setSaCleanupPresetDays(365);
+    resetSaCleanupPreview();
+    switchSuperAdminTab(defaultTab);
+    if (superAdminOrgRef) superAdminOrgRef.off();
+    superAdminOrgRef = db.ref("organizers");
+    superAdminOrgRef.on("value", async snap => {
+      const orgs = snap.val() || {};
+      cachedSuperAdminOrgs = orgs;
+      const allEvents = (await db.ref("events").once("value")).val() || {};
+      populateSaCleanupScopeDropdown(orgs);
+      renderSuperAdminOrgList(orgs, allEvents);
+    });
+  }
+
+  // ========== 自助改密碼 & 忘記密碼（核對帳號 ID ＋ 登記聯絡電話，免批核） ==========
+  let verifiedForgotPwdOrgId = null;
+
+  function normalizePhoneForMatch(raw) {
+    let digits = String(raw || "").replace(/\D/g, "");
+    if (digits.length > 8 && digits.startsWith("852")) digits = digits.slice(3);
+    return digits;
+  }
+
+  function openForgotPwdModal() {
+    verifiedForgotPwdOrgId = null;
+    document.getElementById("fpStep1Box")?.classList.remove("hidden");
+    document.getElementById("fpStep2Box")?.classList.add("hidden");
+    const idInp = document.getElementById("fpOrgId");
+    if (idInp) idInp.value = (document.getElementById("accInputOrgId")?.value || document.getElementById("adminOrgId")?.value || "").trim().toUpperCase();
+    const phInp = document.getElementById("fpPhone");
+    if (phInp) phInp.value = "";
+    const p1 = document.getElementById("fpNewPwd1"), p2 = document.getElementById("fpNewPwd2");
+    if (p1) p1.value = "";
+    if (p2) p2.value = "";
+    document.getElementById("forgotPwdModal")?.classList.remove("hidden");
+  }
+
+  function closeForgotPwdModal() {
+    verifiedForgotPwdOrgId = null;
+    document.getElementById("forgotPwdModal")?.classList.add("hidden");
+  }
+
+  async function verifyForgotPwdIdentity() {
+    if (!db) { alert("❌ 雲端資料庫未連線"); return; }
+    const orgId = (document.getElementById("fpOrgId")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    const inputPhone = normalizePhoneForMatch(document.getElementById("fpPhone")?.value || "");
+    if (!orgId || !inputPhone) { alert("請輸入帳號 ID 及申請時登記嘅聯絡電話！"); return; }
+    if (orgId === "MASTER" || orgId === "SUPERADMIN") { alert("❌ 此帳號無法透過自助系統重設密碼。"); return; }
+
+    try {
+      const org = (await db.ref(`organizers/${orgId}`).once("value")).val();
+      if (!org) { alert(`❌ 找不到帳號【${orgId}】，請核對清楚帳號 ID！`); return; }
+      if (org.status === "suspended") { alert("⛔ 此帳號已被總管理員停用，無法自助重設密碼，請聯絡總管理員。"); return; }
+      const savedPhone = normalizePhoneForMatch(org.contactInfo || "");
+      if (!savedPhone || savedPhone !== inputPhone) {
+        alert("❌ 聯絡電話同登記資料不符，請核對申請時填寫嘅電話號碼！"); return;
+      }
+      verifiedForgotPwdOrgId = orgId;
+      document.getElementById("fpStep1Box")?.classList.add("hidden");
+      document.getElementById("fpStep2Box")?.classList.remove("hidden");
+      const b = document.getElementById("fpVerifiedBanner");
+      if (b) b.innerHTML = `✅ 已核對帳號 <strong>${escapeHtml(orgId)}</strong>！請即刻設定新密碼：`;
+    } catch (err) {
+      alert("❌ 核對失敗：" + err.message);
+    }
+  }
+
+  async function submitForgotPwdReset() {
+    if (!db || !verifiedForgotPwdOrgId) return;
+    const p1 = (document.getElementById("fpNewPwd1")?.value || "").trim();
+    const p2 = (document.getElementById("fpNewPwd2")?.value || "").trim();
+    if (p1.length < 4) { alert("新密碼至少需要 4 位數！"); return; }
+    if (p1 !== p2) { alert("❌ 兩次輸入嘅新密碼唔一致，請重新檢查！"); return; }
+    try {
+      await db.ref(`organizers/${verifiedForgotPwdOrgId}/password`).set(p1);
+      const doneId = verifiedForgotPwdOrgId;
+      alert(`✅ 帳號【${doneId}】新密碼已生效！而家可以用新密碼直接登入。`);
+      if (document.getElementById("accInputOrgId")) document.getElementById("accInputOrgId").value = doneId;
+      if (document.getElementById("accInputPwd")) document.getElementById("accInputPwd").value = p1;
+      closeForgotPwdModal();
+    } catch (err) {
+      alert("❌ 重設密碼失敗：" + err.message);
+    }
+  }
+
+  function openChangePwdModal() {
+    if (!currentAccountOrg || currentAccountOrg.isSuperAdmin || currentAccountOrg.orgId === "MASTER") return;
+    ["cpOldPwd", "cpNewPwd1", "cpNewPwd2"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    document.getElementById("changePwdModal")?.classList.remove("hidden");
+  }
+
+  function closeChangePwdModal() {
+    document.getElementById("changePwdModal")?.classList.add("hidden");
+  }
+
+  async function submitChangePassword() {
+    if (!db || !currentAccountOrg || currentAccountOrg.isSuperAdmin || currentAccountOrg.orgId === "MASTER") return;
+    const oldP = (document.getElementById("cpOldPwd")?.value || "").trim();
+    const new1 = (document.getElementById("cpNewPwd1")?.value || "").trim();
+    const new2 = (document.getElementById("cpNewPwd2")?.value || "").trim();
+    if (!oldP) { alert("請輸入目前舊密碼！"); return; }
+    if (new1.length < 4) { alert("新密碼至少需要 4 位數！"); return; }
+    if (new1 !== new2) { alert("❌ 兩次輸入嘅新密碼唔一致！"); return; }
+
+    try {
+      const orgId = currentAccountOrg.orgId;
+      const curPwd = (await db.ref(`organizers/${orgId}/password`).once("value")).val();
+      if (curPwd !== oldP) { alert("❌ 舊密碼錯誤，請再檢查！"); return; }
+      await db.ref(`organizers/${orgId}/password`).set(new1);
+      currentAccountOrg.password = new1;
+      try { localStorage.setItem(ACCOUNT_SESSION_KEY, JSON.stringify(currentAccountOrg)); } catch (e) {}
+      alert("✅ 密碼已成功更新！");
+      closeChangePwdModal();
+    } catch (err) {
+      alert("❌ 更改密碼失敗：" + err.message);
+    }
   }
 
   function setSaCleanupPresetDays(daysAgo) {
@@ -7311,14 +7530,21 @@
     }
   }
 
+  function syncAccountHeaderRoleButtons() {
+    const isMaster = !!(currentAccountOrg && (currentAccountOrg.orgId === "MASTER" || currentAccountOrg.isSuperAdmin));
+    document.getElementById("accChangePwdBtn")?.classList.toggle("hidden", !currentAccountOrg || isMaster);
+    document.getElementById("accSuperAdminShortcutBar")?.classList.toggle("hidden", !isMaster);
+  }
+
   function openAccountPortalModal() {
     hideAllMainViews();
     document.getElementById("view-account").classList.remove("hidden");
     updateTopBadge();
+    syncAccountHeaderRoleButtons();
     if (currentAccountOrg) {
       document.getElementById("accLoginBox").classList.add("hidden");
       document.getElementById("accLoggedHeader").classList.remove("hidden");
-      document.getElementById("accActiveOrgLabel").innerText = `${currentAccountOrg.orgName} (${currentAccountOrg.orgId})`;
+      document.getElementById("accActiveOrgLabel").innerText = `${getOrgDisplayName(currentAccountOrg)} (${currentAccountOrg.orgId})`;
       loadAccountData();
     } else {
       document.getElementById("accLoginBox").classList.remove("hidden");
@@ -7340,6 +7566,7 @@
       try { localStorage.setItem(ACCOUNT_SESSION_KEY, JSON.stringify(currentAccountOrg)); } catch (e) {}
       document.getElementById("accLoginBox").classList.add("hidden");
       document.getElementById("accLoggedHeader").classList.remove("hidden");
+      syncAccountHeaderRoleButtons();
       document.getElementById("accActiveOrgLabel").innerText = "👑 系統總管理員（全站權限・不限名額）";
       const hBtn = document.getElementById("headerLoginBtn"); if (hBtn) hBtn.innerText = "👑 總管理員";
       await loadAccountData();
@@ -7362,6 +7589,7 @@
       try { localStorage.setItem(ACCOUNT_SESSION_KEY, JSON.stringify(currentAccountOrg)); } catch (e) {}
       document.getElementById("accLoginBox").classList.add("hidden");
       document.getElementById("accLoggedHeader").classList.remove("hidden");
+      syncAccountHeaderRoleButtons();
       document.getElementById("accActiveOrgLabel").innerText = `${getOrgDisplayName(currentAccountOrg)} (${orgId}) · ${getOrgTypeLabel(currentAccountOrg)}${jDate ? ' · 入會 ' + formatJoinDateStr(jDate) : ''}`;
       const hBtn = document.getElementById("headerLoginBtn"); if (hBtn) hBtn.innerText = `${acctType === "institution" ? "🏫" : "👤"} ${orgId}`;
       await loadAccountData();
@@ -7375,6 +7603,7 @@
 
   function logoutAccountPortal() {
     currentAccountOrg = null;
+    syncAccountHeaderRoleButtons();
     try { localStorage.removeItem(ACCOUNT_SESSION_KEY); } catch (e) {}
     document.getElementById("accLoginBox").classList.remove("hidden");
     document.getElementById("accLoggedHeader").classList.add("hidden");
@@ -7416,6 +7645,8 @@
       }
     });
     myEvents.sort((a, b) => (b.meta.createdAt || 0) - (a.meta.createdAt || 0));
+    document.getElementById("accChangePwdBtn")?.classList.toggle("hidden", isMaster);
+    document.getElementById("accSuperAdminShortcutBar")?.classList.toggle("hidden", !isMaster);
     const isUnlim = isUnlimitedQuotaOrg(currentAccountOrg);
     document.getElementById("accQuotaLabel").innerText = isMaster
       ? `👑 全站實時賽事：共 ${myEvents.length} 個（總管理員不限名額）`
@@ -8619,6 +8850,7 @@
   }
 
   function closeRosterEditorModal() {
+    cleanupActiveRosterDnd();
     rosterSwapSelection = null;
     document.getElementById("rosterEditorModal").classList.add("hidden");
   }
@@ -8660,6 +8892,7 @@
   }
 
   function switchRosterEditorTab(tab) {
+    cleanupActiveRosterDnd();
     if (rosterActiveTab === "teams" && tab !== "teams") flushPendingRosterInputs();
     rosterActiveTab = tab;
     rosterSwapSelection = null;
@@ -8903,15 +9136,15 @@
       const newCnt = roles.filter(r => r === "new").length;
       const roleSummary = showRoleHint && (oldCnt || newCnt) ? ` · 舊${oldCnt}/新${newCnt}` : "";
       return `
-      <div class="org-item-card">
+      <div class="org-item-card" data-dnd-team-card="${tIdx}">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <strong style="font-size:14px; color:var(--primary);">🏅 ${escapeHtml(t.name)} <span style="font-size:11.5px; color:var(--muted); font-weight:600;">(${members.length} 人${roleSummary})</span></strong>
           <button type="button" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="rosterRemoveTeam(${tIdx})">刪除隊伍</button>
         </div>
-        ${showRoleHint && members.length > 0 ? `<div style="font-size:11px; color:var(--muted); margin-bottom:5px;">💡 直接撳每個名隔離嘅「舊人 ↻ / 新人 ↻」即可隨時微調</div>` : ""}
+        ${members.length > 0 ? `<div style="font-size:11px; color:var(--muted); margin-bottom:5px;">💡 按住 <strong>⠿</strong> 可拖人轉隊${showRoleHint ? '；撳「舊人 ↻ / 新人 ↻」微調' : ''}</div>` : ""}
         <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
           ${members.length === 0
-            ? `<span style="font-size:11.5px; color:var(--muted);">未加隊員（可用逗號一次加多人，如：陳大文, 何小宇）</span>`
+            ? `<span style="font-size:11.5px; color:var(--muted);">未加隊員（可手打、從名單資料庫抽人，或直接由其他隊拖人入嚟）</span>`
             : members.map((mem, mIdx) => {
                 const rl = roles[mIdx] || "";
                 const roleTag = showRoleHint
@@ -8919,7 +9152,7 @@
                     : (rl === "new" ? `<button type="button" class="role-tag-new" onclick="rosterToggleTeamMemberRole(${tIdx},${mIdx})" title="撳一下轉做無標">新人 ↻</button>`
                     : `<button type="button" class="role-tag-none" onclick="rosterToggleTeamMemberRole(${tIdx},${mIdx})" title="撳一下標做舊人">+舊/新</button>`))
                   : "";
-                return `<span class="swap-chip" style="padding:4px 8px; font-size:11.5px; cursor:default;">${escapeHtml(mem)} ${roleTag} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="rosterRemoveMember(${tIdx},${mIdx})">×</button></span>`;
+                return `<span class="swap-chip" style="padding:4px 8px 4px 5px; font-size:11.5px; cursor:default;"><span class="dnd-handle" data-dnd-handle="team-member" data-tidx="${tIdx}" data-midx="${mIdx}" data-label="${escapeHtml(mem)}" title="按住拖去其他隊伍">⠿</span>${escapeHtml(mem)} ${roleTag} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="rosterRemoveMember(${tIdx},${mIdx})">×</button></span>`;
               }).join("")
           }
         </div>
@@ -9272,8 +9505,8 @@
       `<option value="${i + 1}" ${curGate === i + 1 ? 'selected' : ''}>第 ${i + 1} 門開</option>`
     ).join("");
 
-    box.innerHTML = flights.map((fl, fIdx) => `
-      <div class="org-item-card">
+    box.innerHTML = `<div style="font-size:11.5px; color:var(--muted); margin-bottom:7px;">💡 按住 <strong>⠿</strong> 拖去另一位即可對調，或拖去另一組 Flight 直接轉組（亦支援原本點選對調）</div>` + flights.map((fl, fIdx) => `
+      <div class="org-item-card" data-dnd-flight-card="${fIdx}">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:5px; margin-bottom:8px;">
           <input type="text" value="${escapeHtml(fl.name)}" onchange="rosterSetFlightName(${fIdx}, this.value)" style="margin-bottom:0; padding:5px 8px; font-size:13px; font-weight:800; max-width:115px;" />
           <select onchange="rosterSetFlightStart(${fIdx}, this.value)" style="margin-bottom:0; padding:5px 6px; font-size:12px; max-width:105px;">${gateOptionsHtml(fl.startGate || 1)}</select>
@@ -9284,7 +9517,7 @@
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
           ${(fl.players || []).length === 0
-            ? `<span style="font-size:11.5px; color:var(--muted);">此組仲未有${isDS ? '組合' : '人'}，喺下面加入</span>`
+            ? `<span style="font-size:11.5px; color:var(--muted);">此組仲未有${isDS ? '組合' : '人'}，可直接由其他組拖入嚟或喺下面加入</span>`
             : fl.players.map((p, pIdx) => {
                 const isSel = rosterSwapSelection && rosterSwapSelection.fIdx === fIdx && rosterSwapSelection.pIdx === pIdx;
                 const pairSubTag = isDS && (p.role1 || p.role2)
@@ -9293,7 +9526,8 @@
                 const roleTag = pairSubTag || (p.role === "old" ? `<button type="button" class="role-tag-old" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">舊人 ↻</button>`
                   : (p.role === "new" ? `<button type="button" class="role-tag-new" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">新人 ↻</button>`
                   : `<button type="button" class="role-tag-none" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">+舊/新</button>`));
-                return `<div class="swap-chip ${isSel ? 'swap-selected' : ''}" onclick="rosterTapSwapPlayer(${fIdx},${pIdx})">
+                return `<div class="swap-chip ${isSel ? 'swap-selected' : ''}" data-dnd-flight-chip="${fIdx}:${pIdx}" onclick="rosterTapSwapPlayer(${fIdx},${pIdx})">
+                  <span class="dnd-handle" data-dnd-handle="flight-player" data-fidx="${fIdx}" data-pidx="${pIdx}" data-label="${escapeHtml(p.name)}" onclick="event.stopPropagation()" title="按住拖拉對調或轉組">⠿</span>
                   <span>${escapeHtml(p.name)}${p.team ? ' <small style="color:var(--muted);">(' + escapeHtml(p.team) + ')</small>' : ''}</span>
                   ${roleTag}
                   <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="event.stopPropagation();rosterRemovePlayerFromFlight(${fIdx},${pIdx})">×</button>
@@ -9417,19 +9651,41 @@
       }).join("");
     };
 
-    box.innerHTML = matches.map((m, idx) => `
+    const previewTreeHtml = buildEditorBracketPreviewHtml(
+      matches.map((m, idx) => ({
+        id: m.matchId, roundName: m.roundName || `第 ${idx + 1} 場`, round: m.round || 1,
+        labelA: m.labelA || "待定", labelB: m.labelB || "待定",
+        scoreA: "", scoreB: "", winnerSide: null, status: "pending",
+        srcA: m.srcA ? { fromId: m.srcA.fromMatchId, take: m.srcA.take } : null,
+        srcB: m.srcB ? { fromId: m.srcB.fromMatchId, take: m.srcB.take } : null,
+        editorIdx: idx
+      })),
+      rosterEditorCtx.structure || "single_elim",
+      "fw"
+    );
+
+    box.innerHTML = previewTreeHtml + `<div style="font-size:11.5px; color:var(--muted); margin:4px 0 7px;">💡 可直接喺上面<strong>鬼腳圖</strong>或下面場次按住 <strong>⠿</strong> 拖拉對調抽籤位，亦可用下拉微調</div>` + matches.map((m, idx) => {
+      const canDragA = !m.labelA.startsWith("待定 (");
+      const canDragB = !m.labelB.startsWith("待定 (");
+      return `
       <div class="org-item-card" style="border-color:var(--wood);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <span class="wood-pill">${escapeHtml(m.roundName)}</span>
           <button type="button" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="rosterFwRemoveMatch(${idx})">刪場</button>
         </div>
         <div style="display:flex; align-items:center; gap:5px;">
-          <select onchange="rosterFwSetMatchSide(${idx},'A',this.value)" style="margin-bottom:0; padding:6px; font-size:12px; font-weight:800;">${optsHtml(m.labelA, m.labelB)}</select>
+          <div style="flex:1; display:flex; align-items:center; gap:3px; min-width:0;" ${canDragA ? `data-dnd-bracket-slot="fw:${idx}:A"` : ""}>
+            ${canDragA ? `<span class="dnd-handle" data-dnd-handle="bracket-slot" data-bmode="fw" data-bidx="${idx}" data-bside="A" data-label="${escapeHtml(m.labelA)}" title="按住拖拉對調位置">⠿</span>` : ""}
+            <select onchange="rosterFwSetMatchSide(${idx},'A',this.value)" style="margin-bottom:0; padding:6px; font-size:12px; font-weight:800;">${optsHtml(m.labelA, m.labelB)}</select>
+          </div>
           <span style="font-weight:900; color:var(--wood); font-size:12px;">VS</span>
-          <select onchange="rosterFwSetMatchSide(${idx},'B',this.value)" style="margin-bottom:0; padding:6px; font-size:12px; font-weight:800;">${optsHtml(m.labelB, m.labelA)}</select>
+          <div style="flex:1; display:flex; align-items:center; gap:3px; min-width:0;" ${canDragB ? `data-dnd-bracket-slot="fw:${idx}:B"` : ""}>
+            ${canDragB ? `<span class="dnd-handle" data-dnd-handle="bracket-slot" data-bmode="fw" data-bidx="${idx}" data-bside="B" data-label="${escapeHtml(m.labelB)}" title="按住拖拉對調位置">⠿</span>` : ""}
+            <select onchange="rosterFwSetMatchSide(${idx},'B',this.value)" style="margin-bottom:0; padding:6px; font-size:12px; font-weight:800;">${optsHtml(m.labelB, m.labelA)}</select>
+          </div>
         </div>
-      </div>
-    `).join("");
+      </div>`;
+    }).join("");
   }
 
   // ========== Tab 2 (Team Fairway): 只保留單淘汰／雙淘汰 ＋ 先問點數 ＋ 嚴格禁止同場重複上陣 ==========
@@ -9584,7 +9840,20 @@
       return names.map(n => `<option value="${escapeHtml(n)}" ${cur === n ? 'selected' : ''}>${escapeHtml(n)}</option>`).join("");
     };
 
-    box.innerHTML = ties.map((tie, tieIdx) => {
+    const tfPreviewTreeHtml = buildEditorBracketPreviewHtml(
+      ties.map((tie, tieIdx) => ({
+        id: tie.tieId, roundName: tie.roundName || `第 ${tieIdx + 1} 場`, round: tie.round || 1,
+        labelA: tie.teamA || "待定", labelB: tie.teamB || "待定",
+        scoreA: "", scoreB: "", winnerSide: null, status: "pending",
+        srcA: tie.srcA ? { fromId: tie.srcA.fromTieId, take: tie.srcA.take } : null,
+        srcB: tie.srcB ? { fromId: tie.srcB.fromTieId, take: tie.srcB.take } : null,
+        editorIdx: tieIdx
+      })),
+      rosterEditorCtx.structure || "single_elim",
+      "tf"
+    );
+
+    box.innerHTML = tfPreviewTreeHtml + `<div style="font-size:11.5px; color:var(--muted); margin:4px 0 7px;">💡 可喺上面<strong>鬼腳圖</strong>或下面對決卡按住 <strong>⠿</strong> 拖拉對調隊伍抽籤位</div>` + ties.map((tie, tieIdx) => {
       const usedA = {}, usedB = {};
       (tie.rubbers || []).forEach((rr, ri) => {
         (rr.playersA || []).forEach((nm, si) => { if (nm) usedA[nm] = `${ri}_${si}`; });
@@ -9617,9 +9886,15 @@
           <button type="button" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="rosterTfRemoveTie(${tieIdx})">刪場</button>
         </div>
         <div style="display:flex; align-items:center; gap:5px; margin-bottom:7px;">
-          <select onchange="rosterTfSetTieTeam(${tieIdx},'A',this.value)" style="margin-bottom:0; padding:5px; font-size:12.5px; font-weight:800;">${teamOpts(tie.teamA)}</select>
+          <div style="flex:1; display:flex; align-items:center; gap:3px; min-width:0;" ${!tie.teamA.startsWith("待定 (") ? `data-dnd-bracket-slot="tf:${tieIdx}:A"` : ""}>
+            ${!tie.teamA.startsWith("待定 (") ? `<span class="dnd-handle" data-dnd-handle="bracket-slot" data-bmode="tf" data-bidx="${tieIdx}" data-bside="A" data-label="${escapeHtml(tie.teamA)}" title="按住拖拉對調隊伍">⠿</span>` : ""}
+            <select onchange="rosterTfSetTieTeam(${tieIdx},'A',this.value)" style="margin-bottom:0; padding:5px; font-size:12.5px; font-weight:800;">${teamOpts(tie.teamA)}</select>
+          </div>
           <span style="font-weight:900; color:var(--wood); font-size:12px;">VS</span>
-          <select onchange="rosterTfSetTieTeam(${tieIdx},'B',this.value)" style="margin-bottom:0; padding:5px; font-size:12.5px; font-weight:800;">${teamOpts(tie.teamB)}</select>
+          <div style="flex:1; display:flex; align-items:center; gap:3px; min-width:0;" ${!tie.teamB.startsWith("待定 (") ? `data-dnd-bracket-slot="tf:${tieIdx}:B"` : ""}>
+            ${!tie.teamB.startsWith("待定 (") ? `<span class="dnd-handle" data-dnd-handle="bracket-slot" data-bmode="tf" data-bidx="${tieIdx}" data-bside="B" data-label="${escapeHtml(tie.teamB)}" title="按住拖拉對調隊伍">⠿</span>` : ""}
+            <select onchange="rosterTfSetTieTeam(${tieIdx},'B',this.value)" style="margin-bottom:0; padding:5px; font-size:12.5px; font-weight:800;">${teamOpts(tie.teamB)}</select>
+          </div>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
           <button type="button" class="mini-toggle-btn" onclick="rosterTfApplyPreset(${tieIdx},'2s1d')">3點(2單1雙)</button>
@@ -10169,7 +10444,7 @@
     if (btn) btn.innerText = lbBracketFolded ? "🌿 展開鬼線圖" : "🌿 收起鬼線圖";
   }
 
-  function buildBracketSubtreeHtml(title, nodes, accentColor) {
+  function buildBracketSubtreeHtml(title, nodes, accentColor, editorDndMode = "") {
     if (!nodes || nodes.length === 0) return "";
     // Group by round sorted ascending
     const roundVals = [...new Set(nodes.map(n => n.round || 1))].sort((a, b) => a - b);
@@ -10254,20 +10529,25 @@
         : (m.scrollTargetId ? `onclick="document.getElementById('${escapeJsStr(m.scrollTargetId)}')?.scrollIntoView({behavior:'smooth',block:'center'})"` : "");
       const tbdA = m.labelA.startsWith("待定 (");
       const tbdB = m.labelB.startsWith("待定 (");
+      const canDragA = !!(editorDndMode && !tbdA && typeof m.editorIdx === "number");
+      const canDragB = !!(editorDndMode && !tbdB && typeof m.editorIdx === "number");
       return `<div class="${cls}" style="left:${p.x}px; top:${p.y}px; width:${cardW}px; height:${cardH}px;" ${clickAttr}>
-        <div class="bracket-slot ${m.winnerSide === 'A' ? 'is-winner' : ''} ${tbdA ? 'is-tbd' : ''}">
+        <div class="bracket-slot ${m.winnerSide === 'A' ? 'is-winner' : ''} ${tbdA ? 'is-tbd' : ''}" ${canDragA ? `data-dnd-bracket-slot="${editorDndMode}:${m.editorIdx}:A"` : ""}>
+          ${canDragA ? `<span class="dnd-handle" style="font-size:12px; padding:0 3px 0 0;" data-dnd-handle="bracket-slot" data-bmode="${editorDndMode}" data-bidx="${m.editorIdx}" data-bside="A" data-label="${escapeHtml(m.labelA)}">⠿</span>` : ""}
           <span class="bracket-slot-name" title="${escapeHtml(m.labelA)}">${m.winnerSide === 'A' ? '🏆 ' : ''}${escapeHtml(m.labelA)}</span>
-          <span class="bracket-slot-score">${escapeHtml(m.scoreA)}</span>
+          ${m.scoreA !== "" ? `<span class="bracket-slot-score">${escapeHtml(m.scoreA)}</span>` : ""}
         </div>
-        <div class="bracket-slot ${m.winnerSide === 'B' ? 'is-winner' : ''} ${tbdB ? 'is-tbd' : ''}">
+        <div class="bracket-slot ${m.winnerSide === 'B' ? 'is-winner' : ''} ${tbdB ? 'is-tbd' : ''}" ${canDragB ? `data-dnd-bracket-slot="${editorDndMode}:${m.editorIdx}:B"` : ""}>
+          ${canDragB ? `<span class="dnd-handle" style="font-size:12px; padding:0 3px 0 0;" data-dnd-handle="bracket-slot" data-bmode="${editorDndMode}" data-bidx="${m.editorIdx}" data-bside="B" data-label="${escapeHtml(m.labelB)}">⠿</span>` : ""}
           <span class="bracket-slot-name" title="${escapeHtml(m.labelB)}">${m.winnerSide === 'B' ? '🏆 ' : ''}${escapeHtml(m.labelB)}</span>
-          <span class="bracket-slot-score">${escapeHtml(m.scoreB)}</span>
+          ${m.scoreB !== "" ? `<span class="bracket-slot-score">${escapeHtml(m.scoreB)}</span>` : ""}
         </div>
       </div>`;
     }).join("");
 
+    const subHint = editorDndMode ? "左右滑動睇全線・按住 ⠿ 拖拉對調" : "左右滑動睇全線・撳格睇詳情";
     return `<div class="bracket-section-box">
-      <div class="bracket-section-title"><span>${title}</span><span style="font-size:10.5px; color:var(--muted); font-weight:600;">左右滑動睇全線・撳格睇詳情</span></div>
+      <div class="bracket-section-title"><span>${title}</span><span style="font-size:10.5px; color:var(--muted); font-weight:600;">${subHint}</span></div>
       <div class="bracket-scroll">
         <div class="bracket-canvas" style="width:${totalW}px; height:${totalH}px;">
           <svg class="bracket-svg-lines" width="${totalW}" height="${totalH}">${svgPaths.join("")}</svg>
@@ -10717,6 +10997,194 @@
       prev.innerHTML = `未簽署（選填・可請同組記分員或對手簽名核對，印落長圖同 PDF）`;
     }
   }
+
+  // ========== 編輯器內即時鬼腳圖預覽 ＋ 全 6 模式觸控／滑鼠統一拖拉引擎 ==========
+  function buildEditorBracketPreviewHtml(nodes, structure, editorDndMode) {
+    if (!Array.isArray(nodes) || nodes.length < 1) return "";
+    if (structure === "double_elim") {
+      const wbNodes = nodes.filter(n => /(_W\d+|_WB_|_GF)/i.test(n.id));
+      const lbNodes = nodes.filter(n => /(_L\d+|_LB_)/i.test(n.id));
+      const otherNodes = nodes.filter(n => !wbNodes.includes(n) && !lbNodes.includes(n));
+      return buildBracketSubtreeHtml("🌿 勝部與總決賽鬼腳圖（可拖 ⠿ 改抽籤位）", wbNodes.concat(otherNodes), "#2bb673", editorDndMode) +
+        (lbNodes.length ? buildBracketSubtreeHtml("🔥 敗部復活鬼腳圖", lbNodes, "#d99b38", editorDndMode) : "");
+    }
+    const thirdNodes = nodes.filter(n => n.id.endsWith("_3RD"));
+    const mainNodes = nodes.filter(n => !n.id.endsWith("_3RD"));
+    return buildBracketSubtreeHtml("🌿 淘汰賽程鬼腳圖預覽（可拖 ⠿ 改抽籤位）", mainNodes, "#2bb673", editorDndMode) +
+      (thirdNodes.length ? buildBracketSubtreeHtml("🥉 季軍戰", thirdNodes, "#c88a45", editorDndMode) : "");
+  }
+
+  function rosterMoveTeamMemberByDrag(srcTIdx, srcMIdx, dstTIdx) {
+    const teams = rosterEditorCtx.data.teams || [];
+    const src = teams[srcTIdx], dst = teams[dstTIdx];
+    if (!src || !dst || srcTIdx === dstTIdx) return;
+    const mem = src.members?.[srcMIdx];
+    if (!mem) return;
+    const role = src.roles?.[srcMIdx] || "";
+    if (!Array.isArray(dst.members)) dst.members = [];
+    if (!Array.isArray(dst.roles)) dst.roles = [];
+    if (dst.members.some(x => x.toLowerCase() === mem.toLowerCase())) {
+      alert(`❌ 【${mem}】已經喺【${dst.name}】入面！`); return;
+    }
+    src.members.splice(srcMIdx, 1);
+    src.roles?.splice(srcMIdx, 1);
+    dst.members.push(mem);
+    dst.roles.push(role);
+    renderRosterTab1Pane();
+  }
+
+  function rosterFlightDragSwapOrMove(srcF, srcP, dstF, dstP) {
+    const flights = rosterEditorCtx.data.flights || [];
+    const aFl = flights[srcF], bFl = flights[dstF];
+    if (!aFl || !bFl || !aFl.players?.[srcP]) return;
+    if (typeof dstP === "number" && dstP >= 0 && bFl.players?.[dstP]) {
+      if (srcF === dstF && srcP === dstP) return;
+      const tmp = aFl.players[srcP];
+      aFl.players[srcP] = bFl.players[dstP];
+      bFl.players[dstP] = tmp;
+    } else {
+      if (srcF === dstF) return;
+      if (bFl.players.length >= 8) { alert("目標組別已滿（最多 8 位）！"); return; }
+      const [moved] = aFl.players.splice(srcP, 1);
+      if (moved) bFl.players.push(moved);
+    }
+    rosterSwapSelection = null;
+    renderRosterFlightsPane();
+  }
+
+  function rosterSwapBracketSlotsByDrag(bmode, idx1, side1, idx2, side2) {
+    if (idx1 === idx2 && side1 === side2) return;
+    if (bmode === "fw") {
+      const list = rosterEditorCtx.data.fwMatches || [];
+      const m1 = list[idx1], m2 = list[idx2];
+      if (!m1 || !m2) return;
+      const lblKey1 = side1 === "A" ? "labelA" : "labelB";
+      const plKey1 = side1 === "A" ? "playersA" : "playersB";
+      const lblKey2 = side2 === "A" ? "labelA" : "labelB";
+      const plKey2 = side2 === "A" ? "playersA" : "playersB";
+      if ((m1[lblKey1] || "").startsWith("待定 (") || (m2[lblKey2] || "").startsWith("待定 (")) return;
+      const tmpLbl = m1[lblKey1], tmpPl = m1[plKey1];
+      m1[lblKey1] = m2[lblKey2]; m1[plKey1] = m2[plKey2];
+      m2[lblKey2] = tmpLbl; m2[plKey2] = tmpPl;
+      renderRosterFwMatchesPane();
+    } else if (bmode === "tf") {
+      const list = rosterEditorCtx.data.tfTies || [];
+      const t1 = list[idx1], t2 = list[idx2];
+      if (!t1 || !t2) return;
+      const k1 = side1 === "A" ? "teamA" : "teamB";
+      const k2 = side2 === "A" ? "teamA" : "teamB";
+      if ((t1[k1] || "").startsWith("待定 (") || (t2[k2] || "").startsWith("待定 (")) return;
+      const tmp = t1[k1];
+      t1[k1] = t2[k2];
+      t2[k2] = tmp;
+      // 重置受影響方點數派陣以防帶錯舊隊隊員
+      const clearSide = (tie, sd) => (tie.rubbers || []).forEach(r => {
+        if (sd === "A") r.playersA = r.type === "double_fairway" ? ["", ""] : [""];
+        else r.playersB = r.type === "double_fairway" ? ["", ""] : [""];
+      });
+      clearSide(t1, side1);
+      clearSide(t2, side2);
+      renderRosterTfTiesPane();
+    }
+  }
+
+  // 全域 Pointer Events 拖拉監聽（只對 .dnd-handle 觸發，完全不干擾手機捲動同點擊）
+  let activeRosterDnd = null;
+
+  function clearDndHoverHighlights() {
+    document.querySelectorAll(".dnd-drop-hover").forEach(el => el.classList.remove("dnd-drop-hover"));
+  }
+
+  function findDndDropTarget(clientX, clientY, kind, bmode) {
+    const el = document.elementFromPoint(clientX, clientY);
+    if (!el) return null;
+    if (kind === "team-member") return el.closest("[data-dnd-team-card]");
+    if (kind === "flight-player") return el.closest("[data-dnd-flight-chip]") || el.closest("[data-dnd-flight-card]");
+    if (kind === "bracket-slot") {
+      const slot = el.closest("[data-dnd-bracket-slot]");
+      if (slot && (slot.getAttribute("data-dnd-bracket-slot") || "").startsWith(bmode + ":")) return slot;
+    }
+    return null;
+  }
+
+  function cleanupActiveRosterDnd() {
+    if (!activeRosterDnd) return;
+    activeRosterDnd.ghost?.remove();
+    activeRosterDnd.sourceChip?.classList.remove("dnd-dragging");
+    clearDndHoverHighlights();
+    activeRosterDnd = null;
+  }
+
+  document.addEventListener("pointerdown", e => {
+    const handle = e.target?.closest?.("[data-dnd-handle]");
+    if (!handle) return;
+    if (e.button && e.button !== 0) return;
+    e.preventDefault();
+    const kind = handle.getAttribute("data-dnd-handle");
+    const label = handle.getAttribute("data-label") || "拖拉中";
+    const ghost = document.createElement("div");
+    ghost.className = "dnd-ghost-pill";
+    ghost.innerText = `⇄ ${label}`;
+    ghost.style.left = `${e.clientX}px`;
+    ghost.style.top = `${e.clientY}px`;
+    document.body.appendChild(ghost);
+    const sourceChip = handle.closest(".swap-chip, .bracket-slot");
+    sourceChip?.classList.add("dnd-dragging");
+    activeRosterDnd = {
+      kind,
+      pointerId: e.pointerId,
+      ghost,
+      sourceChip,
+      tidx: parseInt(handle.getAttribute("data-tidx")),
+      midx: parseInt(handle.getAttribute("data-midx")),
+      fidx: parseInt(handle.getAttribute("data-fidx")),
+      pidx: parseInt(handle.getAttribute("data-pidx")),
+      bmode: handle.getAttribute("data-bmode") || "",
+      bidx: parseInt(handle.getAttribute("data-bidx")),
+      bside: handle.getAttribute("data-bside") || ""
+    };
+  }, { passive: false });
+
+  document.addEventListener("pointermove", e => {
+    if (!activeRosterDnd || e.pointerId !== activeRosterDnd.pointerId) return;
+    e.preventDefault();
+    activeRosterDnd.ghost.style.left = `${e.clientX}px`;
+    activeRosterDnd.ghost.style.top = `${e.clientY}px`;
+    clearDndHoverHighlights();
+    const target = findDndDropTarget(e.clientX, e.clientY, activeRosterDnd.kind, activeRosterDnd.bmode);
+    if (target) target.classList.add("dnd-drop-hover");
+  }, { passive: false });
+
+  document.addEventListener("pointerup", e => {
+    if (!activeRosterDnd || e.pointerId !== activeRosterDnd.pointerId) return;
+    const dnd = activeRosterDnd;
+    const target = findDndDropTarget(e.clientX, e.clientY, dnd.kind, dnd.bmode);
+    cleanupActiveRosterDnd();
+    if (!target) return;
+
+    if (dnd.kind === "team-member") {
+      const dstT = parseInt(target.getAttribute("data-dnd-team-card"));
+      if (!isNaN(dstT)) rosterMoveTeamMemberByDrag(dnd.tidx, dnd.midx, dstT);
+    } else if (dnd.kind === "flight-player") {
+      const chipAttr = target.getAttribute("data-dnd-flight-chip");
+      if (chipAttr) {
+        const [df, dp] = chipAttr.split(":").map(Number);
+        rosterFlightDragSwapOrMove(dnd.fidx, dnd.pidx, df, dp);
+      } else {
+        const df = parseInt(target.getAttribute("data-dnd-flight-card"));
+        if (!isNaN(df)) rosterFlightDragSwapOrMove(dnd.fidx, dnd.pidx, df, null);
+      }
+    } else if (dnd.kind === "bracket-slot") {
+      const sAttr = target.getAttribute("data-dnd-bracket-slot") || "";
+      const parts = sAttr.split(":");
+      if (parts.length === 3 && parts[0] === dnd.bmode) {
+        rosterSwapBracketSlotsByDrag(dnd.bmode, dnd.bidx, dnd.bside, parseInt(parts[1]), parts[2]);
+      }
+    }
+  });
+
+  document.addEventListener("pointercancel", () => cleanupActiveRosterDnd());
+  window.addEventListener("blur", () => cleanupActiveRosterDnd());
 
   // ========== 帳戶解鎖橫幅 ＋ 主頁底部「名單資料庫」（雲端跨機保存，全 6 賽制隨時抽人） ==========
   let accountRosterLibrary = [];
