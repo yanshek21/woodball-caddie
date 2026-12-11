@@ -389,6 +389,18 @@
     .perk-item strong { color: var(--wood); }
     .perk-item.highlight { background: rgba(200,138,69,0.12); border: 1px solid rgba(200,138,69,0.35); border-radius: 8px; padding: 6px 8px; }
     .lib-pull-bar { background: rgba(200,138,69,0.09); border: 1px dashed var(--wood); border-radius: 10px; padding: 8px 9px; margin-bottom: 9px; }
+    /* Slide-out Left Side Drawer (☰ 可自由收縮側欄) */
+    .drawer-menu-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; cursor: pointer; flex-shrink: 0; transition: background 0.15s, border-color 0.15s; }
+    .drawer-menu-btn:active { transform: scale(0.95); }
+    .side-drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.58); z-index: 1200; opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+    .side-drawer-overlay.open { opacity: 1; pointer-events: auto; }
+    .side-drawer-panel { position: fixed; top: 0; left: 0; bottom: 0; width: 278px; max-width: 82vw; background: var(--card); border-right: 1px solid var(--border); z-index: 1201; padding: 18px 14px 24px; transform: translateX(-104%); transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); display: flex; flex-direction: column; gap: 10px; box-shadow: 8px 0 28px rgba(0,0,0,0.38); overflow-y: auto; }
+    .side-drawer-panel.open { transform: translateX(0); }
+    .drawer-nav-item { width: 100%; background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 12px 12px; color: var(--text); text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: border-color 0.15s, background 0.15s; }
+    .drawer-nav-item:active { transform: scale(0.98); }
+    .drawer-nav-item .dn-icon { font-size: 19px; flex-shrink: 0; }
+    .drawer-nav-item .dn-title { font-size: 14px; font-weight: 800; display: block; }
+    .drawer-nav-item .dn-sub { font-size: 11px; color: var(--muted); display: block; margin-top: 2px; }
     .sig-pad-wrap { position: relative; background: #ffffff; border: 1.5px dashed #94a3b8; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
     .sig-canvas { width: 100%; height: 115px; display: block; touch-action: none; cursor: crosshair; }
     .sig-watermark { position: absolute; left: 10px; bottom: 6px; font-size: 10.5px; color: #94a3b8; pointer-events: none; font-weight: 700; }
@@ -471,16 +483,51 @@
     <div style="font-size:11px; color:#64748b; margin-top:12px;">點擊畫面立即進入</div>
   </div>
 
+  <!-- 可自由收縮左側邊選單 (Side Drawer) -->
+  <div id="sideDrawerOverlay" class="side-drawer-overlay" onclick="closeSideDrawer()"></div>
+  <aside id="sideDrawerPanel" class="side-drawer-panel" aria-label="功能側邊選單">
+    <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--border);">
+      <div>
+        <div style="font-size:15px; font-weight:900; color:var(--primary); letter-spacing:0.3px;">🪵 WOODBALL CADDIE</div>
+        <div style="font-size:11px; color:var(--muted); margin-top:2px;">快捷選單與木球手冊</div>
+      </div>
+      <button type="button" class="mini-toggle-btn" style="padding:5px 9px;" onclick="closeSideDrawer()">✕</button>
+    </div>
+
+    <button type="button" class="drawer-nav-item" onclick="closeSideDrawer(); handleLogoClick();">
+      <span class="dn-icon">🏠</span>
+      <span><span class="dn-title">返回首頁</span><span class="dn-sub">選擇賽制與開賽設定</span></span>
+    </button>
+
+    <button type="button" class="drawer-nav-item" style="border-color:var(--primary);" onclick="closeSideDrawer(); showTriviaPage();">
+      <span class="dn-icon">💡</span>
+      <span><span class="dn-title">數據冷知識手冊</span><span class="dn-sub">OA% / GIR% / STG / AGS 公式詳解</span></span>
+    </button>
+
+    <button type="button" class="drawer-nav-item" onclick="closeSideDrawer(); showAdmin();">
+      <span class="dn-icon">⚙️</span>
+      <span><span class="dn-title">場地 / 建賽設定</span><span class="dn-sub">練波建場・建立實時賽事</span></span>
+    </button>
+
+    <button type="button" class="drawer-nav-item" onclick="closeSideDrawer(); openAccountPortalModal();">
+      <span class="dn-icon">📂</span>
+      <span><span class="dn-title">帳號與過往紀錄</span><span class="dn-sub">PB 榮譽櫃・進步曲線・名下賽事</span></span>
+    </button>
+  </aside>
+
   <div class="header">
-    <div class="logo" onclick="handleLogoClick()">
-      <svg viewBox="0 0 28 24" width="22" height="19" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M4,5 L7,5 L7,9 C8.2,11 8.5,14 8.5,21 L3,21 L3,14 C3,11 3.3,11 4,9 Z" fill="#d99b52" />
-        <path d="M21,5 L24,5 L24,9 C24.7,11 25,11 25,14 L25,21 L19.5,21 L19.5,14 C19.5,11 19.8,11 21,9 Z" fill="#d99b52" />
-        <rect x="3.5" y="3.5" width="21" height="2.6" rx="1.3" fill="#22c58b" />
-        <path d="M12,8 L16,8 L18,15 L10,15 Z" fill="#f3cb97" />
-        <circle cx="14" cy="19.5" r="2.6" fill="#22c58b" />
-      </svg>
-      <span>WOODBALL CADDIE</span>
+    <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+      <button type="button" class="drawer-menu-btn" onclick="openSideDrawer()" aria-label="開啟側邊選單" title="快捷選單與數據冷知識">☰</button>
+      <div class="logo" onclick="handleLogoClick()">
+        <svg viewBox="0 0 28 24" width="22" height="19" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M4,5 L7,5 L7,9 C8.2,11 8.5,14 8.5,21 L3,21 L3,14 C3,11 3.3,11 4,9 Z" fill="#d99b52" />
+          <path d="M21,5 L24,5 L24,9 C24.7,11 25,11 25,14 L25,21 L19.5,21 L19.5,14 C19.5,11 19.8,11 21,9 Z" fill="#d99b52" />
+          <rect x="3.5" y="3.5" width="21" height="2.6" rx="1.3" fill="#22c58b" />
+          <path d="M12,8 L16,8 L18,15 L10,15 Z" fill="#f3cb97" />
+          <circle cx="14" cy="19.5" r="2.6" fill="#22c58b" />
+        </svg>
+        <span>WOODBALL CADDIE</span>
+      </div>
     </div>
     <div class="header-right">
       <button class="theme-btn" id="headerLoginBtn" onclick="openAccountPortalModal()">🔑 登入帳戶</button>
@@ -663,7 +710,7 @@
     </div>
 
     <div class="card">
-      <h3 style="margin-bottom: 8px;">帳戶與木球工具</h3>
+      <h3 style="margin-bottom: 8px;">帳戶設定</h3>
 
       <!-- 未登入顯示：帳戶解鎖功能一覽（登入後自動收埋） -->
       <div id="homeAccountPerksBanner" class="account-perks-box">
@@ -706,21 +753,17 @@
         </div>
       </div>
 
-      <div class="home-tile-grid" style="margin-bottom:8px;">
-        <button type="button" class="home-tile-btn" onclick="openAccountPortalModal()">
-          <span class="ht-icon">📂</span>
-          <span class="ht-title">帳號與過往紀錄</span>
-          <span class="ht-sub">PB 榮譽櫃・進步曲線</span>
-        </button>
-        <button type="button" class="home-tile-btn" onclick="showTriviaPage()">
-          <span class="ht-icon">💡</span>
-          <span class="ht-title">數據冷知識手冊</span>
-          <span class="ht-sub">OA% / GIR% / STG / AGS</span>
-        </button>
-      </div>
+      <button type="button" class="home-tile-btn" style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;" onclick="openAccountPortalModal()">
+        <span style="display:flex; align-items:center; gap:10px;">
+          <span class="ht-icon" style="margin:0; font-size:21px;">📂</span>
+          <span>
+            <span class="ht-title">帳號與過往紀錄</span>
+            <span class="ht-sub">PB 榮譽櫃・進步曲線・管理名下賽事</span>
+          </span>
+        </span>
+        <span style="color:var(--muted); font-size:16px; font-weight:800;">›</span>
+      </button>
       <div class="home-subtle-links">
-        <button type="button" class="home-subtle-link" onclick="openLiveBoardModal()">🏆 實時看板</button>
-        <span style="color:var(--border);">|</span>
         <button type="button" class="home-subtle-link" onclick="openOrgRegisterModal()">📝 申請帳號</button>
         <span style="color:var(--border);">|</span>
         <button type="button" class="home-subtle-link" onclick="openSuperAdminModal()">👑 總管理員審批</button>
@@ -1606,12 +1649,12 @@
         • <strong>🔒 權限隔離與審批：</strong>所有帳號均須經總管理員核實開通，且只可管理自己名下建立嘅賽事；總管理員擁有全站管理、審批、調整帳戶類型與停用權力。
       </div>
 
-      <label id="regOrgNameLabel">姓名 / 隊伍名稱 *</label>
-      <input type="text" id="regOrgName" placeholder="例如：陳大文 / 浸大木球練波組" />
+      <label id="regOrgNameLabel">所屬院校 / 球會（選填）</label>
+      <input type="text" id="regOrgName" placeholder="例如：浸大木球隊（個人練波可留空）" />
 
       <div class="two-col-inputs">
         <div>
-          <label>負責人姓名 *</label>
+          <label id="regContactNameLabel">姓名 *</label>
           <input type="text" id="regContactName" placeholder="例如：李小明" />
         </div>
         <div>
@@ -1664,9 +1707,56 @@
       </div>
 
       <div id="superAdminContent" class="hidden">
-        <div class="coach-tip" style="margin-bottom:12px; font-size:12px;">
+        <div class="coach-tip" style="margin-bottom:10px; font-size:12px;">
           💡 總管理員專屬權限：批准／停用帳號、重設密碼、查看各帳號入會日期，並可隨時切換「👤 個人帳戶 (6/50)」與「🏫 院校帳戶 (不限・年度清洗)」。
         </div>
+
+        <!-- 總管理員專屬：按日期分項清洗工具（可分別清洗過往紀錄／舊實時賽事，永不動帳號及名單資料庫） -->
+        <div class="sub-panel" style="border-color: var(--danger); margin-bottom: 12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; cursor:pointer;" onclick="toggleSaCleanupPanel()">
+            <strong style="font-size:13px; color:var(--danger);">🧹 按日期紀錄大清洗（總管理員專用）</strong>
+            <button type="button" id="saCleanupToggleBtn" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="event.stopPropagation();toggleSaCleanupPanel()">展開工具</button>
+          </div>
+
+          <div id="saCleanupBody" class="hidden" style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+            <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px; line-height:1.45;">
+              清除<strong>早於截止日期</strong>嘅舊資料（永唔影響帳號本身及「📚 名單資料庫」）。先按預覽核對筆數，確認先刪！
+            </div>
+
+            <label style="font-size:11.5px;">1. 清洗對象</label>
+            <select id="saCleanupScope" onchange="resetSaCleanupPreview()" style="margin-bottom:8px; padding:7px; font-size:12.5px;">
+              <option value="institution">🏫 僅院校帳戶（預設）</option>
+              <option value="all">🌐 全部帳戶（院校＋個人）</option>
+            </select>
+
+            <label style="font-size:11.5px;">2. 截止日期（清除此日期<strong>之前</strong>嘅紀錄／賽事）</label>
+            <div style="display:flex; gap:5px; margin-bottom:8px; align-items:center;">
+              <input type="date" id="saCleanupDate" onchange="resetSaCleanupPreview()" style="margin-bottom:0; padding:7px; font-size:13px; flex:1;" />
+              <button type="button" class="mini-toggle-btn" style="padding:7px 8px; flex-shrink:0;" onclick="setSaCleanupPresetDays(365)">1 年前</button>
+              <button type="button" class="mini-toggle-btn" style="padding:7px 8px; flex-shrink:0;" onclick="setSaCleanupPresetDays(180)">半年前</button>
+            </div>
+
+            <label style="font-size:11.5px;">3. 選擇要清洗嘅項目（可單選分別清洗，亦可同時勾選）</label>
+            <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;">
+              <label style="display:flex; align-items:center; gap:7px; margin:0; cursor:pointer; font-size:12.5px; color:var(--text);">
+                <input type="checkbox" id="saCleanHistoryChk" checked onchange="resetSaCleanupPreview()" style="width:auto; margin:0;" />
+                <span>📊 過往打波紀錄（早於截止日之個人／院校戰績）</span>
+              </label>
+              <label style="display:flex; align-items:center; gap:7px; margin:0; cursor:pointer; font-size:12.5px; color:var(--text);">
+                <input type="checkbox" id="saCleanEventsChk" onchange="resetSaCleanupPreview()" style="width:auto; margin:0;" />
+                <span>🏆 舊實時賽事＋路線圖（早於截止日建立之賽事）</span>
+              </label>
+            </div>
+
+            <button type="button" class="btn btn-ghost" style="padding:9px; font-size:12.5px; border-color:var(--warning); color:var(--warning); margin-bottom:8px;" onclick="previewSuperAdminCleanup()">🔍 預覽可清洗數量</button>
+
+            <div id="saCleanupPreviewBox" class="hidden" style="background:var(--card); border:1px solid var(--danger); border-radius:9px; padding:9px 10px; font-size:12px; line-height:1.5;">
+              <div id="saCleanupPreviewText" style="margin-bottom:8px;"></div>
+              <button type="button" id="saCleanupExecBtn" class="btn btn-danger" style="padding:9px; font-size:12.5px;" onclick="executeSuperAdminCleanup()">🧹 確認永久清洗以上資料</button>
+            </div>
+          </div>
+        </div>
+
         <div id="superAdminOrgList">讀取中...</div>
       </div>
     </div>
@@ -2168,10 +2258,27 @@
     return !!(orgObj && (orgObj.isSuperAdmin || orgObj.orgId === "MASTER" || orgObj.accountType === "institution"));
   }
 
+  function openSideDrawer() {
+    document.getElementById("sideDrawerOverlay")?.classList.add("open");
+    document.getElementById("sideDrawerPanel")?.classList.add("open");
+  }
+
+  function closeSideDrawer() {
+    document.getElementById("sideDrawerOverlay")?.classList.remove("open");
+    document.getElementById("sideDrawerPanel")?.classList.remove("open");
+  }
+
   function getOrgTypeLabel(orgObj) {
     if (!orgObj) return "訪客";
     if (orgObj.isSuperAdmin || orgObj.orgId === "MASTER") return "👑 總管理員";
     return orgObj.accountType === "institution" ? "🏫 院校帳戶" : "👤 個人帳戶";
+  }
+
+  function getOrgDisplayName(orgObj) {
+    if (!orgObj) return "";
+    if (orgObj.isSuperAdmin || orgObj.orgId === "MASTER") return orgObj.orgName || "👑 系統總管理員";
+    if (orgObj.accountType === "institution") return orgObj.orgName || orgObj.contactName || orgObj.orgId;
+    return orgObj.contactName || orgObj.orgName || orgObj.orgId;
   }
 
   function formatJoinDateStr(ts) {
@@ -2189,8 +2296,10 @@
     document.getElementById("regTypeBtn-institution")?.classList.toggle("active", t === "institution");
     const lbl = document.getElementById("regOrgNameLabel");
     const inp = document.getElementById("regOrgName");
-    if (lbl) lbl.innerText = t === "institution" ? "學校 / 球會名稱 *" : "姓名 / 隊伍名稱 *";
-    if (inp) inp.placeholder = t === "institution" ? "例如：中大木球隊 / 浸大木球隊" : "例如：陳大文 / 個人練波組";
+    const cLbl = document.getElementById("regContactNameLabel");
+    if (lbl) lbl.innerText = t === "institution" ? "學校 / 球會名稱 *" : "所屬院校 / 球會（選填）";
+    if (inp) inp.placeholder = t === "institution" ? "例如：中大木球隊 / 浸大木球隊" : "例如：浸大木球隊（個人練波可留空）";
+    if (cLbl) cLbl.innerText = t === "institution" ? "負責人姓名 *" : "姓名 *";
   }
 
   async function verifyOrganizerForCreation(orgIdRaw, pwdRaw) {
@@ -2260,7 +2369,9 @@
     const pwd = document.getElementById("regOrgPassword").value.trim();
     const agreed = document.getElementById("regAgreeRules").checked;
 
-    if (!orgName || !contactName || !contactInfo) { alert("請填寫完整的名稱、負責人姓名及聯絡方法！"); return; }
+    const finalOrgName = orgName || contactName;
+    if (accountType === "institution" && !orgName) { alert("院校帳戶必須填寫「學校 / 球會名稱」！"); return; }
+    if (!contactName || !contactInfo) { alert("請填寫完整的姓名及聯絡電話！"); return; }
     if (!orgId || orgId.length < 3 || orgId === "MASTER" || orgId === "SUPERADMIN") { alert("請輸入至少 3 個英文字母或數字作為「帳號 ID」！"); return; }
     if (!pwd || pwd.length < 4) { alert("請設定至少 4 位數的自訂管理密碼！"); return; }
     if (!agreed) { alert("請先勾選同意《帳號申請與使用規則》！"); return; }
@@ -2269,11 +2380,12 @@
       if ((await db.ref(`organizers/${orgId}`).once("value")).exists()) { alert(`❌ 帳號 ID【${orgId}】已被註冊使用，請改用其他 ID！`); return; }
       const now = Date.now();
       await db.ref(`organizers/${orgId}`).set({
-        orgId, orgName, accountType, contactName, contactInfo, password: pwd,
+        orgId, orgName: finalOrgName, accountType, contactName, contactInfo, password: pwd,
         status: "pending", createdAt: now, joinedAt: null
       });
       const typeLbl = accountType === "institution" ? "🏫 院校帳戶（無限實時賽與紀錄・年度清洗）" : "👤 個人帳戶（6 實時賽 / 50 紀錄）";
-      alert(`✅ 帳號申請已送出！\n\n• 申請類型：${typeLbl}\n• 申請帳號 ID：${orgId}\n• 名稱：${orgName}\n• 目前狀態：待審批 (Pending)\n\n請聯絡系統總管理員並提供你的帳號 ID【${orgId}】以完成審批開通。`);
+      const showNm = accountType === "institution" ? finalOrgName : contactName;
+      alert(`✅ 帳號申請已送出！\n\n• 申請類型：${typeLbl}\n• 申請帳號 ID：${orgId}\n• 稱呼：${showNm}\n• 目前狀態：待審批 (Pending)\n\n請聯絡系統總管理員並提供你的帳號 ID【${orgId}】以完成審批開通。`);
       closeOrgRegisterModal();
       document.getElementById("adminOrgId").value = orgId;
     } catch (err) { alert("❌ 提交申請失敗：" + err.message); }
@@ -2296,11 +2408,15 @@
     if (!db) { alert("❌ 雲端資料庫未連線"); return; }
     document.getElementById("superAdminLoginBox").classList.add("hidden");
     document.getElementById("superAdminContent").classList.remove("hidden");
+    setSaCleanupPresetDays(365);
+    resetSaCleanupPreview();
     if (superAdminOrgRef) superAdminOrgRef.off();
     superAdminOrgRef = db.ref("organizers");
     superAdminOrgRef.on("value", async snap => {
       const orgs = snap.val() || {};
+      cachedSuperAdminOrgs = orgs;
       const allEvents = (await db.ref("events").once("value")).val() || {};
+      populateSaCleanupScopeDropdown(orgs);
       renderSuperAdminOrgList(orgs, allEvents);
     });
   }
@@ -2362,6 +2478,185 @@
     const lbl = nextType === "institution" ? "🏫 院校帳戶（無限實時賽與紀錄）" : "👤 個人帳戶（6 賽事 / 50 紀錄）";
     if (!confirm(`確定將帳號【${orgId}】調整為【${lbl}】嗎？`)) return;
     await db.ref(`organizers/${orgId}/accountType`).set(nextType);
+  }
+
+  // ========== 總管理員按日期分項清洗引擎（支援分別清洗過往紀錄／舊實時賽事） ==========
+  let cachedSuperAdminOrgs = {};
+  let pendingSaCleanupPlan = null;
+
+  function toggleSaCleanupPanel() {
+    const body = document.getElementById("saCleanupBody");
+    const btn = document.getElementById("saCleanupToggleBtn");
+    if (!body) return;
+    const open = body.classList.contains("hidden");
+    body.classList.toggle("hidden", !open);
+    if (btn) btn.innerText = open ? "收起工具" : "展開工具";
+  }
+
+  function setSaCleanupPresetDays(daysAgo) {
+    const d = new Date(Date.now() - (Math.max(1, parseInt(daysAgo) || 365) * 24 * 60 * 60 * 1000));
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const inp = document.getElementById("saCleanupDate");
+    if (inp) inp.value = `${yyyy}-${mm}-${dd}`;
+    resetSaCleanupPreview();
+  }
+
+  function resetSaCleanupPreview() {
+    pendingSaCleanupPlan = null;
+    document.getElementById("saCleanupPreviewBox")?.classList.add("hidden");
+  }
+
+  function populateSaCleanupScopeDropdown(orgsObj) {
+    const sel = document.getElementById("saCleanupScope");
+    if (!sel) return;
+    const prev = sel.value || "institution";
+    const keys = Object.keys(orgsObj || {}).sort();
+    sel.innerHTML = `<option value="institution">🏫 僅院校帳戶（預設）</option><option value="all">🌐 全部帳戶（院校＋個人）</option>` +
+      keys.map(id => {
+        const o = orgsObj[id];
+        const tag = o?.accountType === "institution" ? "🏫" : "👤";
+        const nm = o?.accountType === "institution" ? (o?.orgName || id) : (o?.contactName || o?.orgName || id);
+        return `<option value="org:${escapeHtml(id)}">${tag} 指定帳號：${escapeHtml(nm)} (${escapeHtml(id)})</option>`;
+      }).join("");
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  }
+
+  function parseCleanupCutoffMs(dateStr) {
+    const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    return new Date(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3]), 0, 0, 0, 0).getTime();
+  }
+
+  function computeSuperAdminCleanupPlan(orgsObj, allHistoryObj, allEventsObj, scopeVal, cutoffMs, cleanHistory, cleanEvents) {
+    const targetOrgIds = new Set();
+    Object.keys(orgsObj || {}).forEach(id => {
+      const o = orgsObj[id];
+      if (!o) return;
+      if (scopeVal === "institution") {
+        if (o.accountType === "institution") targetOrgIds.add(id);
+      } else if (scopeVal === "all") {
+        targetOrgIds.add(id);
+      } else if (scopeVal === `org:${id}`) {
+        targetOrgIds.add(id);
+      }
+    });
+
+    const historyTargets = []; // { orgId, recordKey }
+    const historyByOrg = {};
+    if (cleanHistory) {
+      targetOrgIds.forEach(orgId => {
+        const recMap = allHistoryObj?.[orgId] || {};
+        Object.keys(recMap).forEach(rk => {
+          const item = recMap[rk];
+          const ts = Number(item?.timestamp || 0);
+          if (ts > 0 && ts < cutoffMs) {
+            historyTargets.push({ orgId, recordKey: rk });
+            historyByOrg[orgId] = (historyByOrg[orgId] || 0) + 1;
+          }
+        });
+      });
+    }
+
+    const eventTargets = []; // { eventId, ownerOrg, name }
+    if (cleanEvents) {
+      Object.keys(allEventsObj || {}).forEach(evId => {
+        const ev = allEventsObj[evId];
+        const meta = ev?.meta;
+        if (!meta) return;
+        const owner = meta.ownerOrg || "";
+        if (!targetOrgIds.has(owner)) return;
+        const ts = Number(meta.createdAt || 0);
+        if (ts > 0 && ts < cutoffMs) {
+          eventTargets.push({ eventId: evId, ownerOrg: owner, name: meta.name || evId });
+        }
+      });
+    }
+
+    return { targetOrgIds: [...targetOrgIds], historyTargets, historyByOrg, eventTargets, cutoffMs, scopeVal, cleanHistory, cleanEvents };
+  }
+
+  async function previewSuperAdminCleanup() {
+    if (!db) { alert("❌ 雲端資料庫未連線"); return; }
+    const scopeVal = document.getElementById("saCleanupScope")?.value || "institution";
+    const dateStr = document.getElementById("saCleanupDate")?.value || "";
+    const cutoffMs = parseCleanupCutoffMs(dateStr);
+    const cleanHistory = !!document.getElementById("saCleanHistoryChk")?.checked;
+    const cleanEvents = !!document.getElementById("saCleanEventsChk")?.checked;
+
+    if (!cutoffMs) { alert("請先選擇有效的截止日期！"); return; }
+    if (!cleanHistory && !cleanEvents) { alert("請至少勾選一項要清洗嘅資料（過往打波紀錄 或 舊實時賽事）！"); return; }
+
+    try {
+      const [orgsSnap, histSnap, evSnap] = await Promise.all([
+        db.ref("organizers").once("value"),
+        cleanHistory ? db.ref("organizerHistory").once("value") : Promise.resolve({ val: () => ({}) }),
+        cleanEvents ? db.ref("events").once("value") : Promise.resolve({ val: () => ({}) })
+      ]);
+      const plan = computeSuperAdminCleanupPlan(
+        orgsSnap.val() || {},
+        histSnap.val() || {},
+        evSnap.val() || {},
+        scopeVal, cutoffMs, cleanHistory, cleanEvents
+      );
+      pendingSaCleanupPlan = plan;
+
+      const box = document.getElementById("saCleanupPreviewBox");
+      const txt = document.getElementById("saCleanupPreviewText");
+      const execBtn = document.getElementById("saCleanupExecBtn");
+      box?.classList.remove("hidden");
+
+      const hCnt = plan.historyTargets.length;
+      const eCnt = plan.eventTargets.length;
+      if (hCnt === 0 && eCnt === 0) {
+        txt.innerHTML = `<span style="color:var(--primary); font-weight:800;">✅ 檢查完成：喺 ${escapeHtml(dateStr)} 之前冇符合條件嘅舊資料需要清洗。</span>`;
+        execBtn?.classList.add("hidden");
+        return;
+      }
+
+      const orgDetail = Object.entries(plan.historyByOrg).map(([id, c]) => `${escapeHtml(id)}(${c}筆)`).join("、");
+      const evDetail = plan.eventTargets.slice(0, 6).map(e => `${escapeHtml(e.eventId)}`).join("、") + (eCnt > 6 ? ` 等共 ${eCnt} 個` : "");
+      txt.innerHTML = `<strong>⚠️ 預覽將永久刪除（早於 ${escapeHtml(dateStr)}）：</strong><br>` +
+        (cleanHistory ? `• 📊 過往打波紀錄：<strong style="color:var(--danger);">${hCnt} 筆</strong>${orgDetail ? '（' + orgDetail + '）' : ''}<br>` : "") +
+        (cleanEvents ? `• 🏆 舊實時賽事：<strong style="color:var(--danger);">${eCnt} 個</strong>${evDetail ? '（' + evDetail + '）' : ''}<br>` : "") +
+        `<span style="font-size:11px; color:var(--muted);">註：所有帳號資料及「📚 名單資料庫」會完整保留。</span>`;
+      execBtn?.classList.remove("hidden");
+    } catch (err) {
+      alert("❌ 掃描失敗：" + err.message);
+    }
+  }
+
+  async function executeSuperAdminCleanup() {
+    if (!db || !pendingSaCleanupPlan) return;
+    const plan = pendingSaCleanupPlan;
+    const hCnt = plan.historyTargets.length;
+    const eCnt = plan.eventTargets.length;
+    if (hCnt === 0 && eCnt === 0) return;
+
+    const dateStr = document.getElementById("saCleanupDate")?.value || "";
+    if (!confirm(`⚠️ 最後確認：即將永久刪除早於 ${dateStr} 嘅：\n• 過往打波紀錄：${hCnt} 筆\n• 舊實時賽事：${eCnt} 個\n\n刪除後無法復原（帳號與名單資料庫不受影響），確定執行大清洗嗎？`)) return;
+
+    try {
+      const updates = {};
+      plan.historyTargets.forEach(item => {
+        updates[`organizerHistory/${item.orgId}/${item.recordKey}`] = null;
+      });
+      plan.eventTargets.forEach(ev => {
+        updates[`events/${ev.eventId}`] = null;
+        updates[`eventMaps/${ev.eventId}`] = null;
+      });
+      await db.ref().update(updates);
+
+      alert(`✅ 年度大清洗完成！\n已清除 ${hCnt} 筆舊打波紀錄、${eCnt} 個舊實時賽事。`);
+      resetSaCleanupPreview();
+      // 刷新審批清單及賽事計數
+      const [orgsSnap, evSnap] = await Promise.all([db.ref("organizers").once("value"), db.ref("events").once("value")]);
+      renderSuperAdminOrgList(orgsSnap.val() || {}, evSnap.val() || {});
+      if (currentAccountOrg) await loadAccountData();
+    } catch (err) {
+      alert("❌ 清洗失敗：" + err.message);
+    }
   }
   async function superAdminResetOrgPwd(orgId) {
     if (!db) return;
@@ -2730,9 +3025,19 @@
     return fallbackMetaUrl || "";
   }
 
+  function extractEventCodeFromInput(raw) {
+    const str = String(raw || "").trim();
+    if (!str) return "";
+    const m = str.match(/[?&]e=([A-Za-z0-9_-]+)/i);
+    if (m && m[1]) return m[1].toUpperCase();
+    return str.toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+  }
+
   async function connectByManualCode() {
-    const rawCode = document.getElementById("homeQuickEventId").value.trim().toUpperCase();
-    if (!rawCode) { alert("請輸入賽事代碼！"); return; }
+    const inp = document.getElementById("homeQuickEventId");
+    const rawCode = extractEventCodeFromInput(inp?.value || "");
+    if (!rawCode) { alert("請輸入賽事代碼（或直接貼上賽事分享網址）！"); return; }
+    if (inp) inp.value = rawCode;
     await connectToLiveEvent(rawCode, true);
   }
 
@@ -2836,12 +3141,26 @@
     try {
       const parsed = JSON.parse(localStorage.getItem(getLocalStorageKey()));
       if (!parsed) return;
-      liveSession = { ...liveSession, ...(parsed.liveSession || {}) };
+      const savedLs = { ...liveSession, ...(parsed.liveSession || {}) };
+      const savedMs = parsed.matchState;
+
+      // 若為同Flight同紙實時賽，恢復前先覆核鎖定有冇已被其他手機接管
+      if (savedLs.isLiveEvent && savedLs.eventId && db && savedMs?.mode === "multi_stroke" && savedMs?.lockedFlightId) {
+        const curLock = (await db.ref(`events/${savedLs.eventId}/flightLocks/${savedMs.lockedFlightId}`).once("value")).val();
+        const myUid = generateDeviceUUID();
+        if (curLock && curLock.deviceId && curLock.deviceId !== myUid) {
+          alert(`🔒 【${savedMs.lockedFlightName || "此組 Flight"}】目前已由另一部裝置接手記分中，唔可以重複進入！`);
+          return;
+        }
+        await claimFlightLock(savedLs.eventId, savedMs.lockedFlightId, savedMs.lockedFlightName, savedMs.multiPlayers?.[0] || "記分員");
+      }
+
+      liveSession = savedLs;
       const mapUrl = liveSession.isLiveEvent
         ? await fetchEventRouteMap(liveSession.eventId, courseConfig.routeMapDataUrl || "")
         : (localStorage.getItem("woodball_route_map_img") || "");
       courseConfig = { ...(parsed.courseConfig || courseConfig), routeMapDataUrl: mapUrl };
-      matchState = parsed.matchState;
+      matchState = savedMs;
       document.getElementById("resumeSessionCard").classList.add("hidden");
       if (liveSession.isLiveEvent && db && liveSession.participantKey) {
         clearRemoteMatchListeners();
@@ -2854,7 +3173,22 @@
     } catch (e) { alert("恢復失敗：" + e.message); }
   }
 
-  function discardSavedSession() { localStorage.removeItem(getLocalStorageKey()); document.getElementById("resumeSessionCard").classList.add("hidden"); }
+  async function discardSavedSession() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(getLocalStorageKey()));
+      const flId = parsed?.matchState?.lockedFlightId;
+      const evId = parsed?.liveSession?.eventId || liveSession.eventId;
+      if (flId && evId && db) {
+        const myUid = generateDeviceUUID();
+        const cur = (await db.ref(`events/${evId}/flightLocks/${flId}`).once("value")).val();
+        if (cur && cur.deviceId === myUid) {
+          await db.ref(`events/${evId}/flightLocks/${flId}`).remove();
+        }
+      }
+    } catch (e) {}
+    localStorage.removeItem(getLocalStorageKey());
+    document.getElementById("resumeSessionCard").classList.add("hidden");
+  }
 
   function getParticipantTitleFromState(ms) {
     if (ms.mode === "single_stroke") return ms.p1Name;
@@ -2887,7 +3221,7 @@
         return;
       }
       if (!db) {
-        currentAccountOrg = { orgId: saved.orgId, orgName: saved.orgName || saved.orgId, accountType: saved.accountType || "personal", joinedAt: saved.joinedAt || null, password: saved.password, isSuperAdmin: false };
+        currentAccountOrg = { orgId: saved.orgId, orgName: saved.orgName || saved.orgId, contactName: saved.contactName || "", accountType: saved.accountType || "personal", joinedAt: saved.joinedAt || null, password: saved.password, isSuperAdmin: false };
         const hBtn = document.getElementById("headerLoginBtn");
         if (hBtn) hBtn.innerText = `${currentAccountOrg.accountType === "institution" ? "🏫" : "👤"} ${saved.orgId}`;
         updateManualSaveButtonLabel();
@@ -2897,7 +3231,7 @@
       const snap = await db.ref(`organizers/${saved.orgId}`).once("value");
       const org = snap.val();
       if (org && org.status === "active" && org.password === saved.password) {
-        currentAccountOrg = { orgId: saved.orgId, orgName: org.orgName || saved.orgId, accountType: org.accountType === "institution" ? "institution" : "personal", joinedAt: org.joinedAt || org.createdAt || null, password: saved.password, isSuperAdmin: false };
+        currentAccountOrg = { orgId: saved.orgId, orgName: org.orgName || saved.orgId, contactName: org.contactName || "", accountType: org.accountType === "institution" ? "institution" : "personal", joinedAt: org.joinedAt || org.createdAt || null, password: saved.password, isSuperAdmin: false };
         try { localStorage.setItem(ACCOUNT_SESSION_KEY, JSON.stringify(currentAccountOrg)); } catch (e) {}
         const hBtn = document.getElementById("headerLoginBtn");
         if (hBtn) hBtn.innerText = `${currentAccountOrg.accountType === "institution" ? "🏫" : "👤"} ${saved.orgId}`;
@@ -4031,6 +4365,7 @@
       }
       matchState.p1Name = document.getElementById("ds_p1").value.trim() || "隊員 A";
       matchState.p2Name = document.getElementById("ds_p2").value.trim() || "隊員 B";
+      matchState.p1Team = (!ssManualOverrideActive && selectedDoubleStrokeTeam) ? selectedDoubleStrokeTeam : "";
       matchState.flightTotalGroups = Math.max(1, parseInt(document.getElementById("ds_totalGroups").value) || 3);
       matchState.flightOurGroup = Math.min(matchState.flightTotalGroups, Math.max(1, parseInt(document.getElementById("ds_ourGroup").value) || 1));
       matchState.dsFirstStarter = parseInt(document.getElementById("ds_firstStarter").value) || 0;
@@ -4047,12 +4382,8 @@
         matchState.teamAPlayers = aClean.length ? aClean : ["A1"];
         matchState.teamBPlayers = bClean.length ? bClean : ["B1"];
       } else {
-        const a1 = document.getElementById("df_a1").value.trim() || "A1";
-        const a2Raw = document.getElementById("df_a2").value.trim();
-        const b1 = document.getElementById("df_b1").value.trim() || "B1";
-        const b2Raw = document.getElementById("df_b2").value.trim();
-        matchState.teamAPlayers = (a2Raw && a2Raw !== "（單打雙留空）") ? [a1, a2Raw] : [a1];
-        matchState.teamBPlayers = (b2Raw && b2Raw !== "（單打雙留空）") ? [b1, b2Raw] : [b1];
+        matchState.teamAPlayers = [document.getElementById("df_a1").value.trim() || "A1", document.getElementById("df_a2").value.trim() || "A2"];
+        matchState.teamBPlayers = [document.getElementById("df_b1").value.trim() || "B1", document.getElementById("df_b2").value.trim() || "B2"];
       }
       matchState.firstHonourSide = document.getElementById("df_firstHonour").value;
       matchState.activeSide = matchState.firstHonourSide;
@@ -4129,7 +4460,45 @@
       clearRemoteMatchListeners();
       liveSession.participantKey = matchState.tfRubberId || matchState.rrMatchId || (matchState.lockedFlightId ? ("FL_" + matchState.lockedFlightId) : generateDeviceUUID());
       if (matchState.lockedFlightId) {
+        // 換機接手防清零：先檢查雲端係咪已經有呢組 Flight 嘅既打分數，有就直接拉返無縫續打！
+        let hydratedGateCount = 0;
+        let isAlreadyFinal = false;
+        try {
+          const flKey = liveSession.participantKey;
+          const allP = (await db.ref(`events/${liveSession.eventId}/participants`).once("value")).val() || {};
+          for (let pIdx = 0; pIdx < matchState.multiPlayers.length; pIdx++) {
+            const rec = allP[`${flKey}_P${pIdx + 1}`];
+            if (!rec) continue;
+            if (rec.status === "final") isAlreadyFinal = true;
+            if (Array.isArray(rec.gates)) {
+              rec.gates.forEach(rg => {
+                if (!rg || rg.isPK || !rg.doneA || !(rg.stA > 0)) return;
+                const localG = matchState.gates.find(g => g.gateNum === rg.gateNum && !g.isPK);
+                if (!localG) return;
+                const st = Math.max(1, parseInt(rg.stA) || 1);
+                localG.multiShots[pIdx] = [{
+                  phase: "QS", dir: null, result: "quick_settle", strokesAdded: st,
+                  isPenalty: false, isQuickSettle: true, player: matchState.multiPlayers[pIdx], timestamp: Date.now()
+                }];
+                localG.multiCompleted[pIdx] = true;
+              });
+            }
+          }
+          if (isAlreadyFinal) {
+            alert("❌ 呢組 Flight 嘅成績已經正式提交並鎖定！如需更改請聯絡賽會後台解鎖。");
+            return;
+          }
+          const doneGateIndices = matchState.gates.map((g, gi) => (g.multiCompleted.every(Boolean) ? gi : -1)).filter(x => x >= 0);
+          hydratedGateCount = doneGateIndices.length;
+          if (hydratedGateCount > 0) {
+            const firstOpen = matchState.gates.findIndex(g => !g.multiCompleted.every(Boolean));
+            matchState.currentGateIndex = firstOpen >= 0 ? firstOpen : Math.max(0, matchState.gates.length - 1);
+          }
+        } catch (e) {}
         await claimFlightLock(liveSession.eventId, matchState.lockedFlightId, matchState.lockedFlightName, matchState.multiPlayers[0] || "記分員");
+        if (hydratedGateCount > 0) {
+          alert(`🔄 已自動從雲端接回【${matchState.lockedFlightName}】既有進度（已完成 ${hydratedGateCount} 門），可以無縫續打！`);
+        }
       }
       listenToRemoteLockStatus(); listenToRemoteAdminEdits(); syncProgressToFirebase(false);
     }
@@ -5056,7 +5425,7 @@
     const anomSingle = computePlayerAnomalyFlags(matchState.gates, g => g.shotsA, g => !!g.completedA);
     db.ref(`events/${liveSession.eventId}/participants/${liveSession.participantKey}`).set({
       title: getParticipantDisplayTitle(),
-      teamName: matchState.mode === "single_stroke" ? (matchState.p1Team || "").trim() : "",
+      teamName: (matchState.mode === "single_stroke" || matchState.mode === "double_stroke") ? (matchState.p1Team || "").trim() : "",
       teamAName: matchState.teamAPlayers[0], teamBName: matchState.teamBPlayers[0],
       rrMatchId: matchState.rrMatchId || null,
       tfTieId: matchState.tfTieId || null,
@@ -5688,7 +6057,7 @@
 
     // 附加 Team Stroke 團體榜分頁
     const hasTeamName = Object.values(participantsObj).some(p => p?.teamName);
-    if (!meta.eventMode?.includes("fairway") && (meta.teamStroke?.enabled || hasTeamName)) {
+    if (!meta.eventMode?.includes("fairway") && meta.eventMode !== "double_stroke" && (meta.teamStroke?.enabled || hasTeamName)) {
       const cm = document.getElementById("lbTsModeSelect")?.value || meta.teamStroke?.countMode || "best_n";
       const bn = Math.max(1, Math.min(12, parseInt(document.getElementById("lbTsBestNInput")?.value) || meta.teamStroke?.bestN || 4));
       const { rows, missingCap } = computeTeamStrokeStandings(meta, participantsObj, cm, bn);
@@ -6170,7 +6539,7 @@
     // 2. Team Stroke section
     const tsSec = document.getElementById("lbTeamStrokeSection");
     const hasAnyTeamName = Object.values(participantsObj || {}).some(p => p?.teamName);
-    const showTeamStroke = !meta.eventMode?.includes("fairway") && (meta.teamStroke?.enabled || hasAnyTeamName);
+    const showTeamStroke = !meta.eventMode?.includes("fairway") && meta.eventMode !== "double_stroke" && (meta.teamStroke?.enabled || hasAnyTeamName);
     if (showTeamStroke) {
       tsSec?.classList.remove("hidden");
       const cm = document.getElementById("lbTsModeSelect")?.value || meta.teamStroke?.countMode || "best_n";
@@ -6989,11 +7358,11 @@
 
       const acctType = org.accountType === "institution" ? "institution" : "personal";
       const jDate = org.joinedAt || org.createdAt || null;
-      currentAccountOrg = { orgId, orgName: org.orgName || orgId, accountType: acctType, joinedAt: jDate, password: pwd, isSuperAdmin: false };
+      currentAccountOrg = { orgId, orgName: org.orgName || orgId, contactName: org.contactName || "", accountType: acctType, joinedAt: jDate, password: pwd, isSuperAdmin: false };
       try { localStorage.setItem(ACCOUNT_SESSION_KEY, JSON.stringify(currentAccountOrg)); } catch (e) {}
       document.getElementById("accLoginBox").classList.add("hidden");
       document.getElementById("accLoggedHeader").classList.remove("hidden");
-      document.getElementById("accActiveOrgLabel").innerText = `${currentAccountOrg.orgName} (${orgId}) · ${getOrgTypeLabel(currentAccountOrg)}${jDate ? ' · 入會 ' + formatJoinDateStr(jDate) : ''}`;
+      document.getElementById("accActiveOrgLabel").innerText = `${getOrgDisplayName(currentAccountOrg)} (${orgId}) · ${getOrgTypeLabel(currentAccountOrg)}${jDate ? ' · 入會 ' + formatJoinDateStr(jDate) : ''}`;
       const hBtn = document.getElementById("headerLoginBtn"); if (hBtn) hBtn.innerText = `${acctType === "institution" ? "🏫" : "👤"} ${orgId}`;
       await loadAccountData();
       await syncHomeAccountAndLibraryUI(true);
@@ -7055,7 +7424,7 @@
         : `👤 個人名下實時賽事：${myEvents.length} / ${MAX_EVENTS_PER_ORG} 個`);
     const accLbl = document.getElementById("accActiveOrgLabel");
     if (accLbl && !isMaster) {
-      accLbl.innerText = `${currentAccountOrg.orgName} (${currentAccountOrg.orgId}) · ${getOrgTypeLabel(currentAccountOrg)}${currentAccountOrg.joinedAt ? ' · 入會 ' + formatJoinDateStr(currentAccountOrg.joinedAt) : ''}`;
+      accLbl.innerText = `${getOrgDisplayName(currentAccountOrg)} (${currentAccountOrg.orgId}) · ${getOrgTypeLabel(currentAccountOrg)}${currentAccountOrg.joinedAt ? ' · 入會 ' + formatJoinDateStr(currentAccountOrg.joinedAt) : ''}`;
     }
     renderAccountEventsList(myEvents);
 
@@ -7584,6 +7953,7 @@
   let fwAutoGenOpen = false;
   let fwAutoGenCfg = { structure: "single_elim", includeThird: true };
   let ssManualOverrideActive = false;
+  let selectedDoubleStrokeTeam = "";
   let ssDirectFlatList = [];
 
   function normalizeTeamList(rawTeams) {
@@ -9389,6 +9759,7 @@
     const multiWrap = document.getElementById("multiFlightPickerWrap");
     const manualToggleWrap = document.getElementById("homeFlightManualToggleWrap");
     ssManualOverrideActive = false;
+    selectedDoubleStrokeTeam = "";
 
     if (!liveSession.isLiveEvent || !meta) {
       flBox?.classList.add("hidden");
@@ -9532,6 +9903,7 @@
         a = parts[0] || item.name;
         b = parts[1] || "隊員 B";
       }
+      selectedDoubleStrokeTeam = item.team || "";
       document.getElementById("ds_p1").value = a;
       document.getElementById("ds_p2").value = b;
       document.getElementById("ds_totalGroups").value = String(item.flightSize);
@@ -10380,7 +10752,7 @@
     }
 
     const nameEl = document.getElementById("homeLoggedWelcomeName");
-    if (nameEl) nameEl.innerText = currentAccountOrg.orgName || currentAccountOrg.orgId;
+    if (nameEl) nameEl.innerText = getOrgDisplayName(currentAccountOrg);
     const typeEl = document.getElementById("homeLoggedTypeBadge");
     if (typeEl) typeEl.innerText = getOrgTypeLabel(currentAccountOrg);
     const joinEl = document.getElementById("homeLoggedJoinDate");
