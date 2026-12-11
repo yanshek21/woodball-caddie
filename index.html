@@ -9291,10 +9291,9 @@
         <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
           ${members.length === 0
             ? `<span style="font-size:11.5px; color:var(--muted);">未加隊員（可手打、從名單資料庫抽人，或直接由其他隊拖人入嚟）</span>`
-            : members.map((mem, mIdx) => {
-                const rl = roles[mIdx] || "";
-                const roleTag = showRoleHint ? renderRoleToggleBtn(rl, `rosterToggleTeamMemberRole(${tIdx},${mIdx})`) : "";
-                return `<span class="swap-chip" style="padding:4px 8px 4px 5px; font-size:11.5px; cursor:default;"><span class="dnd-handle" data-dnd-handle="team-member" data-tidx="${tIdx}" data-midx="${mIdx}" data-label="${escapeHtml(mem)}" title="按住拖去其他隊伍">⠿</span>${escapeHtml(mem)} ${roleTag} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="rosterRemoveMember(${tIdx},${mIdx})">×</button></span>`;
+            : getSortedMemberEntries(members, roles).map(e => {
+                const roleTag = showRoleHint ? renderRoleToggleBtn(e.role, `rosterToggleTeamMemberRole(${tIdx},${e.origIdx})`) : "";
+                return `<span class="swap-chip" style="padding:4px 8px 4px 5px; font-size:11.5px; cursor:default;"><span class="dnd-handle" data-dnd-handle="team-member" data-tidx="${tIdx}" data-midx="${e.origIdx}" data-label="${escapeHtml(e.name)}" title="按住拖去其他隊伍">⠿</span>${escapeHtml(e.name)} ${roleTag} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="rosterRemoveMember(${tIdx},${e.origIdx})">×</button></span>`;
               }).join("")
           }
         </div>
@@ -11477,10 +11476,9 @@
         <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
           ${sc.members.length === 0
             ? `<span style="font-size:11.5px; color:var(--muted);">仲未入隊員（下面打名，逗號可一次加多位，按 Enter 即加）</span>`
-            : sc.members.map((mem, mIdx) => {
-                const rl = sc.roles[mIdx] || "";
-                const rBtn = renderRoleToggleBtn(rl, `libToggleMemberRole(${sIdx},${mIdx})`);
-                return `<span class="swap-chip" style="padding:4px 8px; font-size:11.5px; cursor:default;">${escapeHtml(mem)} ${rBtn} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="libRemoveMember(${sIdx},${mIdx})">×</button></span>`;
+            : getSortedMemberEntries(sc.members, sc.roles).map(e => {
+                const rBtn = renderRoleToggleBtn(e.role, `libToggleMemberRole(${sIdx},${e.origIdx})`);
+                return `<span class="swap-chip" style="padding:4px 8px; font-size:11.5px; cursor:default;">${escapeHtml(e.name)} ${rBtn} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="libRemoveMember(${sIdx},${e.origIdx})">×</button></span>`;
               }).join("")
           }
         </div>
@@ -11585,6 +11583,24 @@
       (schools || []).map((sc, i) => `<option value="${i}" ${sel === String(i) ? "selected" : ""}>${escapeHtml(sc.name)}（${(sc.members || []).length}人）</option>`).join("");
   }
 
+  // 統一隊員排序引擎：舊人 → 現役 → 新人 → 無標，同組內按姓名自然排序（保留原始索引 origIdx 防誤刪／錯位）
+  const ROLE_SORT_RANK = { old: 0, active: 1, new: 2, "": 3 };
+
+  function getSortedMemberEntries(members, roles) {
+    const arr = Array.isArray(members) ? members : [];
+    const rArr = Array.isArray(roles) ? roles : [];
+    return arr.map((name, origIdx) => ({
+      name: String(name || ""),
+      role: normalizeRoleVal(rArr[origIdx] || ""),
+      origIdx
+    })).sort((a, b) => {
+      const ra = ROLE_SORT_RANK[a.role] ?? 3;
+      const rb = ROLE_SORT_RANK[b.role] ?? 3;
+      if (ra !== rb) return ra - rb;
+      return a.name.localeCompare(b.name, "zh-HK", { numeric: true, sensitivity: "base" });
+    });
+  }
+
   function buildLibMemberOptionsForSchoolHtml(schools, schoolIdxStr, placeholder, statusFn) {
     const ph = `<option value="">${escapeHtml(placeholder || "② 揀隊員…")}</option>`;
     if (schoolIdxStr === "" || schoolIdxStr === undefined || schoolIdxStr === null) return ph;
@@ -11593,14 +11609,29 @@
     if (!sc || !Array.isArray(sc.members) || sc.members.length === 0) {
       return `<option value="">（呢隊暫時未有隊員）</option>`;
     }
-    return ph + sc.members.map((nm, mIdx) => {
-      const role = sc.roles?.[mIdx] || "";
-      const rl = role ? `[${roleShortLabel(role)}] ` : "";
-      const st = typeof statusFn === "function" ? statusFn(nm, sc, mIdx) : null;
+    const sorted = getSortedMemberEntries(sc.members, sc.roles);
+    const groupMeta = [
+      { key: "old", title: "舊人" },
+      { key: "active", title: "現役" },
+      { key: "new", title: "新人" },
+      { key: "", title: "未標身分" }
+    ];
+    const renderOpt = (e) => {
+      const rl = e.role ? `[${roleShortLabel(e.role)}] ` : "";
+      const st = typeof statusFn === "function" ? statusFn(e.name, sc, e.origIdx) : null;
       const dis = st?.disabled ? "disabled" : "";
       const suf = st?.suffix ? escapeHtml(st.suffix) : "";
-      return `<option value="${sIdx}:${mIdx}" ${dis}>${rl}${escapeHtml(nm)}${suf}</option>`;
-    }).join("");
+      return `<option value="${sIdx}:${e.origIdx}" ${dis}>${rl}${escapeHtml(e.name)}${suf}</option>`;
+    };
+    const activeGroups = groupMeta
+      .map(g => ({ ...g, items: sorted.filter(e => e.role === g.key) }))
+      .filter(g => g.items.length > 0);
+    if (activeGroups.length === 1 && activeGroups[0].key === "") {
+      return ph + activeGroups[0].items.map(renderOpt).join("");
+    }
+    return ph + activeGroups.map(g =>
+      `<optgroup label="── ${g.title} (${g.items.length}人) ──">${g.items.map(renderOpt).join("")}</optgroup>`
+    ).join("");
   }
 
   function parseLibMemberPickVal(val, schools) {
