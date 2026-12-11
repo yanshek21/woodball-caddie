@@ -8884,6 +8884,7 @@
     flightAutoGenOpen = false;
     tfAutoGenOpen = false;
     fwAutoGenOpen = false;
+    libPickerState.teamSchools = {};
     const m = rosterEditorCtx.eventMode;
     const titles = {
       single_stroke: ["📋 隊伍與分組表 (Single Stroke)", "🏅 1. 隊伍與隊員", "📋 2. 分組表 (Flight)"],
@@ -9129,20 +9130,32 @@
     const box = document.getElementById("rosterTeamsContainer");
     const m = rosterEditorCtx.eventMode;
 
-    const libFlat = getAccountRosterLibraryFlatMembers();
-    const libHasData = accountRosterLibrary.length > 0;
+    const libSchools = getNormalizedLibSchools();
+    const libHasData = libSchools.length > 0;
+    const libHasMembers = libSchools.some(sc => (sc.members || []).length > 0);
 
-    // Case A: Double Stroke or Double Fairway -> Pairs Manager (獨立舊人／新人 ＋ 從名單資料庫快揀隊員 A/B ＋ Enter即加)
+    // Case A: Double Stroke or Double Fairway -> Pairs Manager (獨立舊/現/新 ＋ 先揀資料庫隊伍再揀隊員 A/B ＋ 已加入防重覆)
     if (m === "double_stroke" || m === "double_fairway") {
-      const pairPickOpts = (slotLbl) => `<option value="">（📥 從名單資料庫快揀${slotLbl}）</option>` + libFlat.map((u, idx) => {
-        const rl = u.role ? "·" + roleShortLabel(u.role) : "";
-        return `<option value="${idx}">[${escapeHtml(u.school)}${rl}] ${escapeHtml(u.name)}</option>`;
-      }).join("");
-      const libQuickRow = libFlat.length > 0 ? `<div class="lib-pull-bar" style="margin-bottom:8px;">
-        <div style="font-size:11px; font-weight:800; color:var(--wood); margin-bottom:5px;">📚 從「名單資料庫」快揀隊員（自動帶入姓名、舊／新人同院校）</div>
-        <div class="two-col-inputs">
-          <select onchange="rosterFillPairSlotFromLib(1, this.value); this.value='';" style="margin-bottom:0; padding:5px 6px; font-size:11.5px;">${pairPickOpts("隊員 A")}</select>
-          <select onchange="rosterFillPairSlotFromLib(2, this.value); this.value='';" style="margin-bottom:0; padding:5px 6px; font-size:11.5px;">${pairPickOpts("隊員 B")}</select>
+      const pairs = rosterEditorCtx.data.pairs || [];
+      const usedPairSet = new Set();
+      pairs.forEach(pr => {
+        if (pr.p1) usedPairSet.add(pr.p1.trim().toLowerCase());
+        if (pr.p2) usedPairSet.add(pr.p2.trim().toLowerCase());
+      });
+      const selSc1 = resolveValidLibSchoolIdx(libPickerState.pairSchool1, libSchools);
+      const selSc2 = resolveValidLibSchoolIdx(libPickerState.pairSchool2, libSchools);
+      libPickerState.pairSchool1 = selSc1;
+      libPickerState.pairSchool2 = selSc2;
+      const pairStatusFn = (nm) => usedPairSet.has(nm.trim().toLowerCase()) ? { disabled: true, suffix: "（已加入）" } : null;
+      const libQuickRow = libHasMembers ? `<div class="lib-pull-bar" style="margin-bottom:8px;">
+        <div style="font-size:11px; font-weight:800; color:var(--wood); margin-bottom:6px;">📚 從「名單資料庫」快揀隊員（先揀隊伍 → 再揀人，自動帶入姓名、身分同隊伍）</div>
+        <div style="display:flex; gap:5px; margin-bottom:5px; align-items:center;">
+          <select id="libPairSchool1" onchange="rosterOnLibPairSchoolChange(1, this.value)" style="margin-bottom:0; padding:5px 6px; font-size:11.5px; width:44%; flex-shrink:0;">${buildLibSchoolOptionsHtml(libSchools, selSc1, "① 揀隊員 A 隊伍…")}</select>
+          <select id="libPairMember1" onchange="rosterFillPairSlotFromLib(1, this.value); this.value='';" style="margin-bottom:0; padding:5px 6px; font-size:11.5px; flex:1;" ${selSc1 === "" ? "disabled" : ""}>${buildLibMemberOptionsForSchoolHtml(libSchools, selSc1, selSc1 === "" ? "② 先揀左邊隊伍" : "② 揀隊員 A…", pairStatusFn)}</select>
+        </div>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <select id="libPairSchool2" onchange="rosterOnLibPairSchoolChange(2, this.value)" style="margin-bottom:0; padding:5px 6px; font-size:11.5px; width:44%; flex-shrink:0;">${buildLibSchoolOptionsHtml(libSchools, selSc2, "① 揀隊員 B 隊伍…")}</select>
+          <select id="libPairMember2" onchange="rosterFillPairSlotFromLib(2, this.value); this.value='';" style="margin-bottom:0; padding:5px 6px; font-size:11.5px; flex:1;" ${selSc2 === "" ? "disabled" : ""}>${buildLibMemberOptionsForSchoolHtml(libSchools, selSc2, selSc2 === "" ? "② 先揀左邊隊伍" : "② 揀隊員 B…", pairStatusFn)}</select>
         </div>
       </div>` : "";
 
@@ -9160,9 +9173,8 @@
           <button type="button" class="btn btn-primary" style="width:auto; padding:0 14px; font-size:12.5px; flex-shrink:0;" onclick="rosterAddPair()">+ 加組合</button>
         </div>
       </div>`;
-      const pairs = rosterEditorCtx.data.pairs || [];
       if (pairs.length === 0) {
-        box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有雙打組合。喺上面逐對加入（隊員 A 同隊員 B 可分開揀舊人／新人），再去第 2 頁自動編排${m === "double_stroke" ? "雙打 Flight" : "淘汰賽程"}！</div>`;
+        box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有雙打組合。喺上面逐對加入（隊員 A 同隊員 B 可分開揀舊人／現役／新人），再去第 2 頁自動編排${m === "double_stroke" ? "雙打 Flight" : "淘汰賽程"}！</div>`;
         return;
       }
       const isDoubleFw = m === "double_fairway";
@@ -9188,24 +9200,22 @@
       return;
     }
 
-    // Case B: Single Fairway -> Simple Players List (+ 名單資料庫按校／單人抽入)
+    // Case B: Single Fairway -> Simple Players List (+ 名單資料庫先揀隊伍 → 整校匯入或單獨抽入)
     if (m === "single_fairway") {
       const existingSet = new Set((rosterEditorCtx.data.singlePlayers || []).map(x => x.trim().toLowerCase()));
+      const selSf = resolveValidLibSchoolIdx(libPickerState.sfSchool, libSchools);
+      libPickerState.sfSchool = selSf;
+      const sfStatusFn = (nm) => existingSet.has(nm.trim().toLowerCase()) ? { disabled: true, suffix: "（已加入）" } : null;
       const libBarSf = libHasData ? `<div class="lib-pull-bar">
-        <div style="font-size:11px; font-weight:800; color:var(--wood); margin-bottom:5px;">📚 從「名單資料庫」抽入單打選手</div>
+        <div style="font-size:11px; font-weight:800; color:var(--wood); margin-bottom:5px;">📚 從「名單資料庫」抽入單打選手（先揀隊伍，可整校匯入或逐位抽人）</div>
         <div style="display:flex; gap:5px; margin-bottom:5px;">
-          <select id="libPullSfSchoolSel" style="margin-bottom:0; padding:5px 7px; font-size:12px;">
-            <option value="">（按院校一次過匯入全部隊員）</option>
-            ${accountRosterLibrary.map((sc, i) => `<option value="${i}">${escapeHtml(sc.name)}（${(sc.members || []).length} 人）</option>`).join("")}
+          <select id="libPullSfSchoolSel" onchange="rosterOnLibSfSchoolChange(this.value)" style="margin-bottom:0; padding:5px 7px; font-size:12px;">
+            ${buildLibSchoolOptionsHtml(libSchools, selSf, "① 先揀資料庫隊伍…")}
           </select>
           <button type="button" class="mini-toggle-btn" style="border-color:var(--wood); color:var(--wood); flex-shrink:0;" onclick="rosterPullSchoolToSingleFw()">+ 整校匯入</button>
         </div>
-        ${libFlat.length > 0 ? `<select onchange="rosterPullOnePlayerToSingleFw(this.value); this.value='';" style="margin-bottom:0; padding:5px 7px; font-size:12px;">
-          <option value="">（或單獨抽入一位球員…）</option>
-          ${libFlat.map((u, i) => {
-            const added = existingSet.has(u.name.trim().toLowerCase());
-            return `<option value="${i}" ${added ? 'disabled' : ''}>[${escapeHtml(u.school)}] ${escapeHtml(u.name)}${added ? '（已加入）' : ''}</option>`;
-          }).join("")}
+        ${libHasMembers ? `<select id="libPullSfMemberSel" onchange="rosterPullOnePlayerToSingleFw(this.value); this.value='';" style="margin-bottom:0; padding:5px 7px; font-size:12px;" ${selSf === "" ? "disabled" : ""}>
+          ${buildLibMemberOptionsForSchoolHtml(libSchools, selSf, selSf === "" ? "② 先喺上面揀隊伍，再單獨抽入球員…" : "② 單獨抽入呢隊一位球員…", sfStatusFn)}
         </select>` : ""}
       </div>` : "";
       inputBar.innerHTML = `${libBarSf}<div style="display:flex; gap:6px;">
@@ -9288,16 +9298,21 @@
               }).join("")
           }
         </div>
-        ${libFlat.length > 0 ? `<div style="margin-bottom:6px;">
-          <select onchange="rosterPullMemberFromLibToTeam(${tIdx}, this.value); this.value='';" style="margin-bottom:0; padding:5px 7px; font-size:11.5px; border-style:dashed; border-color:var(--wood);">
-            <option value="">📥 從「名單資料庫」直接抽人落【${escapeHtml(t.name)}】（可跨校混抽）…</option>
-            ${libFlat.map((u, uIdx) => {
-              const inTeam = allPlacedMemberMap[u.name.trim().toLowerCase()];
-              const rl = u.role ? "·" + roleShortLabel(u.role) : "";
-              return `<option value="${uIdx}" ${inTeam ? 'disabled' : ''}>[${escapeHtml(u.school)}${rl}] ${escapeHtml(u.name)}${inTeam ? '（已喺 ' + escapeHtml(inTeam) + '）' : ''}</option>`;
-            }).join("")}
+        ${libHasMembers ? (() => {
+          const selTeamSc = resolveTeamCardLibSchoolIdx(t.name, libSchools);
+          const teamStatusFn = (nm) => {
+            const inTeam = allPlacedMemberMap[nm.trim().toLowerCase()];
+            return inTeam ? { disabled: true, suffix: `（已喺 ${inTeam}）` } : null;
+          };
+          return `<div style="display:flex; gap:5px; margin-bottom:6px;">
+          <select id="libTeamSchool-${tIdx}" onchange="rosterOnLibTeamSchoolChange(${tIdx}, this.value)" style="margin-bottom:0; padding:5px 6px; font-size:11.5px; width:42%; flex-shrink:0; border-style:dashed; border-color:var(--wood);">
+            ${buildLibSchoolOptionsHtml(libSchools, selTeamSc, "① 揀庫內隊伍…")}
           </select>
-        </div>` : ""}
+          <select id="libTeamMember-${tIdx}" onchange="rosterPullMemberFromLibToTeam(${tIdx}, this.value); this.value='';" style="margin-bottom:0; padding:5px 6px; font-size:11.5px; flex:1; border-style:dashed; border-color:var(--wood);" ${selTeamSc === "" ? "disabled" : ""}>
+            ${buildLibMemberOptionsForSchoolHtml(libSchools, selTeamSc, selTeamSc === "" ? "② 先揀左邊隊伍" : `② 抽人落【${t.name}】…`, teamStatusFn)}
+          </select>
+        </div>`;
+        })() : ""}
         <div style="display:flex; gap:5px;">
           <input type="text" id="rosterAddMem-${tIdx}" placeholder="手打隊員（逗號可一次加多位，按 Enter 即加）" style="margin-bottom:0; padding:7px 8px; font-size:12.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddMember(${tIdx});}" />
           ${showRoleHint ? `<select id="rosterAddMemRole-${tIdx}" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:66px; flex-shrink:0;"><option value="old">舊人</option><option value="active">現役</option><option value="new">新人</option><option value="">無標</option></select>` : `<input type="hidden" id="rosterAddMemRole-${tIdx}" value="" />`}
@@ -11532,11 +11547,161 @@
     saveAccountRosterLibrary();
   }
 
-  // Roster Editor Pull Helpers (跨 6 種賽制從「名單資料庫」抽隊／抽人)
+  // Roster Editor Pull Helpers (跨 6 種賽制從「名單資料庫」先揀隊伍 → 再揀隊員)
+  let libPickerState = { pairSchool1: "", pairSchool2: "", sfSchool: "", teamSchools: {} };
+
+  function getNormalizedLibSchools() {
+    return normalizeTeamList(accountRosterLibrary || []);
+  }
+
+  function resolveValidLibSchoolIdx(rawIdx, schools) {
+    if (!Array.isArray(schools) || schools.length === 0) return "";
+    if (rawIdx !== "" && rawIdx !== undefined && rawIdx !== null) {
+      const n = parseInt(rawIdx);
+      if (!isNaN(n) && n >= 0 && n < schools.length) return String(n);
+    }
+    return schools.length === 1 ? "0" : "";
+  }
+
+  function resolveTeamCardLibSchoolIdx(teamName, schools) {
+    if (!Array.isArray(schools) || schools.length === 0) return "";
+    const key = String(teamName || "").trim().toLowerCase();
+    if (key && Object.prototype.hasOwnProperty.call(libPickerState.teamSchools, key)) {
+      const saved = libPickerState.teamSchools[key];
+      if (saved === "") return "";
+      const n = parseInt(saved);
+      if (!isNaN(n) && n >= 0 && n < schools.length) return String(n);
+    }
+    if (key) {
+      const matchIdx = schools.findIndex(sc => sc.name.trim().toLowerCase() === key);
+      if (matchIdx >= 0) return String(matchIdx);
+    }
+    return schools.length === 1 ? "0" : "";
+  }
+
+  function buildLibSchoolOptionsHtml(schools, selectedIdx, placeholder) {
+    const sel = String(selectedIdx ?? "");
+    return `<option value="" ${sel === "" ? "selected" : ""}>${escapeHtml(placeholder || "（① 先揀資料庫隊伍…）")}</option>` +
+      (schools || []).map((sc, i) => `<option value="${i}" ${sel === String(i) ? "selected" : ""}>${escapeHtml(sc.name)}（${(sc.members || []).length}人）</option>`).join("");
+  }
+
+  function buildLibMemberOptionsForSchoolHtml(schools, schoolIdxStr, placeholder, statusFn) {
+    const ph = `<option value="">${escapeHtml(placeholder || "② 揀隊員…")}</option>`;
+    if (schoolIdxStr === "" || schoolIdxStr === undefined || schoolIdxStr === null) return ph;
+    const sIdx = parseInt(schoolIdxStr);
+    const sc = (schools || [])[sIdx];
+    if (!sc || !Array.isArray(sc.members) || sc.members.length === 0) {
+      return `<option value="">（呢隊暫時未有隊員）</option>`;
+    }
+    return ph + sc.members.map((nm, mIdx) => {
+      const role = sc.roles?.[mIdx] || "";
+      const rl = role ? `[${roleShortLabel(role)}] ` : "";
+      const st = typeof statusFn === "function" ? statusFn(nm, sc, mIdx) : null;
+      const dis = st?.disabled ? "disabled" : "";
+      const suf = st?.suffix ? escapeHtml(st.suffix) : "";
+      return `<option value="${sIdx}:${mIdx}" ${dis}>${rl}${escapeHtml(nm)}${suf}</option>`;
+    }).join("");
+  }
+
+  function parseLibMemberPickVal(val, schools) {
+    if (val === "" || val === undefined || val === null) return null;
+    const str = String(val);
+    const list = Array.isArray(schools) ? schools : getNormalizedLibSchools();
+    if (str.includes(":")) {
+      const [sStr, mStr] = str.split(":");
+      const sc = list[parseInt(sStr)];
+      const mIdx = parseInt(mStr);
+      if (!sc || !sc.members || isNaN(mIdx) || mIdx < 0 || mIdx >= sc.members.length) return null;
+      return { school: sc.name, name: sc.members[mIdx], role: sc.roles?.[mIdx] || "", schoolIdx: parseInt(sStr), memberIdx: mIdx };
+    }
+    return getAccountRosterLibraryFlatMembers()[parseInt(str)] || null;
+  }
+
+  function rosterOnLibPairSchoolChange(which, val) {
+    const schools = getNormalizedLibSchools();
+    const cleanVal = (val !== "" && !isNaN(parseInt(val)) && schools[parseInt(val)]) ? String(parseInt(val)) : "";
+    const pairs = rosterEditorCtx.data.pairs || [];
+    const usedPairSet = new Set();
+    pairs.forEach(pr => {
+      if (pr.p1) usedPairSet.add(pr.p1.trim().toLowerCase());
+      if (pr.p2) usedPairSet.add(pr.p2.trim().toLowerCase());
+    });
+    const pairStatusFn = (nm) => usedPairSet.has(nm.trim().toLowerCase()) ? { disabled: true, suffix: "（已加入）" } : null;
+
+    if (which === 2) {
+      libPickerState.pairSchool2 = cleanVal;
+    } else {
+      libPickerState.pairSchool1 = cleanVal;
+      if (cleanVal !== "" && libPickerState.pairSchool2 === "") {
+        libPickerState.pairSchool2 = cleanVal;
+        const scSel2 = document.getElementById("libPairSchool2");
+        if (scSel2) scSel2.value = cleanVal;
+        const mSel2 = document.getElementById("libPairMember2");
+        if (mSel2) {
+          mSel2.disabled = false;
+          mSel2.innerHTML = buildLibMemberOptionsForSchoolHtml(schools, cleanVal, "② 揀隊員 B…", pairStatusFn);
+        }
+      }
+    }
+    const mSel = document.getElementById(which === 2 ? "libPairMember2" : "libPairMember1");
+    if (mSel) {
+      mSel.disabled = cleanVal === "";
+      mSel.innerHTML = buildLibMemberOptionsForSchoolHtml(
+        schools,
+        cleanVal,
+        cleanVal === "" ? "② 先揀左邊隊伍" : (which === 2 ? "② 揀隊員 B…" : "② 揀隊員 A…"),
+        pairStatusFn
+      );
+    }
+  }
+
+  function rosterOnLibSfSchoolChange(val) {
+    const schools = getNormalizedLibSchools();
+    const cleanVal = (val !== "" && !isNaN(parseInt(val)) && schools[parseInt(val)]) ? String(parseInt(val)) : "";
+    libPickerState.sfSchool = cleanVal;
+    const existingSet = new Set((rosterEditorCtx.data.singlePlayers || []).map(x => x.trim().toLowerCase()));
+    const sfStatusFn = (nm) => existingSet.has(nm.trim().toLowerCase()) ? { disabled: true, suffix: "（已加入）" } : null;
+    const mSel = document.getElementById("libPullSfMemberSel");
+    if (mSel) {
+      mSel.disabled = cleanVal === "";
+      mSel.innerHTML = buildLibMemberOptionsForSchoolHtml(
+        schools,
+        cleanVal,
+        cleanVal === "" ? "② 先喺上面揀隊伍，再單獨抽入球員…" : "② 單獨抽入呢隊一位球員…",
+        sfStatusFn
+      );
+    }
+  }
+
+  function rosterOnLibTeamSchoolChange(tIdx, val) {
+    const team = rosterEditorCtx.data.teams?.[tIdx];
+    if (!team) return;
+    const schools = getNormalizedLibSchools();
+    const cleanVal = (val !== "" && !isNaN(parseInt(val)) && schools[parseInt(val)]) ? String(parseInt(val)) : "";
+    const key = team.name.trim().toLowerCase();
+    if (key) libPickerState.teamSchools[key] = cleanVal;
+    const allPlaced = {};
+    (rosterEditorCtx.data.teams || []).forEach(tt => (tt.members || []).forEach(nm => { allPlaced[nm.trim().toLowerCase()] = tt.name; }));
+    const teamStatusFn = (nm) => {
+      const inTeam = allPlaced[nm.trim().toLowerCase()];
+      return inTeam ? { disabled: true, suffix: `（已喺 ${inTeam}）` } : null;
+    };
+    const mSel = document.getElementById(`libTeamMember-${tIdx}`);
+    if (mSel) {
+      mSel.disabled = cleanVal === "";
+      mSel.innerHTML = buildLibMemberOptionsForSchoolHtml(
+        schools,
+        cleanVal,
+        cleanVal === "" ? "② 先揀左邊隊伍" : `② 抽人落【${team.name}】…`,
+        teamStatusFn
+      );
+    }
+  }
+
   function rosterPullWholeSchoolFromLib() {
     const idxStr = document.getElementById("libPullTeamSchoolSel")?.value;
     if (idxStr === "" || idxStr === undefined) return;
-    const sc = normalizeTeamList(accountRosterLibrary)[parseInt(idxStr)];
+    const sc = getNormalizedLibSchools()[parseInt(idxStr)];
     if (!sc) return;
     const existing = rosterEditorCtx.data.teams.find(t => t.name.toLowerCase() === sc.name.toLowerCase());
     if (existing) {
@@ -11553,7 +11718,7 @@
   }
 
   function rosterPullAllSchoolsFromLib() {
-    const list = normalizeTeamList(accountRosterLibrary);
+    const list = getNormalizedLibSchools();
     if (list.length === 0) return;
     list.forEach(sc => {
       const existing = rosterEditorCtx.data.teams.find(t => t.name.toLowerCase() === sc.name.toLowerCase());
@@ -11571,11 +11736,13 @@
     renderRosterTab1Pane();
   }
 
-  function rosterPullMemberFromLibToTeam(tIdx, flatIdxStr) {
-    if (flatIdxStr === "" || flatIdxStr === undefined) return;
+  function rosterPullMemberFromLibToTeam(tIdx, pickVal) {
+    if (pickVal === "" || pickVal === undefined) return;
     const team = rosterEditorCtx.data.teams[tIdx];
-    const u = getAccountRosterLibraryFlatMembers()[parseInt(flatIdxStr)];
+    const u = parseLibMemberPickVal(pickVal);
     if (!team || !u) return;
+    const key = team.name.trim().toLowerCase();
+    if (key && u.schoolIdx !== undefined) libPickerState.teamSchools[key] = String(u.schoolIdx);
     if (!Array.isArray(team.members)) team.members = [];
     if (!Array.isArray(team.roles)) team.roles = [];
     if (!team.members.some(x => x.toLowerCase() === u.name.toLowerCase())) {
@@ -11588,7 +11755,8 @@
   function rosterPullSchoolToSingleFw() {
     const idxStr = document.getElementById("libPullSfSchoolSel")?.value;
     if (idxStr === "" || idxStr === undefined) return;
-    const sc = normalizeTeamList(accountRosterLibrary)[parseInt(idxStr)];
+    libPickerState.sfSchool = String(idxStr);
+    const sc = getNormalizedLibSchools()[parseInt(idxStr)];
     if (!sc) return;
     sc.members.forEach(nm => {
       if (!rosterEditorCtx.data.singlePlayers.some(x => x.toLowerCase() === nm.toLowerCase())) {
@@ -11598,19 +11766,20 @@
     renderRosterTab1Pane();
   }
 
-  function rosterPullOnePlayerToSingleFw(flatIdxStr) {
-    if (flatIdxStr === "" || flatIdxStr === undefined) return;
-    const u = getAccountRosterLibraryFlatMembers()[parseInt(flatIdxStr)];
+  function rosterPullOnePlayerToSingleFw(pickVal) {
+    if (pickVal === "" || pickVal === undefined) return;
+    const u = parseLibMemberPickVal(pickVal);
     if (!u) return;
+    if (u.schoolIdx !== undefined) libPickerState.sfSchool = String(u.schoolIdx);
     if (!rosterEditorCtx.data.singlePlayers.some(x => x.toLowerCase() === u.name.toLowerCase())) {
       rosterEditorCtx.data.singlePlayers.push(u.name);
     }
     renderRosterTab1Pane();
   }
 
-  function rosterFillPairSlotFromLib(which, flatIdxStr) {
-    if (flatIdxStr === "" || flatIdxStr === undefined) return;
-    const u = getAccountRosterLibraryFlatMembers()[parseInt(flatIdxStr)];
+  function rosterFillPairSlotFromLib(which, pickVal) {
+    if (pickVal === "" || pickVal === undefined) return;
+    const u = parseLibMemberPickVal(pickVal);
     if (!u) return;
     const pInp = document.getElementById(which === 2 ? "newPairP2" : "newPairP1");
     const rSel = document.getElementById(which === 2 ? "newPairRole2" : "newPairRole1");
