@@ -362,7 +362,10 @@
     .swap-chip.swap-selected { border-color: var(--wood); background: var(--wood-soft); color: var(--wood); }
     .role-tag-old { font-size: 10.5px; background: var(--primary-soft); color: var(--primary); border: 1px solid var(--primary); padding: 2px 6px; border-radius: 6px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; }
     .role-tag-new { font-size: 10.5px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); padding: 2px 6px; border-radius: 6px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; }
+    .role-tag-active { font-size: 10px; background: rgba(200, 138, 69, 0.22); color: var(--wood); border: 1px solid var(--wood); padding: 2px 6px; border-radius: 6px; font-weight: 800; cursor: pointer; }
     .role-tag-none { font-size: 10px; background: var(--card-inner); color: var(--muted); border: 1px dashed var(--border); padding: 2px 5px; border-radius: 6px; font-weight: 700; cursor: pointer; }
+    .seed-tag-on { font-size: 10.5px; background: rgba(245, 158, 11, 0.22); color: #f59e0b; border: 1px solid #f59e0b; padding: 2px 7px; border-radius: 6px; font-weight: 900; cursor: pointer; }
+    .seed-tag-off { font-size: 10px; background: var(--card-inner); color: var(--muted); border: 1px dashed var(--border); padding: 2px 6px; border-radius: 6px; font-weight: 700; cursor: pointer; }
     /* Visual Elimination Bracket Tree (鬼線圖) */
     .bracket-section-box { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 10px 10px 12px; margin-bottom: 10px; }
     .bracket-section-title { font-size: 12px; font-weight: 900; color: var(--wood); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -3884,9 +3887,9 @@
           if (matchesCopy.length === 0 && entrants.length < 2) {
             fwStruct = "single_match";
           } else if (matchesCopy.length === 0 && entrants.length >= 2 && fwStruct !== "single_match") {
-            matchesCopy = generateFairwayBracketMatches(entrants, chosenEventMode, fwStruct, true);
+            matchesCopy = generateFairwayBracketMatches(entrants, chosenEventMode, fwStruct, true, true, draftEventRoster.singleSeeds || {});
           }
-          fwBracket = { structure: fwStruct, matches: matchesCopy };
+          fwBracket = { structure: fwStruct, singleSeeds: normalizeSingleSeedsMap(draftEventRoster.singleSeeds, savedSinglePlayers), matches: matchesCopy };
           fwRules.structure = fwStruct;
         }
       } else {
@@ -8169,20 +8172,42 @@
 
 
   // ========== 互動式 6 賽制名單、分組表 (Flight Sheet) 與球道淘汰賽程編輯器 ==========
-  let draftEventRoster = { teams: [], pairs: [], singlePlayers: [], flights: [], tfTies: [], fwMatches: [], structure: "single_elim", allowSingleVsDouble: true };
+  let draftEventRoster = { teams: [], pairs: [], singlePlayers: [], singleSeeds: {}, flights: [], tfTies: [], fwMatches: [], structure: "single_elim", allowSingleVsDouble: true };
   let lbBracketFolded = false;
   let rosterEditorCtx = {
     target: "admin", eventId: null, eventMode: "single_stroke", gateCount: 12, structure: "single_elim",
-    data: { teams: [], pairs: [], singlePlayers: [], flights: [], tfTies: [], fwMatches: [] }
+    data: { teams: [], pairs: [], singlePlayers: [], singleSeeds: {}, flights: [], tfTies: [], fwMatches: [] }
   };
   let rosterActiveTab = "teams";
   let rosterSwapSelection = null; // { fIdx, pIdx }
   let flightAutoGenOpen = false;
   let flightAutoGenCfg = { targetSize: 4, gateMode: "spread", selectedGates: [] };
   let tfAutoGenOpen = false;
-  let tfAutoGenCfg = { structure: "single_elim", includeThird: true, singles: 2, doubles: 1 };
+  let tfAutoGenCfg = { structure: "single_elim", includeThird: true, singles: 2, doubles: 1, randomDraw: true };
   let fwAutoGenOpen = false;
-  let fwAutoGenCfg = { structure: "single_elim", includeThird: true };
+  let fwAutoGenCfg = { structure: "single_elim", includeThird: true, randomDraw: true };
+
+  function normalizeRoleVal(r) {
+    return (r === "old" || r === "active" || r === "new") ? r : "";
+  }
+  function nextRoleVal(cur) {
+    if (cur === "old") return "active";
+    if (cur === "active") return "new";
+    if (cur === "new") return "";
+    return "old";
+  }
+  function roleShortLabel(r) {
+    if (r === "old") return "舊";
+    if (r === "active") return "現";
+    if (r === "new") return "新";
+    return "-";
+  }
+  function renderRoleToggleBtn(role, onclickExpr) {
+    if (role === "old") return `<button type="button" class="role-tag-old" onclick="${onclickExpr}" title="撳一下轉做現役">舊人 ↻</button>`;
+    if (role === "active") return `<button type="button" class="role-tag-active" onclick="${onclickExpr}" title="撳一下轉做新人">現役 ↻</button>`;
+    if (role === "new") return `<button type="button" class="role-tag-new" onclick="${onclickExpr}" title="撳一下轉做無標">新人 ↻</button>`;
+    return `<button type="button" class="role-tag-none" onclick="${onclickExpr}" title="撳一下標做舊人">+身分</button>`;
+  }
   let ssManualOverrideActive = false;
   let selectedDoubleStrokeTeam = "";
   let ssDirectFlatList = [];
@@ -8191,35 +8216,35 @@
     return (Array.isArray(rawTeams) ? rawTeams : []).filter(t => t && t.name).map(t => {
       const members = Array.isArray(t.members) ? t.members.map(m => typeof m === "string" ? m : (m?.name || "")).filter(Boolean) : [];
       const rawRoles = Array.isArray(t.roles) ? t.roles : [];
-      const roles = members.map((_, idx) => {
-        const r = rawRoles[idx];
-        return (r === "old" || r === "new") ? r : "";
-      });
-      return { name: String(t.name).trim(), members, roles };
+      const roles = members.map((_, idx) => normalizeRoleVal(rawRoles[idx]));
+      const seed = parseInt(t.seed) > 0 ? parseInt(t.seed) : 0;
+      return { name: String(t.name).trim(), members, roles, seed };
     });
   }
 
   function computePairSummaryRole(r1, r2) {
-    if (r1 === "old" && r2 === "old") return "old";
-    if (r1 === "new" && r2 === "new") return "new";
-    if (r1 === "old" || r2 === "old") return (r1 === "new" || r2 === "new") ? "mixed" : "old";
-    if (r1 === "new" || r2 === "new") return "new";
-    return "";
+    const a = normalizeRoleVal(r1), b = normalizeRoleVal(r2);
+    if (!a && !b) return "";
+    if (a === b) return a;
+    if (!a) return b;
+    if (!b) return a;
+    return "mixed";
   }
 
   function normalizePairsList(rawPairs) {
     return (Array.isArray(rawPairs) ? rawPairs : []).filter(p => p && (p.p1 || p.p2)).map((p, i) => {
       const p1 = String(p.p1 || "").trim();
       const p2 = String(p.p2 || "").trim();
-      const legacy = (p.role === "old" || p.role === "new") ? p.role : "";
-      const role1 = (p.role1 === "old" || p.role1 === "new") ? p.role1 : (p.role1 === "" ? "" : legacy);
-      const role2 = (p.role2 === "old" || p.role2 === "new") ? p.role2 : (p.role2 === "" ? "" : legacy);
+      const legacy = normalizeRoleVal(p.role);
+      const role1 = p.role1 === undefined ? legacy : normalizeRoleVal(p.role1);
+      const role2 = p.role2 === undefined ? legacy : normalizeRoleVal(p.role2);
+      const seed = parseInt(p.seed) > 0 ? parseInt(p.seed) : 0;
       return {
         id: p.id || `PR_${i + 1}`,
         p1, p2,
         label: p2 ? `${p1} & ${p2}` : p1,
         team: String(p.team || "").trim(),
-        role1, role2,
+        role1, role2, seed,
         role: computePairSummaryRole(role1, role2)
       };
     });
@@ -8227,6 +8252,16 @@
 
   function normalizeSimplePlayersList(rawPlayers) {
     return (Array.isArray(rawPlayers) ? rawPlayers : []).map(p => typeof p === "string" ? p.trim() : String(p?.name || "").trim()).filter(Boolean);
+  }
+
+  function normalizeSingleSeedsMap(rawSeeds, validPlayers) {
+    const out = {};
+    const allowed = Array.isArray(validPlayers) ? new Set(validPlayers) : null;
+    Object.entries(rawSeeds || {}).forEach(([nm, sv]) => {
+      const n = parseInt(sv) || 0;
+      if (n > 0 && (!allowed || allowed.has(nm))) out[nm] = n;
+    });
+    return out;
   }
 
   function normalizeFlightsList(rawFlights) {
@@ -8239,9 +8274,9 @@
         p1: String(p.p1 || "").trim(),
         p2: String(p.p2 || "").trim(),
         team: String(p.team || "").trim(),
-        role1: (p.role1 === "old" || p.role1 === "new") ? p.role1 : "",
-        role2: (p.role2 === "old" || p.role2 === "new") ? p.role2 : "",
-        role: (p.role === "old" || p.role === "new" || p.role === "mixed") ? p.role : ""
+        role1: normalizeRoleVal(p.role1),
+        role2: normalizeRoleVal(p.role2),
+        role: (p.role === "old" || p.role === "active" || p.role === "new" || p.role === "mixed") ? p.role : ""
       }))
     }));
   }
@@ -8541,25 +8576,44 @@
     return ties;
   }
 
-  function generateTeamFairwayTies(teams, structure, singlesCnt = 2, doublesCnt = 1, includeThird = true) {
-    const names = normalizeTeamList(teams).map(t => t.name).filter(Boolean);
-    if (names.length < 2) return [];
-    if (structure === "double_elim") return generateDoubleElimTies(names, singlesCnt, doublesCnt);
-    return generateSingleElimTies(names, singlesCnt, doublesCnt, includeThird);
+  function shuffleArrayFisherYates(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  // 正式種子排位 ＋ 非種子隨機抽籤（種子 #1、#2… 永遠優先獲得輪空 BYE 並分落上下半區）
+  function orderEntrantsWithSeedsAndDraw(items, randomDraw = true) {
+    const seeded = items.filter(it => (parseInt(it.seed) || 0) > 0).sort((a, b) => (a.seed || 999) - (b.seed || 999));
+    const unseeded = items.filter(it => !((parseInt(it.seed) || 0) > 0));
+    const arrangedUnseeded = randomDraw ? shuffleArrayFisherYates(unseeded) : unseeded;
+    return [...seeded, ...arrangedUnseeded];
+  }
+
+  function generateTeamFairwayTies(teams, structure, singlesCnt = 2, doublesCnt = 1, includeThird = true, randomDraw = true) {
+    const norm = normalizeTeamList(teams).filter(t => t.name);
+    if (norm.length < 2) return [];
+    const orderedNames = orderEntrantsWithSeedsAndDraw(norm, randomDraw).map(t => t.name);
+    if (structure === "double_elim") return generateDoubleElimTies(orderedNames, singlesCnt, doublesCnt);
+    return generateSingleElimTies(orderedNames, singlesCnt, doublesCnt, includeThird);
   }
 
   function autoBuildDefaultTfTies(teams, structure) {
-    return generateTeamFairwayTies(teams, structure === "double_elim" ? "double_elim" : "single_elim", 2, 1, true);
+    return generateTeamFairwayTies(teams, structure === "double_elim" ? "double_elim" : "single_elim", 2, 1, true, true);
   }
 
-  // Generate Single Fairway / Double Fairway Bracket Matches (reusing exact Single/Double Elim engine!)
-  function generateFairwayBracketMatches(entrants, eventMode, structure, includeThird = true) {
+  // Generate Single Fairway / Double Fairway Bracket Matches (支援種子優先輪空 ＋ 隨機抽籤)
+  function generateFairwayBracketMatches(entrants, eventMode, structure, includeThird = true, randomDraw = true, singleSeedsMap = {}) {
     const isDouble = eventMode === "double_fairway";
-    const items = isDouble
-      ? normalizePairsList(entrants).map(p => ({ label: p.label, players: [p.p1, p.p2] }))
-      : normalizeSimplePlayersList(entrants).map(nm => ({ label: nm, players: [nm] }));
-    if (items.length < 2) return [];
+    const rawItems = isDouble
+      ? normalizePairsList(entrants).map(p => ({ label: p.label, players: [p.p1, p.p2], seed: p.seed || 0 }))
+      : normalizeSimplePlayersList(entrants).map(nm => ({ label: nm, players: [nm], seed: parseInt(singleSeedsMap?.[nm]) || 0 }));
+    if (rawItems.length < 2) return [];
 
+    const items = orderEntrantsWithSeedsAndDraw(rawItems, randomDraw);
     const lookup = {};
     items.forEach(it => { lookup[it.label] = it.players; });
     const labels = items.map(it => it.label);
@@ -8764,6 +8818,7 @@
         teams: normalizeTeamList(draftEventRoster.teams || []),
         pairs: normalizePairsList(draftEventRoster.pairs || []),
         singlePlayers: normalizeSimplePlayersList(draftEventRoster.singlePlayers || []),
+        singleSeeds: normalizeSingleSeedsMap(draftEventRoster.singleSeeds || {}, draftEventRoster.singlePlayers || []),
         flights: normalizeFlightsList(draftEventRoster.flights || []),
         tfTies: normalizeTfTies(draftEventRoster.tfTies || []),
         fwMatches: normalizeFwMatches(draftEventRoster.fwMatches || [])
@@ -8811,6 +8866,7 @@
         teams: normalizeTeamList(rawTeams),
         pairs: normalizePairsList(meta.rosterPairs || []),
         singlePlayers: normalizeSimplePlayersList(meta.rosterSinglePlayers || []),
+        singleSeeds: normalizeSingleSeedsMap(meta.fwBracket?.singleSeeds || {}, meta.rosterSinglePlayers || []),
         flights: normalizeFlightsList(meta.flights || []),
         tfTies: normalizeTfTies(rawTies),
         fwMatches: normalizeFwMatches(rawFwMatches)
@@ -8917,7 +8973,12 @@
   }
 
   function rosterRemoveTeam(tIdx) {
-    rosterEditorCtx.data.teams.splice(tIdx, 1);
+    const teams = rosterEditorCtx.data.teams || [];
+    const removedSeed = parseInt(teams[tIdx]?.seed) || 0;
+    teams.splice(tIdx, 1);
+    if (removedSeed > 0) {
+      teams.forEach(x => { if ((parseInt(x.seed) || 0) > removedSeed) x.seed--; });
+    }
     renderRosterTab1Pane();
   }
 
@@ -8942,8 +9003,54 @@
     const team = rosterEditorCtx.data.teams[tIdx];
     if (!team) return;
     if (!Array.isArray(team.roles)) team.roles = (team.members || []).map(() => "");
-    const cur = team.roles[mIdx] || "";
-    team.roles[mIdx] = cur === "old" ? "new" : (cur === "new" ? "" : "old");
+    team.roles[mIdx] = nextRoleVal(team.roles[mIdx] || "");
+    renderRosterTab1Pane();
+  }
+
+  function rosterToggleTeamSeed(tIdx) {
+    const teams = rosterEditorCtx.data.teams || [];
+    const t = teams[tIdx];
+    if (!t) return;
+    if (t.seed > 0) {
+      const removed = t.seed;
+      t.seed = 0;
+      teams.forEach(x => { if (x.seed > removed) x.seed--; });
+    } else {
+      const maxS = teams.reduce((mx, x) => Math.max(mx, parseInt(x.seed) || 0), 0);
+      t.seed = maxS + 1;
+    }
+    renderRosterTab1Pane();
+  }
+
+  function rosterTogglePairSeed(idx) {
+    const pairs = rosterEditorCtx.data.pairs || [];
+    const pr = pairs[idx];
+    if (!pr) return;
+    if (pr.seed > 0) {
+      const removed = pr.seed;
+      pr.seed = 0;
+      pairs.forEach(x => { if (x.seed > removed) x.seed--; });
+    } else {
+      const maxS = pairs.reduce((mx, x) => Math.max(mx, parseInt(x.seed) || 0), 0);
+      pr.seed = maxS + 1;
+    }
+    renderRosterTab1Pane();
+  }
+
+  function rosterToggleSingleFwSeed(idx) {
+    const sp = rosterEditorCtx.data.singlePlayers || [];
+    const nm = sp[idx];
+    if (!nm) return;
+    if (!rosterEditorCtx.data.singleSeeds) rosterEditorCtx.data.singleSeeds = {};
+    const map = rosterEditorCtx.data.singleSeeds;
+    if (map[nm] > 0) {
+      const removed = map[nm];
+      delete map[nm];
+      Object.keys(map).forEach(k => { if (map[k] > removed) map[k]--; });
+    } else {
+      const maxS = Object.values(map).reduce((mx, v) => Math.max(mx, parseInt(v) || 0), 0);
+      map[nm] = maxS + 1;
+    }
     renderRosterTab1Pane();
   }
 
@@ -8980,14 +9087,18 @@
     const pr = rosterEditorCtx.data.pairs[idx];
     if (!pr) return;
     const key = which === 2 ? "role2" : "role1";
-    const cur = pr[key] || "";
-    pr[key] = cur === "old" ? "new" : (cur === "new" ? "" : "old");
+    pr[key] = nextRoleVal(pr[key] || "");
     pr.role = computePairSummaryRole(pr.role1 || "", pr.role2 || "");
     renderRosterTab1Pane();
   }
 
   function rosterRemovePair(idx) {
-    rosterEditorCtx.data.pairs.splice(idx, 1);
+    const pairs = rosterEditorCtx.data.pairs || [];
+    const removedSeed = parseInt(pairs[idx]?.seed) || 0;
+    pairs.splice(idx, 1);
+    if (removedSeed > 0) {
+      pairs.forEach(x => { if ((parseInt(x.seed) || 0) > removedSeed) x.seed--; });
+    }
     renderRosterTab1Pane();
   }
 
@@ -9003,7 +9114,13 @@
   }
 
   function rosterRemoveSingleFwPlayer(idx) {
+    const nm = rosterEditorCtx.data.singlePlayers[idx];
     rosterEditorCtx.data.singlePlayers.splice(idx, 1);
+    if (nm && rosterEditorCtx.data.singleSeeds?.[nm]) {
+      const rem = rosterEditorCtx.data.singleSeeds[nm];
+      delete rosterEditorCtx.data.singleSeeds[nm];
+      Object.keys(rosterEditorCtx.data.singleSeeds).forEach(k => { if (rosterEditorCtx.data.singleSeeds[k] > rem) rosterEditorCtx.data.singleSeeds[k]--; });
+    }
     renderRosterTab1Pane();
   }
 
@@ -9018,7 +9135,7 @@
     // Case A: Double Stroke or Double Fairway -> Pairs Manager (獨立舊人／新人 ＋ 從名單資料庫快揀隊員 A/B ＋ Enter即加)
     if (m === "double_stroke" || m === "double_fairway") {
       const pairPickOpts = (slotLbl) => `<option value="">（📥 從名單資料庫快揀${slotLbl}）</option>` + libFlat.map((u, idx) => {
-        const rl = u.role === "old" ? "·舊" : (u.role === "new" ? "·新" : "");
+        const rl = u.role ? "·" + roleShortLabel(u.role) : "";
         return `<option value="${idx}">[${escapeHtml(u.school)}${rl}] ${escapeHtml(u.name)}</option>`;
       }).join("");
       const libQuickRow = libFlat.length > 0 ? `<div class="lib-pull-bar" style="margin-bottom:8px;">
@@ -9032,11 +9149,11 @@
       inputBar.innerHTML = `${libQuickRow}<div class="org-item-card" style="margin-bottom:0;">
         <div style="display:flex; gap:5px; margin-bottom:6px;">
           <input type="text" id="newPairP1" placeholder="隊員 A 姓名" style="margin-bottom:0; padding:7px 9px; font-size:13px;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddPair();}" />
-          <select id="newPairRole1" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:72px; flex-shrink:0;"><option value="old">舊人</option><option value="new">新人</option><option value="">無標</option></select>
+          <select id="newPairRole1" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:72px; flex-shrink:0;"><option value="old">舊人</option><option value="active">現役</option><option value="new">新人</option><option value="">無標</option></select>
         </div>
         <div style="display:flex; gap:5px; margin-bottom:6px;">
           <input type="text" id="newPairP2" placeholder="隊員 B 姓名" style="margin-bottom:0; padding:7px 9px; font-size:13px;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddPair();}" />
-          <select id="newPairRole2" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:72px; flex-shrink:0;"><option value="new">新人</option><option value="old">舊人</option><option value="">無標</option></select>
+          <select id="newPairRole2" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:72px; flex-shrink:0;"><option value="new">新人</option><option value="active">現役</option><option value="old">舊人</option><option value="">無標</option></select>
         </div>
         <div style="display:flex; gap:5px;">
           <input type="text" id="newPairTeam" placeholder="所屬院校／隊伍（選填・按 Enter 即加）" style="margin-bottom:0; padding:7px 9px; font-size:12.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddPair();}" />
@@ -9048,22 +9165,26 @@
         box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有雙打組合。喺上面逐對加入（隊員 A 同隊員 B 可分開揀舊人／新人），再去第 2 頁自動編排${m === "double_stroke" ? "雙打 Flight" : "淘汰賽程"}！</div>`;
         return;
       }
-      const mkRoleBtn = (idx, which, rl) => rl === "old"
-        ? `<button type="button" class="role-tag-old" onclick="rosterTogglePairPlayerRole(${idx},${which})" title="撳一下轉做新人">舊人 ↻</button>`
-        : (rl === "new"
-          ? `<button type="button" class="role-tag-new" onclick="rosterTogglePairPlayerRole(${idx},${which})" title="撳一下轉做無標">新人 ↻</button>`
-          : `<button type="button" class="role-tag-none" onclick="rosterTogglePairPlayerRole(${idx},${which})" title="撳一下標做舊人">+舊/新</button>`);
-      box.innerHTML = `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">💡 隊員 A 同隊員 B 各自都可以隨時撳「舊人 ↻ / 新人 ↻」微調</div>
-        <div style="display:flex; flex-direction:column; gap:6px;">` + pairs.map((pr, idx) => `
+      const isDoubleFw = m === "double_fairway";
+      box.innerHTML = `<div style="font-size:11px; color:var(--muted); margin-bottom:6px;">💡 隊員 A / B 各自可撳切換「舊人 / 現役 / 新人」${isDoubleFw ? '；撳「☆ 種子」可設 ⭐ 種子 #1、#2… 優先輪空直入！' : ''}</div>
+        <div style="display:flex; flex-direction:column; gap:6px;">` + pairs.map((pr, idx) => {
+          const seedBtn = isDoubleFw
+            ? (pr.seed > 0
+              ? `<button type="button" class="seed-tag-on" onclick="rosterTogglePairSeed(${idx})" title="撳一下取消種子">⭐ 種子 #${pr.seed}</button>`
+              : `<button type="button" class="seed-tag-off" onclick="rosterTogglePairSeed(${idx})" title="設為種子（優先輪空直入）">☆ 種子</button>`)
+            : "";
+          return `
         <div class="swap-chip" style="padding:7px 9px; cursor:default; justify-content:space-between; width:100%; flex-wrap:wrap;">
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-            <strong>${escapeHtml(pr.p1)}</strong>${mkRoleBtn(idx, 1, pr.role1)}
+            ${seedBtn}
+            <strong>${escapeHtml(pr.p1)}</strong>${renderRoleToggleBtn(pr.role1, `rosterTogglePairPlayerRole(${idx},1)`)}
             <span style="color:var(--muted); font-weight:800;">&amp;</span>
-            <strong>${escapeHtml(pr.p2)}</strong>${mkRoleBtn(idx, 2, pr.role2)}
+            <strong>${escapeHtml(pr.p2)}</strong>${renderRoleToggleBtn(pr.role2, `rosterTogglePairPlayerRole(${idx},2)`)}
             ${pr.team ? `<small style="color:var(--muted);">(${escapeHtml(pr.team)})</small>` : ""}
           </div>
           <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;font-size:15px;padding:0 4px;" onclick="rosterRemovePair(${idx})">×</button>
-        </div>`).join("") + `</div>`;
+        </div>`;
+        }).join("") + `</div>`;
       return;
     }
 
@@ -9096,10 +9217,15 @@
         box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有選手。輸入選手姓名（逗號可一次過加多個），再去第 2 頁生成單淘汰／雙淘汰賽程！</div>`;
         return;
       }
-      box.innerHTML = `<div style="font-size:12px; color:var(--muted); margin-bottom:6px;">已加入 <strong>${sp.length} 位</strong>單打球道賽選手：</div>
-        <div style="display:flex; flex-wrap:wrap; gap:6px;">` + sp.map((nm, idx) =>
-        `<span class="swap-chip" style="padding:5px 9px; cursor:default;">${escapeHtml(nm)} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="rosterRemoveSingleFwPlayer(${idx})">×</button></span>`
-      ).join("") + `</div>`;
+      const sMap = rosterEditorCtx.data.singleSeeds || {};
+      box.innerHTML = `<div style="font-size:12px; color:var(--muted); margin-bottom:6px;">已加入 <strong>${sp.length} 位</strong>單打球道賽選手（撳「☆ 種子」設 ⭐ 種子 #1、#2… 優先輪空直入）：</div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">` + sp.map((nm, idx) => {
+          const sv = parseInt(sMap[nm]) || 0;
+          const sBtn = sv > 0
+            ? `<button type="button" class="seed-tag-on" onclick="rosterToggleSingleFwSeed(${idx})" title="撳一下取消種子">⭐ #${sv}</button>`
+            : `<button type="button" class="seed-tag-off" onclick="rosterToggleSingleFwSeed(${idx})" title="設為種子（優先輪空直入）">☆ 種子</button>`;
+          return `<span class="swap-chip" style="padding:5px 9px; cursor:default;">${escapeHtml(nm)} ${sBtn} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="rosterRemoveSingleFwPlayer(${idx})">×</button></span>`;
+        }).join("") + `</div>`;
       return;
     }
 
@@ -9133,25 +9259,31 @@
       const members = Array.isArray(t.members) ? t.members : [];
       const roles = Array.isArray(t.roles) ? t.roles : [];
       const oldCnt = roles.filter(r => r === "old").length;
+      const actCnt = roles.filter(r => r === "active").length;
       const newCnt = roles.filter(r => r === "new").length;
-      const roleSummary = showRoleHint && (oldCnt || newCnt) ? ` · 舊${oldCnt}/新${newCnt}` : "";
+      const roleSummary = showRoleHint && (oldCnt || actCnt || newCnt) ? ` · 舊${oldCnt}/現${actCnt}/新${newCnt}` : "";
+      const isTfMode = m === "team_fairway";
+      const teamSeedBtn = isTfMode
+        ? (t.seed > 0
+          ? `<button type="button" class="seed-tag-on" onclick="rosterToggleTeamSeed(${tIdx})" title="撳一下取消種子">⭐ 種子 #${t.seed}</button>`
+          : `<button type="button" class="seed-tag-off" onclick="rosterToggleTeamSeed(${tIdx})" title="設為種子隊（優先輪空直入）">☆ 設種子</button>`)
+        : "";
       return `
       <div class="org-item-card" data-dnd-team-card="${tIdx}">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <strong style="font-size:14px; color:var(--primary);">🏅 ${escapeHtml(t.name)} <span style="font-size:11.5px; color:var(--muted); font-weight:600;">(${members.length} 人${roleSummary})</span></strong>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:5px; margin-bottom:6px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <strong style="font-size:14px; color:var(--primary);">🏅 ${escapeHtml(t.name)} <span style="font-size:11.5px; color:var(--muted); font-weight:600;">(${members.length} 人${roleSummary})</span></strong>
+            ${teamSeedBtn}
+          </div>
           <button type="button" class="mini-toggle-btn" style="color:var(--danger); border-color:var(--danger);" onclick="rosterRemoveTeam(${tIdx})">刪除隊伍</button>
         </div>
-        ${members.length > 0 ? `<div style="font-size:11px; color:var(--muted); margin-bottom:5px;">💡 按住 <strong>⠿</strong> 可拖人轉隊${showRoleHint ? '；撳「舊人 ↻ / 新人 ↻」微調' : ''}</div>` : ""}
+        ${members.length > 0 ? `<div style="font-size:11px; color:var(--muted); margin-bottom:5px;">💡 按住 <strong>⠿</strong> 可拖人轉隊${showRoleHint ? '；撳切換「舊人 / 現役 / 新人」' : ''}</div>` : ""}
         <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
           ${members.length === 0
             ? `<span style="font-size:11.5px; color:var(--muted);">未加隊員（可手打、從名單資料庫抽人，或直接由其他隊拖人入嚟）</span>`
             : members.map((mem, mIdx) => {
                 const rl = roles[mIdx] || "";
-                const roleTag = showRoleHint
-                  ? (rl === "old" ? `<button type="button" class="role-tag-old" onclick="rosterToggleTeamMemberRole(${tIdx},${mIdx})" title="撳一下轉做新人">舊人 ↻</button>`
-                    : (rl === "new" ? `<button type="button" class="role-tag-new" onclick="rosterToggleTeamMemberRole(${tIdx},${mIdx})" title="撳一下轉做無標">新人 ↻</button>`
-                    : `<button type="button" class="role-tag-none" onclick="rosterToggleTeamMemberRole(${tIdx},${mIdx})" title="撳一下標做舊人">+舊/新</button>`))
-                  : "";
+                const roleTag = showRoleHint ? renderRoleToggleBtn(rl, `rosterToggleTeamMemberRole(${tIdx},${mIdx})`) : "";
                 return `<span class="swap-chip" style="padding:4px 8px 4px 5px; font-size:11.5px; cursor:default;"><span class="dnd-handle" data-dnd-handle="team-member" data-tidx="${tIdx}" data-midx="${mIdx}" data-label="${escapeHtml(mem)}" title="按住拖去其他隊伍">⠿</span>${escapeHtml(mem)} ${roleTag} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="rosterRemoveMember(${tIdx},${mIdx})">×</button></span>`;
               }).join("")
           }
@@ -9161,14 +9293,14 @@
             <option value="">📥 從「名單資料庫」直接抽人落【${escapeHtml(t.name)}】（可跨校混抽）…</option>
             ${libFlat.map((u, uIdx) => {
               const inTeam = allPlacedMemberMap[u.name.trim().toLowerCase()];
-              const rl = u.role === "old" ? "·舊" : (u.role === "new" ? "·新" : "");
+              const rl = u.role ? "·" + roleShortLabel(u.role) : "";
               return `<option value="${uIdx}" ${inTeam ? 'disabled' : ''}>[${escapeHtml(u.school)}${rl}] ${escapeHtml(u.name)}${inTeam ? '（已喺 ' + escapeHtml(inTeam) + '）' : ''}</option>`;
             }).join("")}
           </select>
         </div>` : ""}
         <div style="display:flex; gap:5px;">
           <input type="text" id="rosterAddMem-${tIdx}" placeholder="手打隊員（逗號可一次加多位，按 Enter 即加）" style="margin-bottom:0; padding:7px 8px; font-size:12.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();rosterAddMember(${tIdx});}" />
-          ${showRoleHint ? `<select id="rosterAddMemRole-${tIdx}" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:64px; flex-shrink:0;"><option value="old">舊人</option><option value="new">新人</option><option value="">無標</option></select>` : `<input type="hidden" id="rosterAddMemRole-${tIdx}" value="" />`}
+          ${showRoleHint ? `<select id="rosterAddMemRole-${tIdx}" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:66px; flex-shrink:0;"><option value="old">舊人</option><option value="active">現役</option><option value="new">新人</option><option value="">無標</option></select>` : `<input type="hidden" id="rosterAddMemRole-${tIdx}" value="" />`}
           <button type="button" class="btn btn-ghost" style="width:auto; padding:0 11px; font-size:12px; border-color:var(--primary); color:var(--primary); flex-shrink:0;" onclick="rosterAddMember(${tIdx})">+ 加人</button>
         </div>
       </div>`;
@@ -9233,8 +9365,9 @@
     const buckets = Array.from({ length: F }, () => []);
 
     const oldPool = interleavePlayersByTeam(items.filter(p => p.role === "old"));
+    const activePool = interleavePlayersByTeam(items.filter(p => p.role === "active"));
     const newPool = interleavePlayersByTeam(items.filter(p => p.role === "new"));
-    const otherPool = interleavePlayersByTeam(items.filter(p => p.role !== "old" && p.role !== "new"));
+    const otherPool = interleavePlayersByTeam(items.filter(p => p.role !== "old" && p.role !== "active" && p.role !== "new"));
 
     const placeItem = p => {
       let bestIdx = -1, bestScore = Infinity;
@@ -9250,6 +9383,7 @@
     };
 
     oldPool.forEach(placeItem);
+    activePool.forEach(placeItem);
     newPool.forEach(placeItem);
     otherPool.forEach(placeItem);
 
@@ -9294,7 +9428,7 @@
     if (flightAutoGenCfg.gateMode === "spread" && (!flightAutoGenCfg.selectedGates || flightAutoGenCfg.selectedGates.length === 0)) {
       alert("請至少勾選 1 條開波門！"); return;
     }
-    if ((rosterEditorCtx.data.flights || []).length > 0 && !confirm("確定用「舊人＋新人混合＋拆隊」重新自動編排所有 Flight 嗎？（之後隨時可微調）")) return;
+    if ((rosterEditorCtx.data.flights || []).length > 0 && !confirm("確定用「舊人＋現役＋新人均衡混合＋拆隊」重新自動編排所有 Flight 嗎？（之後隨時可微調）")) return;
 
     rosterEditorCtx.data.flights = buildAutoMixedFlights(
       items,
@@ -9381,7 +9515,7 @@
   function rosterTogglePlayerRole(fIdx, pIdx) {
     const p = rosterEditorCtx.data.flights[fIdx]?.players?.[pIdx];
     if (!p) return;
-    p.role = p.role === "old" ? "new" : (p.role === "new" ? "" : "old");
+    p.role = nextRoleVal(p.role || "");
     renderRosterFlightsPane();
   }
 
@@ -9434,6 +9568,7 @@
 
     const totalMem = sourceUnits.length;
     const oldMem = sourceUnits.filter(u => u.role === "old").length;
+    const actMem = sourceUnits.filter(u => u.role === "active").length;
     const newMem = sourceUnits.filter(u => u.role === "new").length;
     const mixedMem = sourceUnits.filter(u => u.role === "mixed").length;
     const estF = totalMem > 0 ? Math.ceil(totalMem / flightAutoGenCfg.targetSize) : 0;
@@ -9472,7 +9607,7 @@
           </div>
         ` : ""}
         <div style="font-size:11.5px; color:var(--muted); margin-bottom:8px;">
-          目前名單：共 <strong>${totalMem} ${unitLbl}</strong>（舊 ${oldMem}・新 ${newMem}${mixedMem > 0 ? '・舊帶新 ' + mixedMem : ''}）→ 預計分成 <strong>${estF} 組</strong>
+          目前名單：共 <strong>${totalMem} ${unitLbl}</strong>（舊 ${oldMem}・現役 ${actMem}・新 ${newMem}${mixedMem > 0 ? '・混搭 ' + mixedMem : ''}）→ 預計分成 <strong>${estF} 組</strong>
         </div>
         <button type="button" class="btn btn-primary" style="padding:8px; font-size:12.5px;" onclick="executeAutoGenerateFlights()">✅ 確認自動編排所有 Flight</button>
       </div>`;
@@ -9494,8 +9629,8 @@
       const k = getFlightUnitKey(u);
       const alreadyIn = assignedMap[k] || assignedMap[`__NOTEAM__|||${(u.name || "").trim().toLowerCase()}`];
       const rlTxt = isDS
-        ? ((u.role1 || u.role2) ? `·${u.role1 === 'old' ? '舊' : u.role1 === 'new' ? '新' : '-'}/${u.role2 === 'old' ? '舊' : u.role2 === 'new' ? '新' : '-'}` : "")
-        : (u.role === "old" ? "·舊" : (u.role === "new" ? "·新" : ""));
+        ? ((u.role1 || u.role2) ? `·${roleShortLabel(u.role1)}/${roleShortLabel(u.role2)}` : "")
+        : (u.role ? "·" + roleShortLabel(u.role) : "");
       const prefix = u.team ? `[${u.team}${rlTxt}] ` : (rlTxt ? `[${rlTxt.slice(1)}] ` : "");
       const valStr = `${u.team}|||${u.name}|||${u.role}|||${u.p1}|||${u.p2}|||${u.role1 || ""}|||${u.role2 || ""}`;
       memOptions.push(`<option value="${escapeHtml(valStr)}" ${alreadyIn ? 'disabled' : ''}>${escapeHtml(prefix + u.name)}${alreadyIn ? '（已編入 ' + escapeHtml(alreadyIn) + '）' : ''}</option>`);
@@ -9521,11 +9656,9 @@
             : fl.players.map((p, pIdx) => {
                 const isSel = rosterSwapSelection && rosterSwapSelection.fIdx === fIdx && rosterSwapSelection.pIdx === pIdx;
                 const pairSubTag = isDS && (p.role1 || p.role2)
-                  ? `<span class="role-tag-old" style="cursor:default;">${p.role1 === 'old' ? '舊' : p.role1 === 'new' ? '新' : '-'}/${p.role2 === 'old' ? '舊' : p.role2 === 'new' ? '新' : '-'}</span>`
+                  ? `<span class="role-tag-active" style="cursor:default;">${roleShortLabel(p.role1)}/${roleShortLabel(p.role2)}</span>`
                   : null;
-                const roleTag = pairSubTag || (p.role === "old" ? `<button type="button" class="role-tag-old" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">舊人 ↻</button>`
-                  : (p.role === "new" ? `<button type="button" class="role-tag-new" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">新人 ↻</button>`
-                  : `<button type="button" class="role-tag-none" onclick="event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})">+舊/新</button>`));
+                const roleTag = pairSubTag || renderRoleToggleBtn(p.role, `event.stopPropagation();rosterTogglePlayerRole(${fIdx},${pIdx})`);
                 return `<div class="swap-chip ${isSel ? 'swap-selected' : ''}" data-dnd-flight-chip="${fIdx}:${pIdx}" onclick="rosterTapSwapPlayer(${fIdx},${pIdx})">
                   <span class="dnd-handle" data-dnd-handle="flight-player" data-fidx="${fIdx}" data-pidx="${pIdx}" data-label="${escapeHtml(p.name)}" onclick="event.stopPropagation()" title="按住拖拉對調或轉組">⠿</span>
                   <span>${escapeHtml(p.name)}${p.team ? ' <small style="color:var(--muted);">(' + escapeHtml(p.team) + ')</small>' : ''}</span>
@@ -9542,7 +9675,7 @@
           }
           <input type="text" id="flAddTxt-${fIdx}" placeholder="${isDS ? '或手打組合如 A & B' : (sourceUnits.length > 0 ? '或手打人名' : '輸入球員姓名')}" style="margin-bottom:0; padding:6px 8px; font-size:12px;" />
           <div style="display:flex; gap:4px;">
-            <select id="flAddRole-${fIdx}" style="margin-bottom:0; padding:6px 4px; font-size:11px; width:56px;"><option value="">無標</option><option value="old">舊人</option><option value="new">新人</option></select>
+            <select id="flAddRole-${fIdx}" style="margin-bottom:0; padding:6px 4px; font-size:11px; width:58px;"><option value="">無標</option><option value="old">舊人</option><option value="active">現役</option><option value="new">新人</option></select>
             <button type="button" class="btn btn-ghost" style="width:auto; padding:6px 9px; font-size:12px; border-color:var(--primary); color:var(--primary);" onclick="rosterAddPlayerToFlight(${fIdx})">+</button>
           </div>
         </div>
@@ -9555,16 +9688,22 @@
   function onFwAutoGenFieldChange() {
     fwAutoGenCfg.structure = document.getElementById("fwGenStructure")?.value || "single_elim";
     fwAutoGenCfg.includeThird = !!document.getElementById("fwGenIncludeThird")?.checked;
+    const rndEl = document.getElementById("fwGenRandomDraw");
+    if (rndEl) fwAutoGenCfg.randomDraw = !!rndEl.checked;
     renderRosterFwMatchesPane();
   }
-  function executeFwAutoGenerate() {
+  function executeFwAutoGenerate(forceRandom = false) {
     const isDouble = rosterEditorCtx.eventMode === "double_fairway";
     const entrants = isDouble ? (rosterEditorCtx.data.pairs || []) : (rosterEditorCtx.data.singlePlayers || []);
     if (entrants.length < 2) { alert(isDouble ? "請先去第 1 頁加最少 2 對雙打組合！" : "請先去第 1 頁加最少 2 位參賽選手！"); return; }
-    if (fwAutoGenCfg.structure === "double_elim" && entrants.length < 4) { alert("❌ 雙淘汰賽最少需要 4 個單位！"); return; }
-    if ((rosterEditorCtx.data.fwMatches || []).length > 0 && !confirm("確定重新生成淘汰對賽表嗎？")) return;
-    rosterEditorCtx.structure = fwAutoGenCfg.structure;
-    rosterEditorCtx.data.fwMatches = generateFairwayBracketMatches(entrants, rosterEditorCtx.eventMode, fwAutoGenCfg.structure, fwAutoGenCfg.includeThird);
+    const struct = forceRandom ? (rosterEditorCtx.structure || fwAutoGenCfg.structure) : fwAutoGenCfg.structure;
+    if (struct === "double_elim" && entrants.length < 4) { alert("❌ 雙淘汰賽最少需要 4 個單位！"); return; }
+    if (!forceRandom && (rosterEditorCtx.data.fwMatches || []).length > 0 && !confirm("確定重新生成淘汰對賽表嗎？")) return;
+    rosterEditorCtx.structure = struct;
+    const useRand = forceRandom ? true : (fwAutoGenCfg.randomDraw !== false);
+    rosterEditorCtx.data.fwMatches = generateFairwayBracketMatches(
+      entrants, rosterEditorCtx.eventMode, struct, fwAutoGenCfg.includeThird, useRand, rosterEditorCtx.data.singleSeeds || {}
+    );
     fwAutoGenOpen = false;
     renderRosterFwMatchesPane();
   }
@@ -9625,17 +9764,21 @@
             <span>🥉 包含季軍戰（四強負方對決）</span>
           </label>
         ` : `<input type="checkbox" id="fwGenIncludeThird" class="hidden" ${fwAutoGenCfg.includeThird ? 'checked' : ''} />`}
+        <label style="display:flex; align-items:flex-start; gap:7px; cursor:pointer; font-size:12px; color:var(--text); margin-bottom:8px; line-height:1.4;">
+          <input type="checkbox" id="fwGenRandomDraw" ${fwAutoGenCfg.randomDraw !== false ? 'checked' : ''} onchange="onFwAutoGenFieldChange()" style="width:auto; margin:2px 0 0;" />
+          <span>🎲 <strong>隨機抽籤（⭐ 種子優先輪空直入＋上下半區錯開）</strong><br><span style="font-size:11px; color:var(--muted);">取消勾選則嚴格跟第 1 頁名單順序排位</span></span>
+        </label>
         <div style="font-size:12px; margin-bottom:8px; color:${deBlocked ? 'var(--danger)' : 'var(--primary)'}; font-weight:800;">
           ${deBlocked ? `⚠️ 唔夠 4 ${unitTxt}打唔到雙淘汰！請先加名單或改用單淘汰。` : (labels.length < 2 ? `⚠️ 請先去第 1 頁加最少 2 ${unitTxt}。` : `📊 目前 ${labels.length} ${unitTxt} → 將自動生成 ${estCount} 場對決`)}
         </div>
-        <button type="button" class="btn btn-primary" style="padding:8px; font-size:12.5px;" ${deBlocked || labels.length < 2 ? 'disabled' : ''} onclick="executeFwAutoGenerate()">✅ 確認生成全部 ${estCount} 場對決</button>
+        <button type="button" class="btn btn-primary" style="padding:8px; font-size:12.5px;" ${deBlocked || labels.length < 2 ? 'disabled' : ''} onclick="executeFwAutoGenerate(false)">✅ 確認生成全部 ${estCount} 場對決</button>
       </div>`;
     }
 
     tb.innerHTML = `<div class="two-col-actions">
-      <button type="button" class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="toggleFwAutoGenPanel()">🔄 按名單自動生成淘汰表</button>
-      <button type="button" class="btn btn-primary" style="padding:8px; font-size:12px;" onclick="rosterFwAddManualMatch()">+ 手動加一場對決</button>
-    </div>${genHtml}`;
+      <button type="button" class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="toggleFwAutoGenPanel()">🔄 自動生成淘汰表</button>
+      <button type="button" class="btn btn-primary" style="padding:8px; font-size:12px;" onclick="rosterFwAddManualMatch()">+ 手動加一場</button>
+    </div>${matches.length > 0 && labels.length >= 2 ? `<button type="button" class="btn btn-ghost" style="margin-top:6px; padding:7px; font-size:12px; border-color:var(--wood); color:var(--wood);" onclick="executeFwAutoGenerate(true)">🎲 重新隨機抽籤（⭐ 種子維持輪空位）</button>` : ""}${genHtml}`;
 
     if (matches.length === 0) {
       box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有對賽表。去第 1 頁入好名單，再撳左上角「🔄 按名單自動生成淘汰表」就搞掂！</div>`;
@@ -9693,21 +9836,25 @@
   function onTfAutoGenFieldChange() {
     tfAutoGenCfg.structure = document.getElementById("tfGenStructure")?.value === "double_elim" ? "double_elim" : "single_elim";
     tfAutoGenCfg.includeThird = !!document.getElementById("tfGenIncludeThird")?.checked;
+    const rndEl = document.getElementById("tfGenRandomDraw");
+    if (rndEl) tfAutoGenCfg.randomDraw = !!rndEl.checked;
     tfAutoGenCfg.singles = Math.max(0, Math.min(9, parseInt(document.getElementById("tfGenSinglesCount")?.value) || 0));
     tfAutoGenCfg.doubles = Math.max(0, Math.min(9, parseInt(document.getElementById("tfGenDoublesCount")?.value) || 0));
     renderRosterTfTiesPane();
   }
   function applyTfGenPreset(sCnt, dCnt) { tfAutoGenCfg.singles = sCnt; tfAutoGenCfg.doubles = dCnt; renderRosterTfTiesPane(); }
-  function executeTfAutoGenerate() {
+  function executeTfAutoGenerate(forceRandom = false) {
     const teams = rosterEditorCtx.data.teams || [];
     if (teams.length < 2) { alert("請先去「1. 隊伍與隊員」加最少 2 支隊伍！"); return; }
-    if (tfAutoGenCfg.structure === "double_elim" && teams.length < 4) {
+    const struct = forceRandom ? (rosterEditorCtx.structure || tfAutoGenCfg.structure) : tfAutoGenCfg.structure;
+    if (struct === "double_elim" && teams.length < 4) {
       alert("❌ 雙淘汰賽最少需要 4 支隊伍！請先加到至少 4 隊，或改用單淘汰。"); return;
     }
     if ((tfAutoGenCfg.singles + tfAutoGenCfg.doubles) < 1) { alert("每場對決至少要設 1 點（單打或雙打）！"); return; }
-    if ((rosterEditorCtx.data.tfTies || []).length > 0 && !confirm("確定按此設定重新生成全部淘汰對賽嗎？（生成後每場仍可個別改單雙組合）")) return;
-    rosterEditorCtx.structure = tfAutoGenCfg.structure;
-    rosterEditorCtx.data.tfTies = generateTeamFairwayTies(teams, tfAutoGenCfg.structure, tfAutoGenCfg.singles, tfAutoGenCfg.doubles, tfAutoGenCfg.includeThird);
+    if (!forceRandom && (rosterEditorCtx.data.tfTies || []).length > 0 && !confirm("確定按此設定重新生成全部淘汰對賽嗎？（生成後每場仍可個別改單雙組合）")) return;
+    rosterEditorCtx.structure = struct;
+    const useRand = forceRandom ? true : (tfAutoGenCfg.randomDraw !== false);
+    rosterEditorCtx.data.tfTies = generateTeamFairwayTies(teams, struct, tfAutoGenCfg.singles, tfAutoGenCfg.doubles, tfAutoGenCfg.includeThird, useRand);
     tfAutoGenOpen = false;
     renderRosterTfTiesPane();
   }
@@ -9812,7 +9959,11 @@
           <div><label style="font-size:11px;">單打點數</label><input type="number" id="tfGenSinglesCount" min="0" max="9" value="${tfAutoGenCfg.singles}" onchange="onTfAutoGenFieldChange()" style="margin-bottom:0; padding:6px; font-size:13px;" /></div>
           <div><label style="font-size:11px;">雙打點數</label><input type="number" id="tfGenDoublesCount" min="0" max="9" value="${tfAutoGenCfg.doubles}" onchange="onTfAutoGenFieldChange()" style="margin-bottom:0; padding:6px; font-size:13px;" /></div>
         </div>
-        <button type="button" class="btn btn-primary" style="padding:8px; font-size:12.5px;" ${deBlocked || teams.length < 2 ? 'disabled' : ''} onclick="executeTfAutoGenerate()">✅ 確認生成全部 ${estCount} 場對決</button>
+        <label style="display:flex; align-items:flex-start; gap:7px; cursor:pointer; font-size:12px; color:var(--text); margin-bottom:8px; line-height:1.4;">
+          <input type="checkbox" id="tfGenRandomDraw" ${tfAutoGenCfg.randomDraw !== false ? 'checked' : ''} onchange="onTfAutoGenFieldChange()" style="width:auto; margin:2px 0 0;" />
+          <span>🎲 <strong>隨機抽籤（⭐ 種子隊優先輪空直入＋上下半區錯開）</strong><br><span style="font-size:11px; color:var(--muted);">取消勾選則跟第 1 頁隊伍順序排位</span></span>
+        </label>
+        <button type="button" class="btn btn-primary" style="padding:8px; font-size:12.5px;" ${deBlocked || teams.length < 2 ? 'disabled' : ''} onclick="executeTfAutoGenerate(false)">✅ 確認生成全部 ${estCount} 場對決</button>
       </div>`;
     }
 
@@ -9825,9 +9976,9 @@
     </div>`;
 
     tb.innerHTML = `<div class="two-col-actions">
-      <button type="button" class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="toggleTfAutoGenPanel()">🔄 按隊伍自動生成對賽</button>
-      <button type="button" class="btn btn-primary" style="padding:8px; font-size:12px;" onclick="rosterTfAddTie()">+ 手動加一場對決</button>
-    </div>${shortageBarHtml}${genPanelHtml}`;
+      <button type="button" class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="toggleTfAutoGenPanel()">🔄 自動生成淘汰對賽</button>
+      <button type="button" class="btn btn-primary" style="padding:8px; font-size:12px;" onclick="rosterTfAddTie()">+ 手動加一場</button>
+    </div>${ties.length > 0 && teams.length >= 2 ? `<button type="button" class="btn btn-ghost" style="margin-top:6px; padding:7px; font-size:12px; border-color:var(--wood); color:var(--wood);" onclick="executeTfAutoGenerate(true)">🎲 重新隨機抽籤（⭐ 種子隊維持輪空位）</button>` : ""}${shortageBarHtml}${genPanelHtml}`;
 
     if (ties.length === 0) {
       box.innerHTML = `<div class="info-callout" style="font-size:12px;">暫時未有對賽。撳左上角「🔄 按隊伍自動生成對賽」揀單淘汰／雙淘汰同預設點數；生成完每場仲可以單獨改唔同單雙組合！</div>`;
@@ -9954,7 +10105,7 @@
 
     if (rosterEditorCtx.target === "admin") {
       draftEventRoster = {
-        teams: cleanTeams, pairs: cleanPairs, singlePlayers: cleanSinglePlayers,
+        teams: cleanTeams, pairs: cleanPairs, singlePlayers: cleanSinglePlayers, singleSeeds: normalizeSingleSeedsMap(rosterEditorCtx.data.singleSeeds || {}, cleanSinglePlayers),
         flights: cleanFlights, tfTies: cleanTies, fwMatches: cleanFwMatches,
         structure: rosterEditorCtx.structure || "single_elim",
         allowSingleVsDouble: rosterEditorCtx.allowSingleVsDouble !== false
@@ -9986,6 +10137,7 @@
         const fwStruct = cleanFwMatches.length === 0 ? "single_match" : (rosterEditorCtx.structure || "single_elim");
         updates.fwBracket = {
           structure: fwStruct,
+          singleSeeds: normalizeSingleSeedsMap(rosterEditorCtx.data.singleSeeds || {}, cleanSinglePlayers),
           matches: cleanFwMatches
         };
         updates.fwRules = { ...(meta.fwRules || {}), structure: fwStruct };
@@ -11299,8 +11451,9 @@
     }
     listEl.innerHTML = schools.map((sc, sIdx) => {
       const oldCnt = sc.roles.filter(r => r === "old").length;
+      const actCnt = sc.roles.filter(r => r === "active").length;
       const newCnt = sc.roles.filter(r => r === "new").length;
-      const roleSum = (oldCnt || newCnt) ? ` · 舊${oldCnt}/新${newCnt}` : "";
+      const roleSum = (oldCnt || actCnt || newCnt) ? ` · 舊${oldCnt}/現${actCnt}/新${newCnt}` : "";
       return `<div class="org-item-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <strong style="font-size:13.5px; color:var(--primary);">🏫 ${escapeHtml(sc.name)} <span style="font-size:11.5px; color:var(--muted); font-weight:600;">(${sc.members.length} 人${roleSum})</span></strong>
@@ -11311,18 +11464,14 @@
             ? `<span style="font-size:11.5px; color:var(--muted);">仲未入隊員（下面打名，逗號可一次加多位，按 Enter 即加）</span>`
             : sc.members.map((mem, mIdx) => {
                 const rl = sc.roles[mIdx] || "";
-                const rBtn = rl === "old"
-                  ? `<button type="button" class="role-tag-old" onclick="libToggleMemberRole(${sIdx},${mIdx})" title="撳一下轉做新人">舊人 ↻</button>`
-                  : (rl === "new"
-                    ? `<button type="button" class="role-tag-new" onclick="libToggleMemberRole(${sIdx},${mIdx})" title="撳一下轉做無標">新人 ↻</button>`
-                    : `<button type="button" class="role-tag-none" onclick="libToggleMemberRole(${sIdx},${mIdx})" title="撳一下標做舊人">+舊/新</button>`);
+                const rBtn = renderRoleToggleBtn(rl, `libToggleMemberRole(${sIdx},${mIdx})`);
                 return `<span class="swap-chip" style="padding:4px 8px; font-size:11.5px; cursor:default;">${escapeHtml(mem)} ${rBtn} <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;" onclick="libRemoveMember(${sIdx},${mIdx})">×</button></span>`;
               }).join("")
           }
         </div>
         <div style="display:flex; gap:5px;">
           <input type="text" id="libAddMem-${sIdx}" placeholder="輸入球員（逗號可一次加多位，按 Enter 即加）" style="margin-bottom:0; padding:7px 8px; font-size:12.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();libAddMembers(${sIdx});}" />
-          <select id="libAddMemRole-${sIdx}" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:64px; flex-shrink:0;"><option value="old">舊人</option><option value="new">新人</option><option value="">無標</option></select>
+          <select id="libAddMemRole-${sIdx}" style="margin-bottom:0; padding:6px 4px; font-size:11.5px; width:66px; flex-shrink:0;"><option value="old">舊人</option><option value="active">現役</option><option value="new">新人</option><option value="">無標</option></select>
           <button type="button" class="btn btn-ghost" style="width:auto; padding:0 11px; font-size:12px; border-color:var(--primary); color:var(--primary); flex-shrink:0;" onclick="libAddMembers(${sIdx})">+ 加人</button>
         </div>
       </div>`;
@@ -11371,8 +11520,7 @@
     const sc = accountRosterLibrary[sIdx];
     if (!sc) return;
     if (!Array.isArray(sc.roles)) sc.roles = sc.members.map(() => "");
-    const cur = sc.roles[mIdx] || "";
-    sc.roles[mIdx] = cur === "old" ? "new" : (cur === "new" ? "" : "old");
+    sc.roles[mIdx] = nextRoleVal(sc.roles[mIdx] || "");
     saveAccountRosterLibrary();
   }
 
@@ -11468,7 +11616,7 @@
     const rSel = document.getElementById(which === 2 ? "newPairRole2" : "newPairRole1");
     const tInp = document.getElementById("newPairTeam");
     if (pInp) pInp.value = u.name;
-    if (rSel && (u.role === "old" || u.role === "new" || u.role === "")) rSel.value = u.role;
+    if (rSel && (u.role === "old" || u.role === "active" || u.role === "new" || u.role === "")) rSel.value = u.role;
     if (tInp && !tInp.value.trim() && u.school) tInp.value = u.school;
   }
 
