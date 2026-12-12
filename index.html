@@ -2689,7 +2689,8 @@
             <div style="font-size:12px; font-weight:800; color:var(--primary);">✅ 已登入帳號：<span id="accActiveOrgLabel">-</span></div>
             <div style="font-size:11.5px; color:var(--muted);" id="accQuotaLabel">名下實時賽事：0 / 6 個</div>
           </div>
-          <div style="display:flex; gap:5px; flex-shrink:0;">
+          <div style="display:flex; gap:5px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;">
+            <button type="button" id="accEditProfileBtn" class="btn btn-ghost" style="width:auto; padding:6px 9px; font-size:11.5px; border-color:var(--primary); color:var(--primary);" onclick="openEditProfileModal()">✏️ 改名稱</button>
             <button type="button" id="accChangePwdBtn" class="btn btn-ghost" style="width:auto; padding:6px 9px; font-size:11.5px; border-color:var(--accent); color:var(--accent);" onclick="openChangePwdModal()">🔑 改密碼</button>
             <button type="button" class="btn btn-ghost" style="width:auto; padding:6px 9px; font-size:11.5px;" onclick="logoutAccountPortal()">登出</button>
           </div>
@@ -2959,6 +2960,29 @@
       <div class="two-col-actions" style="margin-top:10px;">
         <button type="button" class="btn btn-primary" style="padding:10px; font-size:13.5px;" onclick="saveEditLiveCourseChanges()">💾 儲存並即時同步</button>
         <button type="button" class="btn btn-ghost" style="padding:10px; font-size:13.5px;" onclick="closeEditLiveCourseModal()">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 19. 修改帳戶名稱與院校／球會名稱彈窗 -->
+  <div id="editProfileModal" class="modal-overlay hidden" style="z-index: 1060;" onclick="if(event.target===this) closeEditProfileModal()">
+    <div class="modal-box" style="max-width: 440px; border-color: var(--primary);">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">
+        <div style="min-width:0;">
+          <h3 style="color:var(--primary);">✏️ 修改帳戶與院校名稱</h3>
+          <div id="epOrgIdBadge" style="font-size:11.5px; color:var(--muted); margin-top:2px;">帳號 ID：—（帳號 ID 保持不變，過往紀錄與賽事不受影響）</div>
+        </div>
+        <button type="button" class="btn btn-ghost" style="width:auto; padding:5px 10px; font-size:12px;" onclick="closeEditProfileModal()">✕</button>
+      </div>
+      <label id="epOrgNameLabel">學校／院校／球會名稱（院校帳戶主顯示名稱）</label>
+      <input type="text" id="epOrgNameInput" placeholder="例如：香港浸會大學木球隊 / HKBU" style="margin-bottom:10px;" />
+      <label id="epContactNameLabel">帳戶／負責人姓名（個人帳戶主顯示名稱）</label>
+      <input type="text" id="epContactNameInput" placeholder="例如：陳大文" style="margin-bottom:10px;" />
+      <label>聯絡電話（自助重設密碼核對用・選填）</label>
+      <input type="text" id="epContactInfoInput" placeholder="例如：91234567" style="margin-bottom:12px;" />
+      <div class="two-col-actions">
+        <button type="button" class="btn btn-primary" style="padding:10px; font-size:13.5px;" onclick="submitEditProfile()">💾 儲存新名稱</button>
+        <button type="button" class="btn btn-ghost" style="padding:10px; font-size:13.5px;" onclick="closeEditProfileModal()">取消</button>
       </div>
     </div>
   </div>
@@ -3426,8 +3450,11 @@
           ${joinStr} ｜ 實時賽事：${evQuotaStr}<br>
           現時密碼：<code style="color:var(--primary);">${escapeHtml(org.password)}</code>
         </div>
-        <div class="three-col-inputs">
+        <div class="two-col-actions" style="margin-bottom:5px;">
           ${org.status !== "active" ? `<button class="btn btn-primary" style="padding:7px 4px; font-size:11.5px;" onclick="superAdminSetOrgStatus('${safeId}', 'active')">✅ 批准</button>` : `<button class="btn btn-danger" style="padding:7px 4px; font-size:11.5px;" onclick="superAdminSetOrgStatus('${safeId}', 'suspended')">⛔ 停用</button>`}
+          <button class="btn btn-ghost" style="padding:7px 4px; font-size:11.5px; border-color:var(--primary); color:var(--primary);" onclick="openEditProfileModal('${safeId}')">✏️ 改名稱</button>
+        </div>
+        <div class="two-col-actions">
           <button class="btn btn-ghost" style="padding:7px 4px; font-size:11.5px; border-color:var(--wood); color:var(--wood);" onclick="superAdminToggleOrgType('${safeId}', '${nextType}')">🔄 轉${isInst ? '個人' : '院校'}</button>
           <button class="btn btn-ghost" style="padding:7px 4px; font-size:11.5px;" onclick="superAdminResetOrgPwd('${safeId}')">🔑 改密</button>
         </div>
@@ -5659,13 +5686,29 @@
 
     const mode = matchState.mode, courseTotal = courseConfig.pars.length || 12;
     const effPlayGates = getEffectivePlayGateCount(courseConfig);
+    let pickedFlightStartGate = null;
+    if (liveSession.isLiveEvent && !ssManualOverrideActive && !tfPicked && !ladderPicked && !rotDoublePicked) {
+      if (mode === "multi_stroke") {
+        const flIdxStr = document.getElementById("homeFlightSelect")?.value;
+        const pickedFl = (flIdxStr !== "" && flIdxStr !== undefined) ? (liveSession.eventMeta?.flights || [])[parseInt(flIdxStr)] : null;
+        if (pickedFl && parseInt(pickedFl.startGate) > 0) pickedFlightStartGate = parseInt(pickedFl.startGate);
+      } else if (mode === "single_stroke" || mode === "double_stroke") {
+        const dKey = document.getElementById("ssFlightDirectSelect")?.value;
+        const dItem = dKey ? ssDirectFlatList.find(x => x.key === dKey) : null;
+        if (dItem && parseInt(dItem.startGate) > 0) pickedFlightStartGate = parseInt(dItem.startGate);
+      }
+    }
     const chosenStartGate = tfPicked
       ? Math.min(courseTotal, Math.max(1, parseInt(tfPicked.rubber.startGate) || 1))
       : (ladderPicked
         ? Math.min(courseTotal, Math.max(1, parseInt(ladderPicked.startGate) || 1))
         : (rotDoublePicked
           ? Math.min(courseTotal, Math.max(1, parseInt(rotDoublePicked.pair.startGate) || 1))
-          : Math.min(courseTotal, Math.max(1, parseInt(document.getElementById("startGateSelect")?.value) || 1))));
+          : (pickedFlightStartGate
+            ? Math.min(courseTotal, Math.max(1, pickedFlightStartGate))
+            : Math.min(courseTotal, Math.max(1, parseInt(document.getElementById("startGateSelect")?.value) || 1)))));
+    const _sgSyncEl = document.getElementById("startGateSelect");
+    if (_sgSyncEl && [..._sgSyncEl.options].some(o => o.value === String(chosenStartGate))) _sgSyncEl.value = String(chosenStartGate);
     const chosenStrokeLimit = isStrokeMode()
       ? (liveSession.isLiveEvent && liveSession.eventMeta ? (liveSession.eventMeta.strokeLimit || "none") : document.getElementById("homeStrokeLimitSelect").value)
       : "none";
@@ -9479,6 +9522,7 @@
 
   function syncAccountHeaderRoleButtons() {
     const isMaster = !!(currentAccountOrg && (currentAccountOrg.orgId === "MASTER" || currentAccountOrg.isSuperAdmin));
+    document.getElementById("accEditProfileBtn")?.classList.toggle("hidden", !currentAccountOrg || isMaster);
     document.getElementById("accChangePwdBtn")?.classList.toggle("hidden", !currentAccountOrg || isMaster);
     document.getElementById("accSuperAdminShortcutBar")?.classList.toggle("hidden", !isMaster);
   }
@@ -9592,6 +9636,7 @@
       }
     });
     myEvents.sort((a, b) => (b.meta.createdAt || 0) - (a.meta.createdAt || 0));
+    document.getElementById("accEditProfileBtn")?.classList.toggle("hidden", isMaster);
     document.getElementById("accChangePwdBtn")?.classList.toggle("hidden", isMaster);
     document.getElementById("accSuperAdminShortcutBar")?.classList.toggle("hidden", !isMaster);
     const isUnlim = isUnlimitedQuotaOrg(currentAccountOrg);
@@ -13091,6 +13136,7 @@
         Object.assign(liveSession.eventMeta, updates);
         await setupRRMatchPickerIfNeeded();
         setupFlightAndTeamPickers();
+        setupRotDoublePickerIfNeeded();
         await setupTeamFairwayPickerIfNeeded();
         setupLadderPickerIfNeeded();
       }
@@ -13713,6 +13759,7 @@
   let playerControlRef = null;
   let playerMetaRef = null;
   let lastAppliedLiveMetaSig = "";
+  let lastAppliedLiveRosterSig = "";
   let currentLiveControl = null;
   let lastHapticBroadcastId = null;
   let collapsedBroadcastId = null;
@@ -13736,6 +13783,7 @@
     if (playerControlRef) { playerControlRef.off(); playerControlRef = null; }
     if (playerMetaRef) { playerMetaRef.off(); playerMetaRef = null; }
     lastAppliedLiveMetaSig = "";
+    lastAppliedLiveRosterSig = "";
     currentLiveControl = null;
     const el = document.getElementById("globalEventControlBanner");
     if (el) { el.classList.add("hidden"); el.innerHTML = ""; }
@@ -15411,6 +15459,22 @@
     return matchState.p1Name || "記分員";
   }
 
+  function liveSyncRemoteHasAnyProgress(remote) {
+    if (!remote) return false;
+    if (remote.isFinalLocked) return true;
+    if (Array.isArray(remote.penaltyShots) && remote.penaltyShots.length > 0) return true;
+    if (!Array.isArray(remote.gates)) return false;
+    return remote.gates.some(g => {
+      if (!g) return false;
+      if (g.completedA || g.completedB || g.cappedA || g.winner) return true;
+      if (Array.isArray(g.shotsA) && g.shotsA.length > 0) return true;
+      if (Array.isArray(g.shotsB) && g.shotsB.length > 0) return true;
+      if (Array.isArray(g.multiCompleted) && g.multiCompleted.some(Boolean)) return true;
+      if (Array.isArray(g.multiShots) && g.multiShots.some(arr => Array.isArray(arr) && arr.length > 0)) return true;
+      return false;
+    });
+  }
+
   function hydrateMatchStateFromLiveSync(remote) {
     if (!remote || !Array.isArray(remote.gates) || remote.gates.length === 0) return false;
     const localNotes = (matchState.gates || []).map(g => g.notebook || { strokes: [], text: "" });
@@ -15432,6 +15496,8 @@
       multiCapped: Array.isArray(rg.multiCapped) ? rg.multiCapped.map(Boolean) : (matchState.multiPlayers || []).map(() => false),
       honourSide: rg.honourSide || null
     }));
+    const firstReg = matchState.gates.find(g => !g.isPK);
+    if (firstReg && firstReg.gateNum) matchState.startGateNum = firstReg.gateNum;
     if (typeof remote.activeSide === "string") matchState.activeSide = remote.activeSide;
     if (typeof remote.activeMultiIdx === "number") matchState.activeMultiIdx = remote.activeMultiIdx;
     matchState.inPenaltyShootout = !!remote.inPenaltyShootout;
@@ -15479,7 +15545,10 @@
     }
 
     const guard = resolveLiveSyncWriteGuard(myUid, remote, remote?.rev || 0);
-    const shouldBeViewer = !!(remote && remote.controllerDeviceId && remote.controllerDeviceId !== myUid && !remote.isFinalLocked);
+    const remoteHasProgress = liveSyncRemoteHasAnyProgress(remote);
+    const remoteStartGate = remote?.gates?.[0]?.gateNum || null;
+    const startGateChangedWhileIdle = !!(remote && !remoteHasProgress && remoteStartGate && remoteStartGate !== matchState.startGateNum);
+    const shouldBeViewer = !!(remote && !startGateChangedWhileIdle && remote.controllerDeviceId && remote.controllerDeviceId !== myUid && !remote.isFinalLocked);
 
     liveSyncState = {
       active: true,
@@ -15489,12 +15558,12 @@
       rev: shouldBeViewer ? (Number(remote.rev) || 1) : ((Number(remote?.rev) || 0) + 1),
       controllerDeviceId: shouldBeViewer ? remote.controllerDeviceId : myUid,
       controllerLabel: shouldBeViewer ? (remote.holderLabel || "另一部裝置") : getMySyncHolderLabel(),
-      controllerGateIdx: Number(remote?.currentGateIndex) || 0,
+      controllerGateIdx: startGateChangedWhileIdle ? 0 : (Number(remote?.currentGateIndex) || 0),
       followControllerGate: true,
       refPath: path
     };
 
-    if (remote) {
+    if (remote && !startGateChangedWhileIdle) {
       hydrateMatchStateFromLiveSync(remote);
     }
 
@@ -17083,6 +17152,42 @@
     document.getElementById("editLiveCourseModal")?.classList.add("hidden");
   }
 
+  function resolveActiveMatchUpdatedStartGate(newMeta) {
+    if (!newMeta) return null;
+    const total = (Array.isArray(newMeta.pars) && newMeta.pars.length) ? newMeta.pars.length : 12;
+    const clampG = g => { const n = parseInt(g); return (n >= 1 && n <= total) ? n : null; };
+    if (matchState.tfTieId && matchState.tfRubberId && Array.isArray(newMeta.teamFairway?.ties)) {
+      const tie = newMeta.teamFairway.ties.find(t => t.tieId === matchState.tfTieId);
+      const rub = tie?.rubbers?.find(r => r.rubberId === matchState.tfRubberId);
+      if (rub) return clampG(rub.startGate);
+    }
+    if (matchState.ladderMeta && Array.isArray(newMeta.ladder?.floors)) {
+      const flr = newMeta.ladder.floors[matchState.ladderMeta.floorIdx];
+      if (flr) return clampG(flr.startGate);
+    }
+    if (matchState.rotDoubleMeta && Array.isArray(newMeta.rotatingDouble?.rounds)) {
+      const rObj = newMeta.rotatingDouble.rounds.find(r => r.roundNum === matchState.rotDoubleMeta.roundNum);
+      const pr = rObj?.pools?.[matchState.rotDoubleMeta.pool]?.pairs?.find(x => x.id === matchState.rotDoubleMeta.pairId);
+      if (pr) return clampG(pr.startGate);
+    }
+    if (Array.isArray(newMeta.flights)) {
+      if (matchState.lockedFlightId) {
+        const fl = newMeta.flights.find((f, i) => (f.id || ("FL_" + i)) === matchState.lockedFlightId);
+        if (fl) return clampG(fl.startGate);
+      } else if (matchState.mode === "single_stroke" || matchState.mode === "double_stroke") {
+        const myLabel = matchState.mode === "double_stroke"
+          ? (matchState.p2Name ? `${matchState.p1Name} & ${matchState.p2Name}` : matchState.p1Name)
+          : matchState.p1Name;
+        const myLow = (myLabel || "").trim().toLowerCase();
+        if (myLow) {
+          const fl = newMeta.flights.find(f => (f.players || []).some(p => (p.name || "").trim().toLowerCase() === myLow));
+          if (fl) return clampG(fl.startGate);
+        }
+      }
+    }
+    return null;
+  }
+
   function handleLiveEventMetaHotUpdate(newMeta) {
     if (!newMeta || !liveSession.isLiveEvent) return;
     const newPars = Array.isArray(newMeta.pars) && newMeta.pars.length > 0 ? newMeta.pars.map(p => parseInt(p) || 4) : (courseConfig.pars || Array(12).fill(4));
@@ -17092,29 +17197,64 @@
     const prevSig = lastAppliedLiveMetaSig;
     lastAppliedLiveMetaSig = sig;
 
+    let rosterSig = "";
+    try {
+      rosterSig = JSON.stringify({
+        f: newMeta.flights || null,
+        rd: newMeta.rotatingDouble || null,
+        ld: newMeta.ladder || null,
+        tf: newMeta.teamFairway || null,
+        fw: newMeta.fwBracket || null
+      });
+    } catch (e) {}
+    const prevRosterSig = lastAppliedLiveRosterSig;
+    lastAppliedLiveRosterSig = rosterSig;
+
     liveSession.eventMeta = { ...(liveSession.eventMeta || {}), ...newMeta };
     courseConfig.name = newMeta.name || courseConfig.name;
     courseConfig.pars = [...newPars];
     courseConfig.line30s = [...newL30];
     courseConfig.playGateCount = newPlayCnt;
 
-    if (!prevSig || prevSig === sig) return; // Initial attach or unchanged course fields
+    const courseChanged = !!(prevSig && prevSig !== sig);
+    const rosterChanged = !!(prevRosterSig && prevRosterSig !== rosterSig);
+    if (!courseChanged && !rosterChanged) return;
 
-    if (typeof updateHomeCourseBanner === "function") updateHomeCourseBanner();
-    if (typeof populateStartGateDropdown === "function") populateStartGateDropdown();
+    if (courseChanged) {
+      if (typeof updateHomeCourseBanner === "function") updateHomeCourseBanner();
+      if (typeof populateStartGateDropdown === "function") populateStartGateDropdown();
+    }
+    if (rosterChanged) {
+      if (typeof setupFlightAndTeamPickers === "function") setupFlightAndTeamPickers();
+      if (typeof setupRotDoublePickerIfNeeded === "function") setupRotDoublePickerIfNeeded();
+      if (typeof setupLadderPickerIfNeeded === "function") setupLadderPickerIfNeeded();
+      if (typeof setupTeamFairwayPickerIfNeeded === "function") setupTeamFairwayPickerIfNeeded();
+      if (typeof setupRRMatchPickerIfNeeded === "function") setupRRMatchPickerIfNeeded();
+    }
 
     const playView = document.getElementById("view-play");
     if (playView && !playView.classList.contains("hidden") && Array.isArray(matchState.gates) && matchState.gates.length > 0 && !liveSession.isFinalLocked) {
+      let targetStartGate = matchState.startGateNum || 1;
+      let startGateShifted = false;
+      if (rosterChanged && !liveSyncRemoteHasAnyProgress({ gates: matchState.gates, penaltyShots: matchState.penaltyShots, isFinalLocked: liveSession.isFinalLocked })) {
+        const updStart = resolveActiveMatchUpdatedStartGate(newMeta);
+        if (updStart && updStart !== targetStartGate) {
+          targetStartGate = updStart;
+          startGateShifted = true;
+        }
+      }
+      if (!courseChanged && !startGateShifted) return;
       const res = applyLiveCourseMetaResizeToGates(
         matchState.gates,
-        matchState.startGateNum || 1,
+        targetStartGate,
         newPars,
         newL30,
         newPlayCnt,
         (matchState.multiPlayers || []).length,
         matchState.firstHonourSide || "A",
-        matchState.currentGateIndex
+        startGateShifted ? 0 : matchState.currentGateIndex
       );
+      matchState.startGateNum = targetStartGate;
       matchState.gates = res.gates;
       matchState.regularGateCount = res.regularGateCount;
       matchState.currentGateIndex = res.clampedGateIndex;
@@ -17125,7 +17265,88 @@
         if (typeof syncProgressToFirebase === "function") syncProgressToFirebase(false);
         if (typeof pushLiveSyncSnapshot === "function") pushLiveSyncSnapshot();
       }
-      showHighlightToast("⚙️ 賽會已更新場地／門數", `目前為 ${res.regularGateCount} 門，你所有已打桿數同筆記已完整保留！`);
+      if (startGateShifted && !courseChanged) {
+        showHighlightToast("🚩 賽會已更新開波門號", `你呢組已即時改為第 ${targetStartGate} 門開波！`);
+      } else {
+        showHighlightToast("⚙️ 賽會已更新場地／門數", `目前為第 ${targetStartGate} 門開・共 ${res.regularGateCount} 門，所有已打桿數同筆記已完整保留！`);
+      }
+    }
+  }
+
+  // ---------- 修改帳戶名稱與院校／球會名稱（本人帳戶 ＋ 總管理員代改） ----------
+  let editProfileTargetOrgId = null;
+  let editProfileTargetType = "personal";
+
+  async function openEditProfileModal(targetOrgId) {
+    if (!db) { alert("❌ 雲端資料庫未連線"); return; }
+    const isMaster = !!(currentAccountOrg && (currentAccountOrg.orgId === "MASTER" || currentAccountOrg.isSuperAdmin));
+    const orgId = targetOrgId || (currentAccountOrg && !isMaster ? currentAccountOrg.orgId : null);
+    if (!orgId) return;
+    if (!isMaster && (!currentAccountOrg || currentAccountOrg.orgId !== orgId)) {
+      alert("❌ 權限不足：只能修改自己帳戶資料！"); return;
+    }
+    try {
+      const snap = await db.ref(`organizers/${orgId}`).once("value");
+      const org = snap.val();
+      if (!org) { alert(`❌ 搵唔到帳號【${orgId}】資料！`); return; }
+      editProfileTargetOrgId = orgId;
+      editProfileTargetType = org.accountType === "institution" ? "institution" : "personal";
+      const typeTxt = editProfileTargetType === "institution" ? "🏫 院校帳戶" : "👤 個人帳戶";
+      document.getElementById("epOrgIdBadge").innerText = `帳號 ID：${orgId}（${typeTxt}・ID 保持不變，紀錄同賽事不受影響）`;
+      document.getElementById("epOrgNameLabel").innerText = editProfileTargetType === "institution"
+        ? "學校／院校／球會名稱（必填・主顯示名稱）"
+        : "所屬學校／院校／球會名稱（選填）";
+      document.getElementById("epContactNameLabel").innerText = editProfileTargetType === "institution"
+        ? "負責人姓名（選填）"
+        : "帳戶／個人名稱（必填・主顯示名稱）";
+      document.getElementById("epOrgNameInput").value = org.orgName || "";
+      document.getElementById("epContactNameInput").value = org.contactName || "";
+      document.getElementById("epContactInfoInput").value = org.contactInfo || "";
+      document.getElementById("editProfileModal")?.classList.remove("hidden");
+    } catch (e) {
+      alert("❌ 讀取帳戶資料失敗：" + e.message);
+    }
+  }
+
+  function closeEditProfileModal() {
+    editProfileTargetOrgId = null;
+    document.getElementById("editProfileModal")?.classList.add("hidden");
+  }
+
+  async function submitEditProfile() {
+    if (!db || !editProfileTargetOrgId) return;
+    const orgId = editProfileTargetOrgId;
+    const orgName = (document.getElementById("epOrgNameInput")?.value || "").trim();
+    const contactName = (document.getElementById("epContactNameInput")?.value || "").trim();
+    const contactInfo = (document.getElementById("epContactInfoInput")?.value || "").trim();
+    if (editProfileTargetType === "institution" && !orgName) {
+      alert("請填寫學校／院校／球會名稱！"); return;
+    }
+    if (editProfileTargetType !== "institution" && !contactName && !orgName) {
+      alert("請最少填寫帳戶名稱或院校名稱！"); return;
+    }
+    try {
+      const updates = {
+        orgName: orgName || contactName || orgId,
+        contactName: contactName || orgName || orgId
+      };
+      if (contactInfo) updates.contactInfo = contactInfo;
+      await db.ref(`organizers/${orgId}`).update(updates);
+      if (currentAccountOrg && currentAccountOrg.orgId === orgId) {
+        currentAccountOrg.orgName = updates.orgName;
+        currentAccountOrg.contactName = updates.contactName;
+        if (contactInfo) currentAccountOrg.contactInfo = contactInfo;
+        try { localStorage.setItem(ACCOUNT_SESSION_KEY, JSON.stringify(currentAccountOrg)); } catch (e) {}
+        const accLbl = document.getElementById("accActiveOrgLabel");
+        if (accLbl) {
+          accLbl.innerText = `${getOrgDisplayName(currentAccountOrg)} (${currentAccountOrg.orgId}) · ${getOrgTypeLabel(currentAccountOrg)}${currentAccountOrg.joinedAt ? ' · 入會 ' + formatJoinDateStr(currentAccountOrg.joinedAt) : ''}`;
+        }
+        updateTopBadge();
+      }
+      closeEditProfileModal();
+      showHighlightToast("✅ 帳戶名稱已更新", `${updates.orgName}${updates.contactName && updates.contactName !== updates.orgName ? "（" + updates.contactName + "）" : ""}`);
+    } catch (e) {
+      alert("❌ 更新帳戶資料失敗：" + e.message);
     }
   }
 
