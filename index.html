@@ -2236,7 +2236,7 @@
             </div>
             <div class="two-col-actions" style="margin-bottom:6px;">
               <button type="button" class="btn btn-ghost" style="padding:7px 4px; font-size:11.5px; border-color:var(--accent); color:var(--accent);" onclick="openRosterEditorForLiveEvent(activeBoardEventId)">📋 改隊伍/分組</button>
-              <button type="button" class="btn btn-ghost" style="padding:7px 4px; font-size:11.5px; border-color:var(--primary); color:var(--primary);" onclick="openEditLiveCourseModal(activeBoardEventId)">⚙️ 改門數/場地</button>
+              <button type="button" class="btn btn-ghost" style="padding:7px 4px; font-size:11.5px; border-color:var(--primary); color:var(--primary);" onclick="openEditLiveCourseModal(activeBoardEventId)">⚙️ 改代碼/門數/場地</button>
             </div>
             <div class="two-col-actions">
               <button type="button" class="btn btn-ghost" style="padding:7px 4px; font-size:11.5px; border-color:var(--wood); color:var(--wood);" onclick="openEventQrModal(activeBoardEventId)">📱 雙 QR</button>
@@ -2913,14 +2913,16 @@
     <div class="modal-box" style="max-width: 520px; border-color: var(--primary);">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px;">
         <div style="min-width:0;">
-          <h3 style="color:var(--primary);">⚙️ 修改實時賽事門數與場地設定</h3>
-          <div id="elcEventCodeBadge" style="font-size:11.5px; color:var(--muted); margin-top:2px;">賽事代碼：—</div>
+          <h3 style="color:var(--primary);">⚙️ 修改賽事代碼、門數與場地設定</h3>
+          <div id="elcEventCodeBadge" style="font-size:11.5px; color:var(--muted); margin-top:2px;">目前賽事代碼：—</div>
         </div>
         <button type="button" class="btn btn-ghost" style="width:auto; padding:5px 10px; font-size:12px;" onclick="closeEditLiveCourseModal()">✕</button>
       </div>
       <div class="info-callout" style="font-size:12px; margin-bottom:10px;">
-        🛡️ <strong>實時安全調整：</strong>儲存後全場已連線手機即時同步新門數同 Par，<strong>已打桿數、記桿卡同球道筆記會 100% 完整保留</strong>！
+        🛡️ <strong>安全實時同步：</strong>改門數／Par 會完整保留所有已打桿數；改<strong>賽事代碼</strong>後，新連結與雙 QR 即時更新，<strong>原本派出嘅舊連結同舊 QR 亦會自動轉駁去新代碼</strong>（建議開波前修改）！
       </div>
+      <label>🏷️ 賽事代碼（英數字 / 底線 / 連字號，可修改）</label>
+      <input type="text" id="elcNewEventCodeInput" placeholder="例如：HKBU2026" style="margin-bottom:10px; text-transform:uppercase; font-weight:800; letter-spacing:0.5px;" />
       <label>賽事名稱</label>
       <input type="text" id="elcEventNameInput" placeholder="輸入賽事名稱" style="margin-bottom:10px;" />
       <label>場地總門數（1–48 門，可快揀）</label>
@@ -4175,13 +4177,38 @@
     await connectToLiveEvent(rawCode, true);
   }
 
+  async function resolveEventIdWithRedirects(rawEventId) {
+    if (!db || !rawEventId) return null;
+    let cur = String(rawEventId).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    if (!cur) return null;
+    const orig = cur;
+    const visited = new Set();
+    for (let hop = 0; hop < 6; hop++) {
+      if (visited.has(cur)) break;
+      visited.add(cur);
+      const meta = (await db.ref(`events/${cur}/meta`).once("value")).val();
+      if (meta && Array.isArray(meta.pars)) {
+        return { eventId: cur, meta, redirectedFrom: cur !== orig ? orig : null };
+      }
+      const redir = (await db.ref(`eventRedirects/${cur}`).once("value")).val();
+      const nextCode = typeof redir === "string" ? redir : (redir?.to || "");
+      const cleanNext = String(nextCode).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      if (!cleanNext) break;
+      cur = cleanNext;
+    }
+    return null;
+  }
+
   async function connectToLiveEvent(eventId, updateUrl) {
     if (!db) { alert("❌ 雲端資料庫未連線"); return false; }
     try {
-      const meta = (await db.ref(`events/${eventId}/meta`).once("value")).val();
-      if (!meta || !Array.isArray(meta.pars)) { alert(`❌ 找不到賽事代碼【${eventId}】`); return false; }
+      const resolved = await resolveEventIdWithRedirects(eventId);
+      if (!resolved) { alert(`❌ 找不到賽事代碼【${eventId}】`); return false; }
+      const finalEventId = resolved.eventId;
+      const meta = resolved.meta;
+      const wasRedirected = !!resolved.redirectedFrom;
 
-      const routeMapUrl = await fetchEventRouteMap(eventId, meta.routeMapDataUrl || "");
+      const routeMapUrl = await fetchEventRouteMap(finalEventId, meta.routeMapDataUrl || "");
       const slimMeta = { ...meta };
       delete slimMeta.routeMapDataUrl;
 
@@ -4192,17 +4219,24 @@
         playGateCount: parseInt(meta.playGateCount) > 0 ? parseInt(meta.playGateCount) : 0,
         routeMapDataUrl: routeMapUrl
       };
-      liveSession.isLiveEvent = true; liveSession.eventId = eventId; liveSession.eventMeta = slimMeta; liveSession.lockedEventMode = meta.eventMode || null;
+      liveSession.isLiveEvent = true; liveSession.eventId = finalEventId; liveSession.eventMeta = slimMeta; liveSession.lockedEventMode = meta.eventMode || null;
 
-      if (updateUrl && window.history?.replaceState) window.history.replaceState({}, document.title, `${window.location.pathname}?e=${eventId}`);
+      if ((updateUrl || wasRedirected) && window.history?.replaceState) {
+        const curParams = new URLSearchParams(window.location.search);
+        const viewSuffix = curParams.get("view") === "board" ? "&view=board" : "";
+        window.history.replaceState({}, document.title, `${window.location.pathname}?e=${finalEventId}${viewSuffix}`);
+      }
 
       applyEventModeLockUI();
       await setupRRMatchPickerIfNeeded();
       setupFlightAndTeamPickers();
       await setupTeamFairwayPickerIfNeeded();
       setupLadderPickerIfNeeded();
-      startListeningHomeFlightLocks(eventId);
-      startListeningEventControl(eventId);
+      startListeningHomeFlightLocks(finalEventId);
+      startListeningEventControl(finalEventId);
+      if (wasRedirected) {
+        showHighlightToast("🔀 舊連結已自動轉駁", `賽事代碼已更新為【${finalEventId}】，無縫接駁成功！`);
+      }
 
       document.getElementById("manualConnectCard").classList.add("hidden");
       document.getElementById("liveEventBanner").classList.remove("hidden");
@@ -7796,12 +7830,16 @@
     if (matchState.gates?.some(g => g.shotsA.length > 0 || g.shotsB.length > 0 || (Array.isArray(g.multiShots) && g.multiShots.some(x => x && x.length > 0)))) backToPlayFromStats(); else backToHome();
   }
   async function verifyAndLoadLiveBoard() {
-    const eventId = document.getElementById("lbInputEventId").value.trim().toUpperCase();
-    if (!eventId || !db) { alert("請先輸入賽事代碼！"); return; }
-    const meta = (await db.ref(`events/${eventId}/meta`).once("value")).val();
-    if (!meta) { alert(`❌ 搵唔到賽事代碼【${eventId}】，請核對清楚！`); return; }
+    const rawId = document.getElementById("lbInputEventId").value.trim().toUpperCase();
+    if (!rawId || !db) { alert("請先輸入賽事代碼！"); return; }
+    const resolved = await resolveEventIdWithRedirects(rawId);
+    if (!resolved) { alert(`❌ 搵唔到賽事代碼【${rawId}】，請核對清楚！`); return; }
+    if (resolved.redirectedFrom) {
+      document.getElementById("lbInputEventId").value = resolved.eventId;
+      showHighlightToast("🔀 舊代碼已自動轉駁", `賽事代碼已更新為【${resolved.eventId}】`);
+    }
     document.getElementById("lbLoginBox").classList.add("hidden"); document.getElementById("lbContentArea").classList.remove("hidden");
-    await startListeningLiveBoard(eventId);
+    await startListeningLiveBoard(resolved.eventId);
   }
   let activeBoardCtrlRef = null, activeBoardAcksRef = null, activeBoardFlightLocksRef = null;
   let latestBoardFlightLocks = {};
@@ -7809,8 +7847,10 @@
   let boardAdminUnlockedEventId = null, lbFilterMode = "all", lbShowUnreadDetails = false;
 
   async function startListeningLiveBoard(eventId) {
-    const meta = (await db.ref(`events/${eventId}/meta`).once("value")).val();
-    if (!meta) return;
+    const resolved = await resolveEventIdWithRedirects(eventId);
+    if (!resolved) return;
+    eventId = resolved.eventId;
+    const meta = resolved.meta;
     activeBoardEventId = eventId; activeBoardMeta = meta;
     lbFilterMode = "all";
     lbShowUnreadDetails = false;
@@ -9715,7 +9755,7 @@
         </div>
         <div class="two-col-actions" style="margin-bottom:6px;">
           <button class="btn btn-accent" style="padding:8px; font-size:12px;" onclick="openRosterEditorForLiveEvent('${safeEvId}')">📋 編輯隊伍/分組表</button>
-          <button class="btn btn-ghost" style="padding:8px; font-size:12px; border-color:var(--primary); color:var(--primary);" onclick="openEditLiveCourseModal('${safeEvId}')">⚙️ 改門數/場地</button>
+          <button class="btn btn-ghost" style="padding:8px; font-size:12px; border-color:var(--primary); color:var(--primary);" onclick="openEditLiveCourseModal('${safeEvId}')">⚙️ 改代碼/門數/場地</button>
         </div>
         <button class="btn btn-danger" style="padding:7px; font-size:12px;" onclick="directDeleteOwnedEvent('${safeEvId}')">🗑️ 刪除賽事並釋放名額</button>
       </div>`;
@@ -17057,7 +17097,9 @@
       const pars = Array.isArray(meta.pars) && meta.pars.length > 0 ? meta.pars.map(p => parseInt(p) || 4) : Array(12).fill(4);
       const line30s = Array.from({ length: pars.length }, (_, i) => !!(Array.isArray(meta.line30s) && meta.line30s[i]));
       editLiveCourseCtx = { eventId, pars: [...pars], line30s: [...line30s] };
-      document.getElementById("elcEventCodeBadge").innerText = `賽事代碼：${eventId}`;
+      document.getElementById("elcEventCodeBadge").innerText = `目前賽事代碼：${eventId}`;
+      const codeInp = document.getElementById("elcNewEventCodeInput");
+      if (codeInp) codeInp.value = eventId;
       document.getElementById("elcEventNameInput").value = meta.name || "";
       document.getElementById("elcTotalGatesInput").value = pars.length;
       document.getElementById("elcPlayGatesInput").value = parseInt(meta.playGateCount) || 0;
@@ -17119,6 +17161,11 @@
     const evId = editLiveCourseCtx.eventId;
     if (!db || !evId) return;
     renderEditLiveCourseParGrid();
+    const rawNewCode = (document.getElementById("elcNewEventCodeInput")?.value || evId).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    if (rawNewCode.length < 2 || rawNewCode.length > 24) {
+      alert("❌ 賽事代碼長度須為 2 至 24 位（只限英文字母、數字、底線 _ 或連字號 -）！"); return;
+    }
+    const isRenamingCode = rawNewCode !== evId;
     const name = (document.getElementById("elcEventNameInput")?.value || "").trim() || "實時賽事";
     const totalGates = editLiveCourseCtx.pars.length;
     let playGateCount = Math.max(0, Math.min(totalGates, parseInt(document.getElementById("elcPlayGatesInput")?.value) || 0));
@@ -17173,19 +17220,62 @@
         });
         if (rdChanged) updates.rotatingDouble = { ...curMeta.rotatingDouble, rounds: clampedRounds };
       }
-      await db.ref(`events/${evId}/meta`).update(updates);
-      if (activeBoardEventId === evId && activeBoardMeta) {
-        Object.assign(activeBoardMeta, updates);
-        renderLiveBoardData(latestBoardParticipants);
+      let finalEventId = evId;
+      if (isRenamingCode) {
+        const existNew = (await db.ref(`events/${rawNewCode}/meta`).once("value")).val();
+        if (existNew) {
+          alert(`❌ 賽事代碼【${rawNewCode}】已經俾其他賽事用咗，請換另一個代碼！`); return;
+        }
+        const fullOldSnap = (await db.ref(`events/${evId}`).once("value")).val();
+        if (!fullOldSnap) { alert("❌ 找不到原賽事資料！"); return; }
+        const clonedEvent = { ...fullOldSnap, meta: { ...(fullOldSnap.meta || {}), ...updates } };
+        await db.ref(`events/${rawNewCode}`).set(clonedEvent);
+        const oldMapVal = (await db.ref(`eventMaps/${evId}`).once("value")).val();
+        if (oldMapVal) {
+          await db.ref(`eventMaps/${rawNewCode}`).set(oldMapVal);
+          await db.ref(`eventMaps/${evId}`).remove().catch(() => {});
+        }
+        await db.ref(`eventRedirects/${evId}`).set({ to: rawNewCode, renamedAt: Date.now() });
+        await db.ref(`eventRedirects/${rawNewCode}`).remove().catch(() => {});
+        await db.ref(`events/${evId}`).remove();
+        finalEventId = rawNewCode;
+        if (boardAdminUnlockedEventId === evId) boardAdminUnlockedEventId = finalEventId;
+      } else {
+        await db.ref(`events/${evId}/meta`).update(updates);
+      }
+
+      if (activeBoardEventId === evId) {
+        if (isRenamingCode) {
+          await startListeningLiveBoard(finalEventId);
+        } else if (activeBoardMeta) {
+          Object.assign(activeBoardMeta, updates);
+          renderLiveBoardData(latestBoardParticipants);
+        }
       }
       if (liveSession.eventId === evId && liveSession.eventMeta) {
+        if (isRenamingCode) {
+          liveSession.eventId = finalEventId;
+          if (window.history?.replaceState) {
+            const curParams = new URLSearchParams(window.location.search);
+            const viewSuffix = curParams.get("view") === "board" ? "&view=board" : "";
+            window.history.replaceState({}, document.title, `${window.location.pathname}?e=${finalEventId}${viewSuffix}`);
+          }
+          startListeningHomeFlightLocks(finalEventId);
+          startListeningEventControl(finalEventId);
+          updateTopBadge();
+        }
         handleLiveEventMetaHotUpdate({ ...liveSession.eventMeta, ...updates });
       }
       if (typeof loadAccountData === "function" && currentAccountOrg) {
         loadAccountData();
       }
       closeEditLiveCourseModal();
-      showHighlightToast("⚙️ 場地與門數已更新", `${name}（${playGateCount > 0 ? `實打 ${playGateCount} / ${totalGates}` : totalGates} 門）已即時同步全場`);
+      showHighlightToast(
+        isRenamingCode ? `🏷️ 代碼已改為【${finalEventId}】` : "⚙️ 場地與門數已更新",
+        isRenamingCode
+          ? `新連結與雙 QR 已更新，原【${evId}】舊連結與舊 QR 亦會自動轉駁！`
+          : `${name}（${playGateCount > 0 ? `實打 ${playGateCount} / ${totalGates}` : totalGates} 門）已即時同步全場`
+      );
     } catch (e) {
       alert("❌ 儲存場地設定失敗：" + e.message);
     }
