@@ -8751,7 +8751,7 @@
     // 3. Round-Robin section
     const rrSection = document.getElementById("lbRRStandingsSection");
     if (isRR && Array.isArray(meta.rrTeams)) { rrSection.classList.remove("hidden"); renderRoundRobinStandings(meta, participantsObj); document.getElementById("lbRankSectionTitle").innerText = "📋 循環賽全部對賽場次列表"; }
-    else { rrSection.classList.add("hidden"); document.getElementById("lbRankSectionTitle").innerText = meta.eventMode === "ladder" ? "📋 升降機所有已上傳紀錄" : (isTf ? "📋 所有已上傳單點紀錄" : (hasFwBracket ? "📋 全部已上傳對賽紀錄" : "🥇 個人即時排名榜")); }
+    else { rrSection.classList.add("hidden"); document.getElementById("lbRankSectionTitle").innerText = meta.eventMode === "ladder" ? "📋 升降機所有已上傳紀錄" : (isTf ? "📋 所有已上傳單點紀錄" : (hasFwBracket ? "📋 全部已上傳對賽紀錄" : "🥇 即時排名榜")); }
 
     const keys = Object.keys(participantsObj), rankDiv = document.getElementById("lbRankingTable"), gridDiv = document.getElementById("lbMultiGrid");
     const filterBar = document.getElementById("lbFilterBar");
