@@ -2703,7 +2703,7 @@
 
       <div class="two-col-actions" style="margin-bottom: 12px;">
         <button class="btn btn-primary" id="accTabHistoryBtn" style="font-size:13px; padding:10px;" onclick="switchAccountTab('history')">📈 過往打波紀錄與分析</button>
-        <button class="btn btn-ghost" id="accTabEventsBtn" style="font-size:13px; padding:10px;" onclick="switchAccountTab('events')">📡 名下實時賽事</button>
+        <button class="btn btn-ghost" id="accTabEventsBtn" style="font-size:13px; padding:10px;" onclick="switchAccountTab('events')">📡 名下實時賽事 (上限6個)</button>
       </div>
 
       <div id="accPanelHistory">
@@ -8751,7 +8751,7 @@
     // 3. Round-Robin section
     const rrSection = document.getElementById("lbRRStandingsSection");
     if (isRR && Array.isArray(meta.rrTeams)) { rrSection.classList.remove("hidden"); renderRoundRobinStandings(meta, participantsObj); document.getElementById("lbRankSectionTitle").innerText = "📋 循環賽全部對賽場次列表"; }
-    else { rrSection.classList.add("hidden"); document.getElementById("lbRankSectionTitle").innerText = meta.eventMode === "ladder" ? "📋 升降機所有已上傳紀錄" : (isTf ? "📋 所有已上傳單點紀錄" : (hasFwBracket ? "📋 全部已上傳對賽紀錄" : "🥇 即時排名榜")); }
+    else { rrSection.classList.add("hidden"); document.getElementById("lbRankSectionTitle").innerText = meta.eventMode === "ladder" ? "📋 升降機所有已上傳紀錄" : (isTf ? "📋 所有已上傳單點紀錄" : (hasFwBracket ? "📋 全部已上傳對賽紀錄" : "🥇 個人即時排名榜")); }
 
     const keys = Object.keys(participantsObj), rankDiv = document.getElementById("lbRankingTable"), gridDiv = document.getElementById("lbMultiGrid");
     const filterBar = document.getElementById("lbFilterBar");
@@ -10856,6 +10856,7 @@
               ${escapeHtml(nm)}
               ${!isTop ? `<button type="button" style="background:none;border:none;color:var(--primary);cursor:pointer;padding:0 2px;font-size:11px;" onclick="ladderEditorMovePlayerFloor(${fIdx},${pIdx},-1)" title="移上一層">⬆️</button>` : ""}
               ${!isBot ? `<button type="button" style="background:none;border:none;color:var(--warning);cursor:pointer;padding:0 2px;font-size:11px;" onclick="ladderEditorMovePlayerFloor(${fIdx},${pIdx},1)" title="移落一層">⬇️</button>` : ""}
+              <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;padding:0 2px;font-weight:900;font-size:12px;" onclick="ladderEditorWithdrawPlayer(${fIdx},${pIdx})" title="病咗／退賽移除">×</button>
             </span>
           `).join("")}
         </div>
@@ -11673,10 +11674,14 @@
 
   function rosterRemoveTeam(tIdx) {
     const teams = rosterEditorCtx.data.teams || [];
-    const removedSeed = parseInt(teams[tIdx]?.seed) || 0;
+    const removedTeam = teams[tIdx];
+    const removedSeed = parseInt(removedTeam?.seed) || 0;
     teams.splice(tIdx, 1);
     if (removedSeed > 0) {
       teams.forEach(x => { if ((parseInt(x.seed) || 0) > removedSeed) x.seed--; });
+    }
+    if (removedTeam) {
+      cascadeRemoveRosterEntrantFromTab2("team", { teamName: removedTeam.name || "", members: [...(removedTeam.members || [])] });
     }
     renderRosterTab1Pane();
   }
@@ -11766,9 +11771,13 @@
   function rosterRemoveMember(tIdx, mIdx) {
     const team = rosterEditorCtx.data.teams[tIdx];
     if (!team) return;
+    const removedName = team.members?.[mIdx] || "";
     team.members?.splice(mIdx, 1);
     team.roles?.splice(mIdx, 1);
     team.genders?.splice(mIdx, 1);
+    if (removedName) {
+      cascadeRemoveRosterEntrantFromTab2("team-member", { name: removedName, team: team.name || "" });
+    }
     renderRosterTab1Pane();
   }
 
@@ -11828,10 +11837,14 @@
 
   function rosterRemovePair(idx) {
     const pairs = rosterEditorCtx.data.pairs || [];
-    const removedSeed = parseInt(pairs[idx]?.seed) || 0;
+    const removedPair = pairs[idx];
+    const removedSeed = parseInt(removedPair?.seed) || 0;
     pairs.splice(idx, 1);
     if (removedSeed > 0) {
       pairs.forEach(x => { if ((parseInt(x.seed) || 0) > removedSeed) x.seed--; });
+    }
+    if (removedPair) {
+      cascadeRemoveRosterEntrantFromTab2("pair", { label: removedPair.label || "", p1: removedPair.p1 || "", p2: removedPair.p2 || "" });
     }
     renderRosterTab1Pane();
   }
@@ -11854,6 +11867,9 @@
       const rem = rosterEditorCtx.data.singleSeeds[nm];
       delete rosterEditorCtx.data.singleSeeds[nm];
       Object.keys(rosterEditorCtx.data.singleSeeds).forEach(k => { if (rosterEditorCtx.data.singleSeeds[k] > rem) rosterEditorCtx.data.singleSeeds[k]--; });
+    }
+    if (nm) {
+      cascadeRemoveRosterEntrantFromTab2("single-player", { name: nm });
     }
     renderRosterTab1Pane();
   }
@@ -12474,12 +12490,14 @@
                     <span class="ds-subslot" data-dnd-ds-fl-slot="${fIdx}:${pIdx}:1" onclick="event.stopPropagation();openQuickSlotPicker('ds-flight',{fIdx:${fIdx},pIdx:${pIdx},which:1})" title="撳一下快揀換人，或按住 ⠿ 拖去換拍檔">
                       <span class="dnd-handle" data-dnd-handle="ds-flight-player" data-fidx="${fIdx}" data-pidx="${pIdx}" data-which="1" data-label="${escapeHtml(p1Name)}" onclick="event.stopPropagation()">⠿</span>
                       <span>${escapeHtml(p1Name)}</span>
+                      <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 1px;font-size:11px;" title="退賽／移除此位" onclick="event.stopPropagation();rosterWithdrawDoubleFlightIndividual(${fIdx},${pIdx},1)">×</button>
                     </span>
                     <span style="color:var(--muted); font-weight:800; font-size:10.5px;">&amp;</span>
                     ${p2Name
                       ? `<span class="ds-subslot" data-dnd-ds-fl-slot="${fIdx}:${pIdx}:2" onclick="event.stopPropagation();openQuickSlotPicker('ds-flight',{fIdx:${fIdx},pIdx:${pIdx},which:2})" title="撳一下快揀換人，或按住 ⠿ 拖去換拍檔">
                           <span class="dnd-handle" data-dnd-handle="ds-flight-player" data-fidx="${fIdx}" data-pidx="${pIdx}" data-which="2" data-label="${escapeHtml(p2Name)}" onclick="event.stopPropagation()">⠿</span>
                           <span>${escapeHtml(p2Name)}</span>
+                          <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 1px;font-size:11px;" title="退賽／移除此位" onclick="event.stopPropagation();rosterWithdrawDoubleFlightIndividual(${fIdx},${pIdx},2)">×</button>
                         </span>`
                       : `<span class="ds-subslot" data-dnd-ds-fl-slot="${fIdx}:${pIdx}:2" style="color:var(--purple);" onclick="event.stopPropagation();openQuickSlotPicker('ds-flight',{fIdx:${fIdx},pIdx:${pIdx},which:2})">+ 補拍檔</span>`
                     }
@@ -15935,13 +15953,18 @@
     if (!nm) return;
     rd.pools[fromPool].splice(idx, 1);
     if (!rd.pools[toPool].some(x => x.toLowerCase() === nm.toLowerCase())) rd.pools[toPool].push(nm);
+    cascadeRemoveRosterEntrantFromTab2("rot-gender-move", { fromPool, toPool, name: nm });
     renderRosterTab1Pane();
   }
 
   function rotDoubleRemovePlayer(poolKey, idx) {
     const rd = rosterEditorCtx.data.rotatingDouble;
     if (!rd || !Array.isArray(rd.pools[poolKey])) return;
+    const removedName = rd.pools[poolKey][idx];
     rd.pools[poolKey].splice(idx, 1);
+    if (removedName) {
+      cascadeRemoveRosterEntrantFromTab2("rot-player", { poolKey, name: removedName });
+    }
     renderRosterTab1Pane();
   }
 
@@ -16107,9 +16130,19 @@
   }
 
   function rotDoubleRemoveBye(rIdx, pk, bIdx) {
-    const pObj = rosterEditorCtx.data.rotatingDouble?.rounds?.[rIdx]?.pools?.[pk];
+    const rd = rosterEditorCtx.data.rotatingDouble;
+    const pObj = rd?.rounds?.[rIdx]?.pools?.[pk];
     if (!pObj || !Array.isArray(pObj.byes)) return;
+    const nm = pObj.byes[bIdx];
     pObj.byes.splice(bIdx, 1);
+    if (nm && (rd.rounds.length > 1 || (rd.pools?.[pk] || []).some(x => x.toLowerCase() === nm.toLowerCase()))) {
+      if (confirm(`已喺第 ${rIdx + 1} 輪移除【${nm}】。\n\n要唔要同時將佢從「1. 換拍檔名單」及其餘輪次一併移除（全日退賽）？\n（按「確定」＝全日退賽；按「取消」＝只移除本輪）`)) {
+        if (Array.isArray(rd.pools?.[pk])) {
+          rd.pools[pk] = rd.pools[pk].filter(x => x.toLowerCase() !== nm.toLowerCase());
+        }
+        cascadeRemoveRosterEntrantFromTab2("rot-player", { poolKey: pk, name: nm });
+      }
+    }
     renderRotDoubleTab2Pane();
   }
 
@@ -16160,7 +16193,7 @@
       </div>`;
     }
 
-    html += `<div style="font-size:11px; color:var(--muted); margin-bottom:7px;">💡 按住 <strong>⠿</strong> 拖去另一格（包括「🪑 輪空／後備」）即時換拍檔，或者<strong>直接撳格仔</strong>搜尋快揀！</div>`;
+    html += `<div style="font-size:11px; color:var(--muted); margin-bottom:7px;">💡 按住 <strong>⠿</strong> 拖去另一格換拍檔、<strong>直接撳名</strong>快揀，或撳紅色 <strong>×</strong> 即時移除退賽球員（會自動由後備補上或將拍檔調入輪空區）！</div>`;
 
     html += (pObj.pairs || []).map((pr, pIdx) => {
       const gateOpts = Array.from({ length: G }, (_, gi) => `<option value="${gi + 1}" ${pr.startGate === gi + 1 ? 'selected' : ''}>#${gi + 1}門</option>`).join("");
@@ -16168,20 +16201,26 @@
       const s2Key = `${rIdx}:${pk}:pair:${pIdx}:2`;
       return `<div style="display:flex; align-items:center; gap:5px; padding:6px 8px; border:1px solid var(--border); border-radius:6px; background:var(--card-inner); margin-bottom:5px; flex-wrap:wrap;">
         <select onchange="rotDoubleSetPairGate(${rIdx},'${pk}',${pIdx},this.value)" style="width:auto; margin:0; padding:4px 6px; font-size:11.5px; font-weight:800;">${gateOpts}</select>
-        <div class="swap-chip" data-dnd-rot-slot="${s1Key}" style="flex:1; justify-content:space-between; padding:5px 7px; cursor:pointer;" onclick="openQuickSlotPicker('rot-double',{rIdx:${rIdx},pk:'${pk}',slotType:'pair',idx:${pIdx},which:1})">
+        <div class="swap-chip" data-dnd-rot-slot="${s1Key}" style="flex:1; justify-content:space-between; padding:5px 7px; cursor:pointer; min-width:95px;" onclick="openQuickSlotPicker('rot-double',{rIdx:${rIdx},pk:'${pk}',slotType:'pair',idx:${pIdx},which:1})">
           <span style="display:inline-flex; align-items:center; gap:4px; min-width:0;">
             <span class="dnd-handle" data-dnd-handle="rot-double-slot" data-rot-slot="${s1Key}" data-label="${escapeHtml(pr.p1 || '-')}" onclick="event.stopPropagation()" title="按住拖拉換位">⠿</span>
             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(pr.p1 || "-")}</span>
           </span>
-          <span style="font-size:10px; color:var(--muted);">▾</span>
+          <span style="display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
+            <span style="font-size:10px; color:var(--muted);">▾</span>
+            <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;font-size:12px;" title="病咗／退賽移除此位" onclick="event.stopPropagation();rotDoubleWithdrawFromTab2(${rIdx},'${pk}',${pIdx},1)">×</button>
+          </span>
         </div>
         <span style="color:var(--muted); font-weight:800; font-size:11px;">&amp;</span>
-        <div class="swap-chip" data-dnd-rot-slot="${s2Key}" style="flex:1; justify-content:space-between; padding:5px 7px; cursor:pointer;" onclick="openQuickSlotPicker('rot-double',{rIdx:${rIdx},pk:'${pk}',slotType:'pair',idx:${pIdx},which:2})">
+        <div class="swap-chip" data-dnd-rot-slot="${s2Key}" style="flex:1; justify-content:space-between; padding:5px 7px; cursor:pointer; min-width:95px;" onclick="openQuickSlotPicker('rot-double',{rIdx:${rIdx},pk:'${pk}',slotType:'pair',idx:${pIdx},which:2})">
           <span style="display:inline-flex; align-items:center; gap:4px; min-width:0;">
             <span class="dnd-handle" data-dnd-handle="rot-double-slot" data-rot-slot="${s2Key}" data-label="${escapeHtml(pr.p2 || '-')}" onclick="event.stopPropagation()" title="按住拖拉換位">⠿</span>
             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(pr.p2 || "-")}</span>
           </span>
-          <span style="font-size:10px; color:var(--muted);">▾</span>
+          <span style="display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
+            <span style="font-size:10px; color:var(--muted);">▾</span>
+            <button type="button" style="background:none;border:none;color:var(--danger);cursor:pointer;font-weight:900;padding:0 2px;font-size:12px;" title="病咗／退賽移除此位" onclick="event.stopPropagation();rotDoubleWithdrawFromTab2(${rIdx},'${pk}',${pIdx},2)">×</button>
+          </span>
         </div>
       </div>`;
     }).join("");
@@ -16883,7 +16922,11 @@
       const isDouble = rosterEditorCtx.eventMode === "double_fairway";
       const labels = isDouble ? (rosterEditorCtx.data.pairs || []).map(x => x.label) : (rosterEditorCtx.data.singlePlayers || []);
       if (titleEl) titleEl.innerText = `🎯 ${m.roundName} — 揀選 ${slotInfo.side} 方`;
-      if (subEl) subEl.innerText = "輸入關鍵字即時搜尋，一撳即更新對戰表";
+      if (subEl) subEl.innerText = "輸入關鍵字即時搜尋，或點最頂「🚫 標記退賽／清空」";
+      quickSlotPickerCandidates.push({
+        name: "待定 (退賽)", sub: "🚫 清空此格／標記因病退賽", role: "",
+        source: "fw-match", isCurrent: curVal === "待定 (退賽)"
+      });
       const allLabels = [...labels];
       if (curVal && !allLabels.includes(curVal)) allLabels.unshift(curVal);
       allLabels.forEach(nm => {
@@ -17348,6 +17391,195 @@
     } catch (e) {
       alert("❌ 更新帳戶資料失敗：" + e.message);
     }
+  }
+
+  // ---------- 全賽制 Tab 1 刪除同步 Tab 2 ＋ Tab 2 即時病假／退賽移除引擎 ----------
+  function prunePlayerFromRotDoublePoolObj(pObj, playerName) {
+    if (!pObj || !playerName) return pObj;
+    const targetLow = String(playerName).trim().toLowerCase();
+    if (!targetLow) return pObj;
+    if (!Array.isArray(pObj.byes)) pObj.byes = [];
+    if (!Array.isArray(pObj.pairs)) pObj.pairs = [];
+
+    pObj.byes = pObj.byes.filter(b => String(b || "").trim().toLowerCase() !== targetLow);
+
+    const nextPairs = [];
+    pObj.pairs.forEach(pr => {
+      const p1Low = String(pr.p1 || "").trim().toLowerCase();
+      const p2Low = String(pr.p2 || "").trim().toLowerCase();
+      if (p1Low !== targetLow && p2Low !== targetLow) {
+        nextPairs.push(pr);
+        return;
+      }
+      const survivor = p1Low === targetLow ? String(pr.p2 || "").trim() : String(pr.p1 || "").trim();
+      if (!survivor || survivor.toLowerCase() === targetLow) return;
+      if (pObj.byes.length > 0) {
+        const sub = pObj.byes.shift();
+        if (p1Low === targetLow) pr.p1 = sub;
+        else pr.p2 = sub;
+        nextPairs.push(pr);
+      } else {
+        if (!pObj.byes.some(b => String(b || "").trim().toLowerCase() === survivor.toLowerCase())) {
+          pObj.byes.push(survivor);
+        }
+      }
+    });
+    pObj.pairs = nextPairs;
+    const gc = {};
+    pObj.pairs.forEach(pr => { gc[pr.startGate] = (gc[pr.startGate] || 0) + 1; pr.groupPos = gc[pr.startGate]; });
+    pObj.pairs.forEach(pr => { pr.flightSize = gc[pr.startGate] || 1; });
+    return pObj;
+  }
+
+  function cascadeRemoveRosterEntrantFromTab2(kind, payload) {
+    const data = rosterEditorCtx?.data;
+    if (!data || !payload) return;
+
+    if (kind === "team-member") {
+      const targetLow = String(payload.name || "").trim().toLowerCase();
+      if (!targetLow) return;
+      (data.flights || []).forEach(fl => {
+        fl.players = (fl.players || []).filter(p => String(p.name || "").trim().toLowerCase() !== targetLow);
+      });
+      (data.tfTies || []).forEach(tie => {
+        (tie.rubbers || []).forEach(r => {
+          if (Array.isArray(r.playersA)) r.playersA = r.playersA.map(n => String(n || "").trim().toLowerCase() === targetLow ? "" : n);
+          if (Array.isArray(r.playersB)) r.playersB = r.playersB.map(n => String(n || "").trim().toLowerCase() === targetLow ? "" : n);
+        });
+      });
+    } else if (kind === "team") {
+      const teamLow = String(payload.teamName || "").trim().toLowerCase();
+      const memSet = new Set((payload.members || []).map(m => String(m || "").trim().toLowerCase()).filter(Boolean));
+      (data.flights || []).forEach(fl => {
+        fl.players = (fl.players || []).filter(p => {
+          const pTeam = String(p.team || "").trim().toLowerCase();
+          const pName = String(p.name || "").trim().toLowerCase();
+          if (teamLow && pTeam === teamLow) return false;
+          if (memSet.has(pName)) return false;
+          return true;
+        });
+      });
+      (data.tfTies || []).forEach(tie => {
+        if (teamLow && String(tie.teamA || "").trim().toLowerCase() === teamLow) {
+          tie.teamA = "待定 (退賽)";
+          (tie.rubbers || []).forEach(r => { r.playersA = r.type === "double_fairway" ? ["", ""] : [""]; });
+        }
+        if (teamLow && String(tie.teamB || "").trim().toLowerCase() === teamLow) {
+          tie.teamB = "待定 (退賽)";
+          (tie.rubbers || []).forEach(r => { r.playersB = r.type === "double_fairway" ? ["", ""] : [""]; });
+        }
+      });
+    } else if (kind === "pair") {
+      const lblLow = String(payload.label || "").trim().toLowerCase();
+      const p1Low = String(payload.p1 || "").trim().toLowerCase();
+      const p2Low = String(payload.p2 || "").trim().toLowerCase();
+      (data.flights || []).forEach(fl => {
+        fl.players = (fl.players || []).filter(p => {
+          const nLow = String(p.name || "").trim().toLowerCase();
+          if (lblLow && nLow === lblLow) return false;
+          if (p1Low && String(p.p1 || "").trim().toLowerCase() === p1Low && String(p.p2 || "").trim().toLowerCase() === p2Low) return false;
+          return true;
+        });
+      });
+      (data.fwMatches || []).forEach(m => {
+        if (lblLow && String(m.labelA || "").trim().toLowerCase() === lblLow) m.labelA = "待定 (退賽)";
+        if (lblLow && String(m.labelB || "").trim().toLowerCase() === lblLow) m.labelB = "待定 (退賽)";
+      });
+    } else if (kind === "single-player") {
+      const targetLow = String(payload.name || "").trim().toLowerCase();
+      if (!targetLow) return;
+      (data.fwMatches || []).forEach(m => {
+        if (String(m.labelA || "").trim().toLowerCase() === targetLow) m.labelA = "待定 (退賽)";
+        if (String(m.labelB || "").trim().toLowerCase() === targetLow) m.labelB = "待定 (退賽)";
+      });
+      if (data.ladder && Array.isArray(data.ladder.rounds)) {
+        data.ladder.rounds.forEach(r => {
+          if (Array.isArray(r.floorAssignments)) {
+            r.floorAssignments = r.floorAssignments.map(arr =>
+              (Array.isArray(arr) ? arr : []).filter(nm => String(nm || "").trim().toLowerCase() !== targetLow)
+            );
+          }
+        });
+      }
+    } else if (kind === "rot-player") {
+      const rd = data.rotatingDouble;
+      if (!rd || !Array.isArray(rd.rounds)) return;
+      const pk = payload.poolKey;
+      rd.rounds.forEach(r => {
+        if (r?.pools?.[pk]) prunePlayerFromRotDoublePoolObj(r.pools[pk], payload.name);
+      });
+    } else if (kind === "rot-gender-move") {
+      const rd = data.rotatingDouble;
+      if (!rd || !Array.isArray(rd.rounds)) return;
+      rd.rounds.forEach(r => {
+        if (r?.pools?.[payload.fromPool]) prunePlayerFromRotDoublePoolObj(r.pools[payload.fromPool], payload.name);
+        if (r?.pools?.[payload.toPool]) {
+          const dst = r.pools[payload.toPool];
+          if (!Array.isArray(dst.byes)) dst.byes = [];
+          const low = String(payload.name || "").trim().toLowerCase();
+          const already = dst.byes.some(b => String(b || "").trim().toLowerCase() === low) ||
+            (dst.pairs || []).some(pr => String(pr.p1 || "").trim().toLowerCase() === low || String(pr.p2 || "").trim().toLowerCase() === low);
+          if (!already) dst.byes.push(payload.name);
+        }
+      });
+    }
+  }
+
+  function rotDoubleWithdrawFromTab2(rIdx, pk, pIdx, which) {
+    const rd = rosterEditorCtx.data.rotatingDouble;
+    const pObj = rd?.rounds?.[rIdx]?.pools?.[pk];
+    const pr = pObj?.pairs?.[pIdx];
+    if (!pr) return;
+    const nm = which === 2 ? pr.p2 : pr.p1;
+    if (!nm) return;
+    prunePlayerFromRotDoublePoolObj(pObj, nm);
+    if (rd.rounds.length > 1 || (rd.pools?.[pk] || []).some(x => x.toLowerCase() === nm.toLowerCase())) {
+      if (confirm(`已於第 ${rIdx + 1} 輪移除【${nm}】（如有輪空後備已自動頂上，否則原拍檔已移入輪空區）。\n\n要唔要同時將佢從「1. 換拍檔名單」及其餘所有輪次一併移除（全日病假退賽）？\n（按「確定」＝全日退賽；按「取消」＝只移除本輪）`)) {
+        if (Array.isArray(rd.pools?.[pk])) {
+          rd.pools[pk] = rd.pools[pk].filter(x => x.toLowerCase() !== nm.toLowerCase());
+        }
+        cascadeRemoveRosterEntrantFromTab2("rot-player", { poolKey: pk, name: nm });
+      }
+    }
+    renderRotDoubleTab2Pane();
+  }
+
+  function ladderEditorWithdrawPlayer(fIdx, pIdx) {
+    const ld = rosterEditorCtx.data.ladder;
+    if (!ld) return;
+    const activeR = getActiveLadderRoundObj(ld);
+    const arr = activeR?.floorAssignments?.[fIdx];
+    if (!Array.isArray(arr) || !arr[pIdx]) return;
+    const nm = arr[pIdx];
+    arr.splice(pIdx, 1);
+    if (confirm(`已將【${nm}】移出此樓層。\n要唔要同時從「1. 參賽名單」移除佢（退賽）？`)) {
+      rosterEditorCtx.data.singlePlayers = (rosterEditorCtx.data.singlePlayers || []).filter(x => x.toLowerCase() !== nm.toLowerCase());
+      cascadeRemoveRosterEntrantFromTab2("single-player", { name: nm });
+    }
+    renderRosterLadderPane();
+  }
+
+  function rosterWithdrawDoubleFlightIndividual(fIdx, pIdx, which) {
+    const fl = rosterEditorCtx.data.flights?.[fIdx];
+    const pr = fl?.players?.[pIdx];
+    if (!pr) return;
+    ensureFlightPairSplit(pr);
+    const nm = which === 2 ? pr.p2 : pr.p1;
+    if (!nm) return;
+    if (which === 2) {
+      pr.p2 = ""; pr.role2 = "";
+    } else {
+      pr.p1 = pr.p2 || ""; pr.role1 = pr.role2 || "";
+      pr.p2 = ""; pr.role2 = "";
+    }
+    if (!pr.p1) {
+      fl.players.splice(pIdx, 1);
+    } else {
+      pr.name = pr.p1;
+      pr.role = computePairSummaryRole(pr.role1 || "", "");
+    }
+    syncDoublePairsFromFlightsIfPresent();
+    renderRosterFlightsPane();
   }
 
 </script>
